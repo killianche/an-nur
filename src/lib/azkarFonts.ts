@@ -51,7 +51,7 @@ export const AZKAR_FONTS: AzkarFont[] = [
     // every codepoint EXCEPT U+060C (Arabic comma), and Noto Naskh
     // covers just U+060C.  The browser stitches them together so the
     // user gets pure-KFGQPC look with a correctly-drawn comma.
-    stack: "'Azkar KFGQPC', 'KFGQPC Uthmanic Hafs v22', 'KFGQPC Uthmanic Hafs', serif",
+    stack: "'Azkar KFGQPC', 'KFGQPC Uthmanic Hafs v22', 'KFGQPC Uthmanic Hafs', 'Noto Naskh Arabic SemiBold', serif",
     sizeMul: 1.0,
     // Was 2.2 → 1.85 → 1.6 (too tight at 1.6 — adjacent lines almost
     // kissed); settled at 1.75 after a small "увеличь немного" bump.

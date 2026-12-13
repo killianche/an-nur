@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { ayahAudioUrl } from '../lib/quranUtils';
+import { surahTime } from '../lib/surahTimeline';
 import { ayahAudioRange } from '../lib/ayahAudioRange';
 import { localAyahSrc, localSurahSrc, unmarkSurahFile } from '../lib/audioStore';
 import {
@@ -574,7 +575,7 @@ function вернутьсяНаСплошную(
 export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   const [activeKey, setActiveKey]   = useState<string | null>(null);
   const [audioState, setAudioState] = useState<AudioState>('idle');
-  const [progress, setProgress]     = useState(0);          // 0..1 within current ayah
+  const [timeline, setTimeline] = useState({ position: 0, duration: 0 });
   const [playbackRate, setPlaybackRateS] = useState<PlaybackRate>(readStoredRate);
   // 1-based word position inside the active ayah, or null if no segment data
   // exists for it / nothing is playing. Driven by the same rAF that powers
@@ -643,7 +644,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     stopCachedAyahAudio();
     setActiveKey(null);
     setAudioState('idle');
-    setProgress(0);
+    setTimeline({ position: 0, duration: 0 });
     setCurrentWordPos(null);
     queueRef.current = null;
     activeAudioRef.current = null;
@@ -674,12 +675,8 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // the bug the user reported.  Resetting the just-paused element and
     // any prefetched neighbours together keeps a single invariant:
     // anywhere you re-enter a previously-played ayah, it starts fresh.
-    if (activeKey && activeKey !== k) {
+    if (!seamlessSameMedia && activeKey && activeKey !== k) {
       audioCache.forEach((a, otherKey) => {
-        // При автоматическом переходе внутри одной непрерывной записи
-        // нельзя даже на мгновение вызвать pause(): звук продолжает идти,
-        // меняются только логический аят, прогресс и подсветка.
-        if (seamlessSameMedia && otherKey === mediaK) return;
         // Доигрывающему хвост не мешаем, но только при АВТОМАТИЧЕСКОМ
         // переходе: он сам остановится по `ended` или по звуку следующей
         // суры. Ручной выбор другого аята — это «хватит того», и хвост
@@ -723,7 +720,9 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // На автоматической границе непрерывного потока плеер уже звучит.
     // Не показываем промежуточный loading и не заставляем док мигать.
     setAudioState(prev => transition === 'automatic' && prev === 'playing' ? 'playing' : 'loading');
-    setProgress(0);                                          // reset for the new ayah
+    if (!seamlessSameMedia) {
+      setTimeline(surahTime(r, surah, ayah, !!range, audio.currentTime, audio.duration));
+    }
     setCurrentWordPos(null);                                 // clear stale word from previous ayah
 
     // Lock Screen / Control Center Now Playing card.
@@ -738,14 +737,14 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       const surahMeta = SURAH_BY_NUMBER[surah];
       setMediaSessionMetadata({
         title:      surahMeta?.transliteration ?? `Surah ${surah}`,
-        album:      `Аят ${ayah}`,
+        album:      `Сура ${surah}`,
         artist:     reciterRef.current,
         // PNG надёжнее SVG на Android — некоторые WebView версии
         // не рендерят SVG в Lock Screen artwork.
         artworkUrl: '/icons/icon-512.png',
       });
+      setMediaSessionPlaybackState('playing');
     }
-    setMediaSessionPlaybackState('playing');
 
     // 🔴 Читаем ЗАПАС ВПЕРЁД, а не впритык.
     //
@@ -825,7 +824,8 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       setAudioState('idle');
       setActiveKey(null);
       queueRef.current = null;
-      setProgress(0);
+      setTimeline(t => ({ ...t, position: t.duration }));
+      clearMediaSessionMetadata();
       activeAudioRef.current = null;
     };
 
@@ -940,7 +940,6 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       // 25 аятов) решил бы, что и новая кончилась, и перепрыгнул бы через
       // неё. Та же проверка, что у отказа в `failAndStop`.
       if (activeAudioRef.current !== audio || logicalKeyForAudio.get(audio) !== k) return;
-      setProgress(1);
       advanceOrStop();
     };
     audio.onerror = () => {
@@ -953,16 +952,18 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     audio.onwaiting = () => { if (!failed) startStallWatch(MIDSTREAM_STALL_MS); };
     audio.onplaying = () => { stopStallWatch(); };
 
+    // Сменились только логический аят и его обработчики. Даже повторная
+    // запись playbackRate может заставить WebView перенастроить декодер.
+    if (seamlessSameMedia) return;
+
     // Apply the user-selected playback rate before kicking off play() —
     // setting rate AFTER play() has known iOS Safari quirks (silent until
     // next .play(), or reverts to 1.0 on metadata load).
     audio.playbackRate = playbackRateRef.current;
 
     try {
-      // Тот же audio уже играет через границу аята — повторный play() не
-      // нужен и в некоторых WebView сам создаёт короткий щелчок/задержку.
       startStallWatch();
-      if (!seamlessSameMedia) await audio.play();
+      await audio.play();
       // `error` may have fired while WebKit was settling the play() promise.
       // Do not resurrect a queue that failAndStop() has already cleared.
       if (failed || activeAudioRef.current !== audio || logicalKeyForAudio.get(audio) !== k) {
@@ -1047,10 +1048,6 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // по построению. Сплошная запись есть у всех пяти чтецов, тайминги
     // аятов — тоже, а хосты отвечают на частичные запросы (206), поэтому
     // старт с середины суры не тянет файл целиком.
-    //
-    // Исключение — полностью скачанная сура: там играем локальные файлы,
-    // иначе офлайн вообще останется без звука. Шов в этом случае
-    // сохраняется, и это честная плата за работу без сети.
     const startPlayback = () => {
       const r = reciterRef.current;
       // 🔴 Сплошная запись — ВСЕГДА, пока она у чтеца есть.
@@ -1163,7 +1160,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     let raf = 0;
     /** Файл следующей суры уже прогрет в этом эффекте — не звать на каждом кадре. */
     let прогретаСледующая = false;
-    let positionUpdateTick = 0;
+    let lastSystemWrite = -Infinity;
     let lastProgressWrite = -Infinity;
     const step = () => {
       // The same HTMLAudioElement is reused between Luhaidan ayahs in one
@@ -1191,7 +1188,6 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
         && Number.isFinite(audio.duration) && audio.duration > 0
         && audio.duration - audio.currentTime <= EARLY_ADVANCE_SECONDS) {
         completedRange.add(audio);
-        setProgress(1);
         // Даём хвосту доиграть: без пометки следующий `playOne` остановил бы
         // этот элемент и обрезал конец аята. Снимаем пометку по настоящему
         // `ended` — дальше элемент обычный и его можно перематывать.
@@ -1213,7 +1209,6 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       if (range && audio.currentTime >= range.endSeconds) {
         if (!completedRange.has(audio)) {
           completedRange.add(audio);
-          setProgress(1);
           const q = queueRef.current;
           const hasNextInSameSurah = q?.surah === Number(surahPart)
             && q.current === Number(ayahPart)
@@ -1259,27 +1254,19 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
         return;
       }
 
-      const d = range
-        ? range.endSeconds - range.startSeconds
-        : audio.duration;
-      const elapsed = Math.max(0, audio.currentTime - rangeStart);
-      if (d && isFinite(d) && d > 0) {
-        // Progress нужен только тонкой полосе плеера. Обновление React-state
-        // 60 раз/с заставляло заново рендерить всю тяжёлую суру и страницу
-        // мусхафа. 12–13 раз/с визуально плавны для полосы, но освобождают
-        // главный поток для прокрутки и арабского шейпинга.
-        const now = performance.now();
-        if (now - lastProgressWrite >= 80) {
-          lastProgressWrite = now;
-          setProgress(Math.min(1, Math.max(0, elapsed / d)));
-        }
-        // MediaSession position info — но не на каждый кадр (60 раз/с
-        // расходует battery впустую); раз в ~10 кадров (~6 раз/с).
-        positionUpdateTick = (positionUpdateTick + 1) % 10;
-        if (positionUpdateTick === 0) {
-          setMediaSessionPosition(Math.min(elapsed, d), d, audio.playbackRate);
+      const now = performance.now();
+      if (now - lastProgressWrite >= 80) {
+        lastProgressWrite = now;
+        const time = surahTime(reciterId as ReciterId, Number(surahPart), Number(ayahPart),
+          !!range, audio.currentTime, audio.duration);
+        setTimeline(time);
+        // Системный плеер сам отсчитывает время между обновлениями.
+        if (time.duration > 0 && now - lastSystemWrite >= 1000) {
+          lastSystemWrite = now;
+          setMediaSessionPosition(time.position, time.duration, audio.playbackRate);
         }
       }
+      const elapsed = Math.max(0, audio.currentTime - rangeStart);
       // Word-position lookup. Linear scan is fine — 30 words max per ayah.
       if (segs) {
         const ms = elapsed * 1000;
@@ -1374,7 +1361,8 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   return {
     activeKey,
     audioState,
-    progress,
+    timeline,
+    progress: timeline.duration ? timeline.position / timeline.duration : 0,
     playbackRate,
     cyclePlaybackRate,
     currentSurah: queueRef.current?.surah ?? null,

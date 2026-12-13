@@ -52,6 +52,7 @@ export const AZKAR_APP_ORDER_MORNING: readonly string[] = [
   'azkar-001',  // n=14, Page1
   'azkar-003',  // n=15, Page1_2
   'azkar-005',  // n=16, Page1_3
+  'azkar-042',  // Дополнение QuranRu после Ан-Нас — 9:128–129
   'azkar-038',  // n=13, Page_Kursi
 ];
 
@@ -72,5 +73,6 @@ export const AZKAR_APP_ORDER_EVENING: readonly string[] = [
   'azkar-002',  // n=14, Page1
   'azkar-004',  // n=15, Page1_2
   'azkar-006',  // n=16, Page1_3
+  'azkar-043',  // Дополнение QuranRu после Ан-Нас — 9:128–129
   'azkar-039',  // n=12, Page_Kursi
 ];

@@ -15,6 +15,7 @@
  * Запуск:  npm test
  */
 
+import './test-surah-timeline.mjs';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve, dirname } from 'node:path';
@@ -1698,6 +1699,14 @@ await groupAsync('Азкары идут в порядке образца', async
   ]) {
     const сп = данные.entries.filter(e => e.category === кат);
     const вышло = orderAzkar(сп, 'app').map(x => x.id);
+    for (const mode of ['book', 'app']) {
+      const cards = orderAzkar(сп, mode);
+      const at = cards.findIndex(e => e.surah_number === 9 && e.start_ayah === 128);
+      check(`${кат} / ${mode} — 9:128–129 на одной карточке`, cards[at]?.ayahs?.length, 2);
+      if (mode === 'app') {
+        check(`${кат} — Ат-Тауба после Ан-Нас`, cards[at - 1]?.surah_number, 114);
+      }
+    }
 
     // Ожидаемое: сперва образец, затем всё, чего в образце нет, своим чередом.
     const хвост = сп.map(x => x.id).filter(id => !образец.includes(id));

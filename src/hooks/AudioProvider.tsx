@@ -61,8 +61,9 @@ export type AudioSession = {
   failure: AudioFailure | null;
 };
 
-/** Как идёт текущий аят. Меняется несколько раз в секунду. */
+/** Время суры и позиция слова в текущем аяте. Меняется несколько раз в секунду. */
 export type AudioTick = {
+  timeline: import('../lib/surahTimeline').SurahTime;
   progress: number;
   currentWordPos: number | null;
 };
@@ -185,9 +186,10 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   ]);
 
   const tick = useMemo<AudioTick>(() => ({
+    timeline: audio.timeline,
     progress: audio.progress,
     currentWordPos: audio.currentWordPos,
-  }), [audio.progress, audio.currentWordPos]);
+  }), [audio.timeline, audio.progress, audio.currentWordPos]);
 
   return (
     <AudioActionsContext.Provider value={actions}>

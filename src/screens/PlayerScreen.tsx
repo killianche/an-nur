@@ -11,12 +11,7 @@
  * поэтому системная «назад» и жест от края возвращают туда, откуда пришли,
  * без отдельной обработки.
  *
- * ── Что здесь НЕ показывается ─────────────────────────────────────────
- *
- * Нет полосы прокрутки по времени. Непрерывная запись суры — это один файл
- * на десятки минут, и «перемотать на 12:30» для Корана бессмысленная
- * единица: человек мыслит аятами. Поэтому позиция показана аятом, а
- * перемотка — по аятам.
+ * Шкала показывает время всей записи. Кнопки листают по аятам.
  *
  * Нет текста аята: для чтения есть лента и мусхаф, и дублировать их здесь
  * значило бы сделать третий, худший читатель.
@@ -26,7 +21,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
 import { ReciterCard } from '../components/ReadingSettings';
 import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, ICON_SIZE } from '../components/icons';
-import { useAudioActions, useAudioState } from '../hooks/AudioProvider';
+import { formatPlaybackTime } from '../lib/surahTimeline';
+import { useAudioActions, useAudioState, useAudioTick } from '../hooks/AudioProvider';
 import { SURAH_BY_NUMBER, SURAHS } from '../content/surahs';
 import { TOTAL_SURAHS } from '../lib/ayahNumbering';
 
@@ -143,32 +139,7 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
           </p>
         </section>
 
-        {/* ── Где мы в суре ──────────────────────────────────────────
-            Позиция аятом, а не временем: человек, слушающий Коран,
-            мыслит аятами, а не минутами записи. */}
-        <section style={{ display: 'grid', gap: 'var(--space-tight)' }}>
-          <div style={{
-            height: '4px',
-            borderRadius: '2px',
-            background: 'rgb(var(--ink-rgb) / 0.1)',
-            overflow: 'hidden',
-          }}>
-            <div style={{
-              width: `${Math.min(100, (ayah / Math.max(1, total)) * 100)}%`,
-              height: '100%',
-              background: 'var(--text-secondary)',
-              transition: 'width 240ms var(--ease-standard)',
-            }} />
-          </div>
-          <p style={{
-            margin: 0, textAlign: 'center',
-            fontSize: 'var(--font-caption1)',
-            color: 'var(--text-tertiary)',
-            fontVariantNumeric: 'tabular-nums',
-          }}>
-            {loading ? 'Загрузка…' : finished ? 'Сура дочитана' : `Аят ${ayah} из ${total}`}
-          </p>
-        </section>
+        <SurahProgress status={loading ? 'Загрузка…' : finished ? 'Сура дочитана' : `Аят ${ayah} из ${total}`} />
 
         {/* ── Управление ─────────────────────────────────────────────── */}
         <section style={{
@@ -338,5 +309,28 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
         </>)}
       </div>
     </div>
+  );
+}
+
+/** Только шкала подписана на частые обновления времени. */
+function SurahProgress({ status }: { status: string }) {
+  const { timeline, progress } = useAudioTick();
+  return (
+    <section style={{ display: 'grid', gap: 'var(--space-tight)' }}>
+      <div role="progressbar" aria-label="Прослушано" aria-valuenow={Math.round(progress * 100)}
+        style={{ height: 4, borderRadius: 2, background: 'rgb(var(--ink-rgb) / 0.1)', overflow: 'hidden' }}>
+        <div style={{ height: '100%', background: 'var(--text-secondary)',
+          transformOrigin: 'left', transform: `scaleX(${progress})` }} />
+      </div>
+      <div style={{
+        display: 'grid', gridTemplateColumns: '1fr auto 1fr',
+        fontSize: 'var(--font-caption1)', fontVariantNumeric: 'tabular-nums',
+        color: 'var(--text-tertiary)',
+      }}>
+        <span>{formatPlaybackTime(timeline.position)}</span>
+        <span>{status}</span>
+        <span style={{ textAlign: 'right' }}>{timeline.duration ? formatPlaybackTime(timeline.duration) : '—'}</span>
+      </div>
+    </section>
   );
 }

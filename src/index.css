@@ -154,7 +154,8 @@
    kept separate from the Quran's mushaf-font pipeline. */
 @font-face {
   font-family: 'Noto Naskh Arabic SemiBold';
-  src: url('/azkar/fonts/NotoNaskhArabic-SemiBold.ttf') format('truetype');
+  src: url('/azkar/fonts/NotoNaskhArabic-SemiBold.ttf') format('truetype'),
+       url('/azkar/fonts/NotoNaskhArabic-SemiBold.woff2') format('woff2');
   font-weight: 600;
   font-display: swap;
 }
@@ -178,7 +179,8 @@
 }
 @font-face {
   font-family: 'Azkar KFGQPC';
-  src: url('/azkar/fonts/NotoNaskhArabic-SemiBold.ttf') format('truetype');
+  src: url('/azkar/fonts/NotoNaskhArabic-SemiBold.ttf') format('truetype'),
+       url('/azkar/fonts/NotoNaskhArabic-SemiBold.woff2') format('woff2');
   unicode-range: U+060C;
   font-display: swap;
 }

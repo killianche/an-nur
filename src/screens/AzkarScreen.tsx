@@ -31,7 +31,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '../hooks/useTheme';
-import { Appearance, ICON_SIZE, Sunrise, Sunset } from '../components/icons';
+import { Appearance, ChevronRight, ICON_SIZE, Sunrise, Sunset, TabAzkar } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
 import { TAB_BAR_HEIGHT } from '../components/TabBar';
 import { loadAzkarData, type AzkarCategoryId, type AzkarData } from '../lib/azkar';
@@ -41,6 +41,7 @@ type Props = {
   setTheme: (t: Theme) => void;
   // onBack убран: возврат к Корану — это переключение вкладки в
   // нижней панели, отдельная ссылка в шапке была бы вторым путём.
+  onOpenTasbih: () => void;
   onOpenCategory: (category: AzkarCategoryId) => void;
 };
 
@@ -53,7 +54,7 @@ function azkarWord(n: number): string {
   return 'азкаров';
 }
 
-export function AzkarScreen({ theme, setTheme, onOpenCategory }: Props) {
+export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih }: Props) {
   const [data, setData] = useState<AzkarData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -173,6 +174,24 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory }: Props) {
           ))}
         </div>
       )}
+
+      <button onClick={onOpenTasbih} style={{
+        display: 'flex', alignItems: 'center', gap: 'var(--space-margin)',
+        marginTop: 'var(--space-margin)', padding: '16px var(--space-section)',
+        border: '1px solid rgba(42, 148, 123, .26)', borderRadius: 'var(--radius-card)',
+        background: 'linear-gradient(105deg, transparent, rgba(42, 148, 123, .13)), var(--surface)',
+        color: 'var(--text-primary)', cursor: 'pointer',
+      }}>
+        <span aria-hidden style={{
+          display: 'grid', placeItems: 'center', width: 48, height: 48, borderRadius: '50%',
+          background: 'rgba(42, 148, 123, .15)', border: '1px solid rgba(42, 148, 123, .26)',
+        }}><TabAzkar size={26} /></span>
+        <span style={{ flex: 1, textAlign: 'left' }}>
+          <span className="display-serif" style={{ display: 'block', fontSize: 23 }}>Тасбих</span>
+          <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Счётчик зикра</span>
+        </span>
+        <ChevronRight />
+      </button>
 
       {data && visibleCats.length === 0 && (
         <p style={{

@@ -39,6 +39,7 @@ import { reconcile, stepsToQuranHome } from './lib/screenStack';
  */
 const SurahScreen = lazy(() => import('./screens/SurahScreen').then(m => ({ default: m.SurahScreen })));
 const MushafScreen = lazy(() => import('./screens/MushafScreen').then(m => ({ default: m.MushafScreen })));
+const TasbihScreen = lazy(() => import('./screens/TasbihScreen'));
 const AzkarScreen = lazy(() => import('./screens/AzkarScreen').then(m => ({ default: m.AzkarScreen })));
 const DuaScreen = lazy(() => import('./screens/DuaScreen').then(m => ({ default: m.DuaScreen })));
 const AzkarCategoryScreen = lazy(() => import('./screens/AzkarCategoryScreen').then(m => ({ default: m.AzkarCategoryScreen })));
@@ -65,6 +66,7 @@ const DocumentScreen = lazy(() => import('./screens/DocumentScreen').then(m => (
  */
 type Screen =
   | { name: 'tabs'; tab: TabId }
+  | { name: 'tasbih' }
   | { name: 'azkar-category'; category: AzkarCategoryId }
   | { name: 'bookmarks' }
   | { name: 'account' }
@@ -462,6 +464,18 @@ export default function App() {
     );
   }
 
+  if (screen.name === 'tasbih') {
+    return (
+      <Shell key="tasbih" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+        <Suspense fallback={<ScreenFallback />}>
+        <ErrorBoundary name="TasbihScreen" onReset={goBack}>
+          <TasbihScreen onBack={goBack} />
+        </ErrorBoundary>
+        </Suspense>
+      </Shell>
+    );
+  }
+
   if (screen.name === 'player') {
     return (
       <Shell key="player" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
@@ -562,6 +576,7 @@ export default function App() {
           <AzkarScreen
             theme={theme}
             setTheme={setTheme}
+            onOpenTasbih={() => navigate({ name: 'tasbih' })}
             onOpenCategory={c => navigate({ name: 'azkar-category', category: c })}
           />
         </ErrorBoundary>

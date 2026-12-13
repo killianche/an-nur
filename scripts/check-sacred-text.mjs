@@ -53,7 +53,8 @@ for (const snap of snapshots) {
     continue;
   }
 
-  const actual = entry[snap.field];
+  // У коранических карточек экран читает непосредственно ayahs[i].
+  const actual = snap.field.split('.').reduce((value, key) => value?.[key], entry);
   if (actual !== snap.expected) {
     failures.push(`  ✗ ${snap.id}.${snap.field}: расхождение!\n` +
       `      expected: ${JSON.stringify(snap.expected).slice(0, 120)}\n` +
@@ -74,4 +75,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`✓ Sacred text snapshot OK (${snapshots.length} verses).`);
+console.log(`✓ Sacred text snapshot OK (${snapshots.length} fields).`);

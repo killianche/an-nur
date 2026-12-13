@@ -178,3 +178,16 @@ npm run check:sacred
 Сверяет пять контрольных аятов с сохранёнными снимками — ловит случайную
 правку текста в данных. Полная сверка реестра с внешним источником делается
 вручную по `editions` и `fetchedAt`.
+
+## Азкары · Ат-Тауба 9:128–129
+
+13.12.2026 через mcp.quran.ai получены оба аята без изменения текста.
+Арабский — `fetch_quran(9:128-129, ar-uthmani-hafs)`, перевод Эльмира Кулиева —
+`fetch_translation(9:128-129, ru-kuliev)`. Сверка [9:128](https://quran.com/9:128?translations=45)
+и [9:129](https://quran.com/9:129?translations=45).
+В `public/azkar/azkar.json` обе записи (`azkar-042`, `azkar-043`) используют
+одинаковые поля `ayahs`. Размещение утром и вечером выбрано владельцем.
+Число повторений и награда не указаны. Права на распространение требуют подтверждения.
+
+Резервный шрифт для арабского текста азкаров — [Noto Naskh Arabic, Fontsource 5.3.1](https://www.npmjs.com/package/@fontsource/noto-naskh-arabic/v/5.3.1),
+арабский набор SemiBold 600, WOFF2. Лицензия SIL OFL 1.1 сохранена в `public/azkar/fonts/OFL.txt`.

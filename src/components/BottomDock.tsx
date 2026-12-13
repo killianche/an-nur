@@ -13,7 +13,7 @@ type Props = {
   audioState: AudioState;
   currentAyah: number | null;
   totalAyahs?: number;
-  /** 0..1 — playback progress within the current ayah; resets on each new ayah. */
+  /** 0..1 — playback progress within the full surah. */
   progress?: number;
   /** Current playback rate (0.75 / 1.0 / 1.25). Shown as a pill in the dock. */
   playbackRate?: number;
