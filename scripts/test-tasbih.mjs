@@ -12,13 +12,14 @@ assert.equal(isTap(start, 108, 108, 530), true);
 assert.equal(isTap(start, 110, 110, 530), false);
 assert.equal(isTap(start, 100, 100, 951), false);
 
-const initial = { count: 0, goal: 33, vibration: true };
-const saved = { count: 123, goal: 0, vibration: false };
+const initial = { count: 0, vibration: true };
+const saved = { count: 123, vibration: false };
 const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 try {
   for (const [raw, expected] of [
     ['{', initial], [null, initial], ['{"count":-1,"goal":-1}', initial],
     [JSON.stringify(saved), saved],
+    [JSON.stringify({ ...saved, goal: 100 }), saved],
   ]) {
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => raw } });
     assert.deepEqual(loadTasbih(), expected);

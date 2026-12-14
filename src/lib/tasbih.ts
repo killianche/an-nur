@@ -1,15 +1,12 @@
-export const goals = [33, 99, 100, 0] as const;
-type Goal = typeof goals[number];
-export type Tasbih = { count: number; goal: Goal; vibration: boolean };
+export type Tasbih = { count: number; vibration: boolean };
 export const storageKey = 'azkar.tasbih.v1';
 
 export function loadTasbih(): Tasbih {
-  const initial: Tasbih = { count: 0, goal: 33, vibration: true };
+  const initial: Tasbih = { count: 0, vibration: true };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
     return {
       count: Number.isSafeInteger(saved?.count) && saved.count >= 0 ? saved.count : 0,
-      goal: goals.includes(saved?.goal) ? saved.goal : initial.goal,
       vibration: typeof saved?.vibration === 'boolean' ? saved.vibration : true,
     };
   } catch { return initial; }
