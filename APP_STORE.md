@@ -4,8 +4,8 @@
 
 Проект для публикации: **QuranRu / an-Nur**, Bundle ID `ru.annur.quran`.
 Исходник один для Web/iOS/Android; iOS получает проверенную production-сборку
-только через `npx cap sync ios`. Версия 2.11, сборка 40 отправлена на
-проверку 13.12.2026. В App Store Connect подтверждены WAITING_FOR_REVIEW
+только через `npx cap sync ios`. Версия 2.12, сборка 41 отправлена на
+проверку 14.12.2026. В App Store Connect подтверждены WAITING_FOR_REVIEW
 и автоматический выпуск после одобрения. Web и Android этим выпуском
 не публиковались.
 
