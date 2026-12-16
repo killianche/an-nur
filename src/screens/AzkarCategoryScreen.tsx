@@ -21,6 +21,7 @@
 import {
   useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
+import { completed, useAzkarDay } from '../hooks/useAzkarDay';
 import type { Theme } from '../hooks/useTheme';
 import {
   loadAzkarData,
@@ -52,6 +53,7 @@ import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
 
 type Props = {
   category: AzkarCategoryId;
+  resume?: boolean;
   theme: Theme;
   setTheme: (t: Theme) => void;
   onBack: () => void;
@@ -63,7 +65,7 @@ function stripTags(s: string | null | undefined): string {
   return s.replace(/<\/?[bi]>/g, '');
 }
 
-export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props) {
+export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack }: Props) {
   const [data, setData] = useState<AzkarData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -124,18 +126,7 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
   // of the native <details> per-element state into one boolean here.
   const [sourceOpen, setSourceOpen] = useState(false);
 
-  // Tap-counter ("tasbih") per azkar.  Each entry with
-  // `recommended_count > 1` shows a chip with current count / target;
-  // tapping the card body increments by 1, long-press resets to 0.
-  // Persists only during the current screen mount — resets when the
-  // user backs out of the category.
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const incCount = (entryId: string) => {
-    setCounts(prev => ({ ...prev, [entryId]: (prev[entryId] ?? 0) + 1 }));
-  };
-  const resetCount = (entryId: string) => {
-    setCounts(prev => ({ ...prev, [entryId]: 0 }));
-  };
+  const { counts, change } = useAzkarDay();
   // Press-feedback: which entry is currently being pressed.  Only used
   // on entries with `recommended_count > 1` so non-tasbih cards don't
   // get the haptic squish.  Cleared on pointer up / cancel.
@@ -300,15 +291,16 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
     }, 600);
   }, [currentIndex, audio.activeId, entries, audio]);
 
-  // Snap to first card whenever the category changes (defensive — the
-  // route key normally remounts AzkarCategoryScreen so the carousel
-  // restarts at 0 anyway, but if the parent ever holds it mounted while
-  // swapping categories this keeps state coherent).
+  // Переход с обложки ведёт к первому незавершённому тексту в выбранном
+  // порядке. Изменения счётчика во время чтения не перелистывают карточку.
+  const opened = useRef<AzkarCategoryId | null>(null);
   useLayoutEffect(() => {
-    scrollToIndex(0, 'auto');
-    setCurrentIndex(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
+    if (!entries.length || opened.current === category) return;
+    opened.current = category;
+    const index = resume ? Math.max(0, entries.findIndex(e => !completed(e, counts))) : 0;
+    scrollToIndex(index, 'auto');
+    setCurrentIndex(index);
+  }, [category, resume, entries, counts]);
 
   // Keyboard navigation between cards.  Skipped while focus is in an
   // input — there isn't one on this screen today, but cheap to guard.
@@ -500,7 +492,7 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                   const t = e.target as HTMLElement | null;
                   if (!t) return;
                   if (t.closest('button, summary, a, details, [role="button"], input, [data-no-count]')) return;
-                  incCount(entry.id);
+                  change(entry);
                 }}
                 onPointerDown={e => {
                   if (!entry.recommended_count || entry.recommended_count <= 1) return;
@@ -635,10 +627,10 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                         }
                       }}
                       onCycleRate={audio.cyclePlaybackRate}
-                      tasbihCount={entry.recommended_count}
+                      tasbihCount={entry.recommended_count || 1}
                       tasbihCurrent={counts[entry.id] ?? 0}
-                      onTasbihTap={() => incCount(entry.id)}
-                      onTasbihReset={() => resetCount(entry.id)}
+                      onTasbihTap={() => change(entry)}
+                      onTasbihReset={() => change(entry, true)}
                     />
                   )}
 
@@ -919,7 +911,7 @@ type PlayTasbihRowProps = {
 };
 function PlayTasbihRow(props: PlayTasbihRowProps) {
   const hasTasbih = props.tasbihCount != null && props.tasbihCount > 1;
-  if (!props.hasAudio && !hasTasbih) return null;
+
   return (
     <div style={{
       display: 'flex',
@@ -927,6 +919,14 @@ function PlayTasbihRow(props: PlayTasbihRowProps) {
       alignItems: 'center',
       margin: 'var(--space-tight) 0 var(--space-section)',
     }}>
+      {!hasTasbih && (
+        <button type="button" aria-pressed={!!props.tasbihCurrent}
+          onClick={props.tasbihCurrent ? props.onTasbihReset : props.onTasbihTap}
+          style={{ background: 'var(--surface-strong)', color: 'var(--text-primary)',
+            padding: '0 14px', minHeight: 44, fontSize: 13, borderRadius: 24, border: '1px solid var(--hairline)' }}>
+          {props.tasbihCurrent ? '✓ Прочитано' : 'Отметить прочитанным'}
+        </button>
+      )}
       {hasTasbih && (
         <TasbihPill
           current={props.tasbihCurrent ?? 0}

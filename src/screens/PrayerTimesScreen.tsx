@@ -16,22 +16,14 @@
  * Теперь он внутри города, в панели «Города»: настройка стоит рядом с
  * тем, к чему относится, и заодно перестаёт выглядеть общей для всех.
  *
- * ── Что показывает день ───────────────────────────────────────────────
- *
- * Прошедшие намазы приглушены, наступивший подсвечен, будущие обычные.
- * Раньше выделялся только следующий, и по списку нельзя было понять, где
- * ты в сутках — приходилось сверять с часами. Полоса под карточкой
- * показывает, сколько прошло от предыдущего намаза до следующего:
- * «через 2 ч 42 мин» отвечает «когда», полоса — «много ли осталось».
  */
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Appearance, Bell, ChevronLeft, ChevronRight, Clock, Close, Compass, ICON_SIZE, Plus, Trash,
+  Appearance, Bell, ChevronLeft, ChevronRight, Clock, Close, Compass, Sunrise, Sunset, TabAzkar, ICON_SIZE, Plus, Trash,
 } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
-import { TAB_BAR_HEIGHT } from '../components/TabBar';
+import { ReadingHome } from '../components/ReadingHome';
 import type { Theme } from '../hooks/useTheme';
 import {
   CITIES, locate, LOCATE_ERROR_TEXT, type LocateError,
@@ -81,6 +73,8 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
   const [cities, setCities] = useState<PrayerCity[]>(readPrayerScreenCities);
   const [activeId, setActive] = useState<string>(() => readActiveId());
   const [primarySource, setPrimarySource] = useState(readPrimaryPrayerSource);
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [calendarDate, setCalendarDate] = useState('');
   const [themeOpen, setThemeOpen] = useState(false);
   const [citiesOpen, setCitiesOpen] = useState(false);
   const [alarms, setAlarms] = useState(readPrayerAlarms);
@@ -123,9 +117,13 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
   // создавать ложное впечатление, будто будильник относится к открытому
   // для сравнения расписанию.
   const viewingPrimarySource = city.settings.source === primarySource;
-  const missingTimetableDate = timetable && !hasTimetableDate(city.settings.source, now);
+  const today = localDate(now);
+  const preview = !!calendarDate && calendarDate !== today;
+  const day = useMemo(() => preview ? new Date(calendarDate + 'T12:00:00') : now, [preview, calendarDate, now]);
+  const missingTimetableDate = timetable && !hasTimetableDate(city.settings.source, day);
 
   const times = useMemo(() => timesFor(city, now, city.settings), [city, now]);
+  const schedule = useMemo(() => preview ? timesFor(city, day, city.settings) : times, [city, day, preview, times]);
   const next  = useMemo(() => nextPrayer(city, now, city.settings), [city, now]);
   const prevAt = useMemo(() => previousPrayerAt(city, times, now), [city, times, now]);
 
@@ -173,14 +171,7 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
     : 0;
 
   return (
-    <div style={{
-      minHeight: '100dvh',
-      maxWidth: 'min(100%, 720px)',
-      margin: '0 auto',
-      padding: `0 var(--space-margin) calc(${TAB_BAR_HEIGHT}px + var(--space-section) + var(--mini-player-space, 0px) + env(safe-area-inset-bottom))`,
-      position: 'relative',
-      zIndex: 1,
-    }}>
+    <ReadingHome>
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
@@ -189,72 +180,21 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
         />
       )}
 
-      <header style={{
-        display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-        paddingTop: 'calc(env(safe-area-inset-top) + var(--space-margin))',
-        paddingBottom: 'var(--space-snug)',
-      }}>
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Назад"
-            className="icon-btn"
-            style={{
-              flexShrink: 0,
-              width: 'var(--hit-min)', height: 'var(--hit-min)',
-              marginLeft: 'calc(var(--space-snug) * -1)',
-              color: 'var(--text-primary)',
-            }}
-          >
-            <ChevronLeft size={ICON_SIZE.md} />
-          </button>
-        )}
-        <h1 className="display-serif" style={{
-          margin: 0, flex: 1, minWidth: 0,
-          // Кегль заголовка экрана плавающий: на телефоне решает 8vw, а
-          // ступени шкалы держат его границы — Title 1 снизу, Large Title
-          // сверху.  Межстрочный тут остаётся долей от кегля: фиксированная
-          // ступень не может следовать за clamp.
-          fontSize: 'clamp(var(--font-title1), 8vw, var(--font-largetitle))',
-          fontWeight: 'var(--weight-regular)',
-          letterSpacing: '-0.03em', color: 'var(--text-primary)', lineHeight: 1.05,
-        }}>
-          Намаз
-        </h1>
-        <button
-          onClick={onOpenQibla}
-          aria-label="Кибла" title="Кибла — направление на Каабу"
-          className="icon-btn"
-          style={{
-            width: 'var(--hit-min)', height: 'var(--hit-min)', flexShrink: 0,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.04)',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <Compass size={ICON_SIZE.md} />
-        </button>
-
-        <button
-          ref={themeBtnRef}
-          onClick={() => setThemeOpen(v => !v)}
-          aria-label="Оформление" title="Оформление"
-          className="icon-btn" data-active={themeOpen}
-          style={{
-            width: 'var(--hit-min)', height: 'var(--hit-min)', flexShrink: 0,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.04)',
-            color: themeOpen ? 'var(--text-primary)' : 'var(--text-secondary)',
-          }}
-        >
-          <Appearance size={ICON_SIZE.md} />
+      <header className="home-header">
+        {onBack && <button className="home-tool" onClick={onBack} aria-label="Назад"><ChevronLeft size={19} /></button>}
+        <h1>Намаз</h1>
+        <button className="home-tool" onClick={onOpenQibla} aria-label="Кибла"><Compass size={19} /></button>
+        <button className="home-tool" ref={themeBtnRef} onClick={() => setThemeOpen(v => !v)} aria-label="Оформление">
+          <Appearance size={19} />
         </button>
       </header>
-
-      <div style={{ paddingTop: 'var(--space-cozy)' }}>
+      <div className="prayer-place">
+        <button className="schedule-source" aria-expanded={sourceOpen} onClick={() => setSourceOpen(v => !v)}>
+          {timetable ? sourceLabel(city.settings.source) : city.name} <ChevronRight size={13} />
+        </button>
+        <span>{now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+      </div>
+      {sourceOpen && <div className="schedule-options">
         <SourcePicker
           value={city.settings.source}
           primary={primarySource}
@@ -272,52 +212,58 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
           <CalculationCityButton city={city} onClick={() => setCitiesOpen(true)} />
         )}
 
+      </div>}
+      <NextPrayerCard next={next} now={now} progress={progress} />
+      <section aria-label="Расписание намаза">
+        <div className="schedule-title">
+          <h2>{preview ? day.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Сегодня'}</h2>
+          {preview && <button onClick={() => setCalendarDate('')}>Сегодня</button>}
+          <label>
+            Календарь <ChevronRight size={14} />
+            <input type="date" aria-label="Календарь" value={preview ? calendarDate : today}
+              onChange={e => setCalendarDate(e.target.value)} />
+          </label>
+        </div>
         {missingTimetableDate && (
-          <p role="status" style={{
-            margin: '0 var(--space-hair) var(--space-cozy)',
-            padding: 'var(--space-snug) var(--space-cozy)',
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline-strong)',
-            background: 'rgb(var(--ink-rgb) / 0.06)',
-            color: 'var(--text-secondary)',
-            fontSize: 'var(--font-caption1)', lineHeight: 'var(--leading-caption1)',
-          }}>
-            В исходном расписании «{sourceLabel(city.settings.source)}» нет
-            этой даты. Сегодня показан расчёт по методу города.
+          <p role="status" className="home-secondary">
+            В расписании «{sourceLabel(city.settings.source)}» нет этой даты. Показан расчёт для города {city.name}.
           </p>
         )}
-
-        <NextPrayerCard next={next} now={now} progress={progress} />
-
-        <section style={{ marginTop: 'var(--space-margin)' }}>
+        {!viewingPrimarySource && <p className="home-secondary">
+          Напоминания доступны в основном расписании «{sourceLabel(primarySource)}».
+        </p>}
+        <div className="prayer-line">
           {PRAYER_ORDER.map(key => {
-            const at = times[key].getTime();
-            const isNext = IS_PRAYER[key] && key === next.key && !next.tomorrow;
-            // «Идёт сейчас» — последний наступивший намаз. Именно он
-            // отвечает на вопрос «какой намаз сейчас», а не следующий.
-            const current = IS_PRAYER[key] && at <= now.getTime() && at === prevAt;
+            const at = schedule[key];
+            const hot = !preview && !next.tomorrow && key === next.key;
+            const Icon = prayerIcons[key];
+            const alert = key !== 'sunrise' && viewingPrimarySource && !preview;
+            const adjust = timetable && !missingTimetableDate ? 0 : city.settings.adjustments[key];
             return (
-              <TimeRow
-                key={key}
-                label={PRAYER_LABELS[key]}
-                time={formatTime(times[key])}
-                isNext={isNext}
-                isCurrent={current}
-                past={at <= now.getTime() && !current}
-                muted={!IS_PRAYER[key]}
-                adjust={timetable ? 0 : city.settings.adjustments[key]}
-                alarmEnabled={IS_PRAYER[key] && viewingPrimarySource
-                  ? alarms[key as PrayerAlarmKey]
-                  : false}
-                alarmBusy={alarmBusy === key}
-                onToggleAlarm={IS_PRAYER[key] && viewingPrimarySource
-                  ? () => void toggleAlarm(key as PrayerAlarmKey)
-                  : null}
-              />
+              <div key={key} className="prayer-time" data-next={hot} data-past={!preview && at <= now}>
+                <span className="prayer-dot" />
+                <Icon size={21} />
+                <span className="prayer-name">
+                  {PRAYER_LABELS[key]}
+                  {adjust !== 0 && <small> {adjust > 0 ? '+' : ''}{adjust} мин</small>}
+                </span>
+                <time>{formatTime(at)}</time>
+                {alert ? (
+                  <button type="button" aria-pressed={alarms[key]} disabled={alarmBusy !== null}
+                    aria-label={`${alarms[key] ? 'Выключить' : 'Включить'} напоминание: ${PRAYER_LABELS[key]}`}
+                    onClick={() => void toggleAlarm(key)}>
+                    <Bell size={18} isFilled={alarms[key]} />
+                  </button>
+                ) : <span className="prayer-end" />}
+              </div>
             );
           })}
-        </section>
-
+        </div>
+      </section>
+      <button className="qibla-link" onClick={onOpenQibla}>
+        <Compass size={25} />Направление киблы<ChevronRight size={16} />
+      </button>
+      <div>
         <AlarmStatus
           status={alarmStatus}
           enabledCount={PRAYER_ALARM_KEYS.filter(key => alarms[key]).length}
@@ -355,7 +301,7 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
           onClose={() => setCitiesOpen(false)}
         />
       )}
-    </div>
+    </ReadingHome>
   );
 }
 
@@ -530,185 +476,40 @@ function previousPrayerAt(city: PrayerCity, times: DayTimes, now: Date): number 
   return timesFor(city, yesterday, city.settings).isha.getTime();
 }
 
-/**
- * Ближайший намаз крупно.
- *
- * Полоса внизу — доля пройденного от предыдущего намаза до следующего.
- * Она отвечает на то, чего не отвечает текст: «много ли осталось».
- * Тонкая и без цвета: это фон, а не индикатор загрузки.
- */
+const prayerIcons = {
+  fajr: Sunrise, sunrise: Sunrise, dhuhr: Clock, asr: Clock, maghrib: Sunset, isha: TabAzkar,
+};
+const until = {
+  fajr: 'До фаджра', sunrise: 'До восхода', dhuhr: 'До зухра', asr: 'До асра', maghrib: 'До магриба', isha: 'До иша',
+};
+
+function localDate(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
 function NextPrayerCard({ next, now, progress }: {
-  next: { key: keyof typeof PRAYER_LABELS; at: Date; tomorrow: boolean };
+  next: ReturnType<typeof nextPrayer>;
   now: Date;
   progress: number;
 }) {
+  const left = next.at.getTime() - now.getTime();
   return (
-    <section style={{
-      position: 'relative',
-      overflow: 'hidden',
-      padding: 'var(--space-margin)',
-      borderRadius: 'var(--radius-card)',
-      border: '1px solid var(--hairline)',
-      background: `
-        radial-gradient(120% 140% at 100% 0%,
-          rgb(var(--ink-rgb) / 0.05) 0%,
-          transparent 62%),
-        var(--surface)
-      `,
-    }}>
-      <div style={{
-        fontSize: 'var(--font-caption2)', fontWeight: 'var(--weight-semibold)',
-        letterSpacing: '0.1em',
-        textTransform: 'uppercase', color: 'var(--text-tertiary)',
-      }}>
-        {next.tomorrow ? 'Следующий — завтра' : 'Следующий намаз'}
+    <section className="prayer-countdown">
+      <div className="home-copy">
+        <span className="home-label">{until[next.key]}</span>
+        <span className="home-heading">{left < 30000 ? 'Менее минуты' : formatLeft(left)}</span>
+        <span className="home-secondary">Начало {next.tomorrow && 'завтра '}в {formatTime(next.at)}</span>
       </div>
-
-      <div style={{
-        marginTop: 'var(--space-snug)',
-        display: 'flex', alignItems: 'baseline', gap: 'var(--space-cozy)', flexWrap: 'wrap',
-      }}>
-        {/* Имя намаза — единственный намеренно крупный текст экрана.
-            Кегль остаётся плавающим, но его границы теперь ступени шкалы;
-            межстрочный при этом обязан остаться долей от кегля. */}
-        <span className="display-serif" style={{
-          fontSize: 'clamp(var(--font-title1), 8.5vw, var(--font-largetitle))',
-          fontWeight: 'var(--weight-regular)',
-          letterSpacing: '-0.02em', color: 'var(--text-primary)', lineHeight: 1.1,
-        }}>
-          {PRAYER_LABELS[next.key]}
-        </span>
-        <span style={{
-          fontSize: 'var(--font-title2)', fontWeight: 'var(--weight-semibold)',
-          color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums',
-          letterSpacing: 'var(--tracking-tight)',
-        }}>
-          {formatTime(next.at)}
-        </span>
-      </div>
-
-      <div style={{
-        marginTop: 'var(--space-snug)', fontSize: 'var(--font-footnote)',
-        color: 'var(--text-secondary)',
-      }}>
-        через {formatLeft(next.at.getTime() - now.getTime())}
-      </div>
-
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute', left: 0, right: 0, bottom: 0,
-          height: '3px',
-          background: 'rgb(var(--ink-rgb) / 0.07)',
-        }}
-      >
-        <div style={{
-          width: `${(progress * 100).toFixed(1)}%`, height: '100%',
-          background: 'rgb(var(--ink-rgb) / 0.34)',
-          transition: 'width 0.6s ease',
-        }} />
-      </div>
+      <svg viewBox="0 0 120 120" className="home-ring" aria-hidden="true">
+        <circle cx="60" cy="60" r="55" stroke="var(--home-soft)" strokeWidth="5" fill="none" />
+        <circle cx="60" cy="60" r="55" stroke="var(--home-gold)" strokeWidth="5" fill="none"
+          pathLength="100" strokeDasharray={`${progress * 100} 100`} strokeLinecap="round" transform="rotate(-90 60 60)" />
+        <text x="60" y="62" textAnchor="middle">{now.getDate()}</text>
+        <text x="60" y="83" textAnchor="middle">
+          {now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).replace(/^\d+\s*/, '')}
+        </text>
+      </svg>
     </section>
-  );
-}
-
-function TimeRow({
-  label, time, isNext, isCurrent, past, muted, adjust,
-  alarmEnabled, alarmBusy, onToggleAlarm,
-}: {
-  label: string; time: string;
-  isNext: boolean; isCurrent: boolean; past: boolean; muted: boolean;
-  adjust: number;
-  alarmEnabled: boolean;
-  alarmBusy: boolean;
-  onToggleAlarm: (() => void) | null;
-}) {
-  const strong = isNext || isCurrent;
-  const colour = muted || past
-    ? 'var(--text-tertiary)'
-    : 'var(--text-primary)';
-
-  return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-      minHeight: '50px', padding: 'var(--space-snug) var(--space-cozy)',
-      borderRadius: 'var(--radius-control)',
-      marginBottom: 'var(--space-hair)',
-      background: strong ? 'rgb(var(--ink-rgb) / 0.06)' : 'transparent',
-      border: `1px solid ${isNext ? 'var(--hairline-strong)' : 'transparent'}`,
-      opacity: past && !isCurrent ? 0.62 : 1,
-      transition:
-        'opacity var(--dur-slow) var(--ease-standard),'
-        + ' background var(--dur-slow) var(--ease-standard)',
-    }}>
-      {/* Метка «сейчас» вместо второго цвета: цвет уже занят под
-          «прошло / не прошло», и третий оттенок не читался бы. */}
-      <span style={{
-        flex: 1, minWidth: 0,
-        fontSize: 'var(--font-subhead)',
-        fontWeight: strong ? 'var(--weight-semibold)' : 'var(--weight-regular)',
-        color: colour,
-      }}>
-        {label}
-        {isCurrent && (
-          <span style={{
-            marginLeft: 'var(--space-snug)', fontSize: 'var(--font-caption2)',
-            fontWeight: 'var(--weight-semibold)',
-            letterSpacing: '0.1em', textTransform: 'uppercase',
-            color: 'var(--text-tertiary)',
-          }}>
-            идёт
-          </span>
-        )}
-        {adjust !== 0 && (
-          <span style={{
-            marginLeft: 'var(--space-snug)', fontSize: 'var(--font-caption2)',
-            color: 'var(--text-tertiary)',
-          }}>
-            {adjust > 0 ? `+${adjust}` : adjust} мин
-          </span>
-        )}
-      </span>
-      <span style={{
-        fontSize: 'var(--font-callout)',
-        fontWeight: strong ? 'var(--weight-semibold)' : 'var(--weight-regular)',
-        color: colour,
-        fontVariantNumeric: 'tabular-nums', letterSpacing: 'var(--tracking-tight)',
-      }}>
-        {time}
-      </span>
-      {onToggleAlarm && (
-        <button
-          type="button"
-          onClick={onToggleAlarm}
-          disabled={alarmBusy}
-          aria-pressed={alarmEnabled}
-          aria-label={`${alarmEnabled ? 'Выключить' : 'Включить'} напоминание: ${label}`}
-          title={`${alarmEnabled ? 'Выключить' : 'Включить'} напоминание`}
-          style={{
-            position: 'relative',
-            width: '34px', height: '34px',
-            marginRight: 'calc(-1 * var(--space-tight))', flexShrink: 0,
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            borderRadius: 'var(--radius-pill)',
-            border: `1px solid ${alarmEnabled ? 'var(--hairline-strong)' : 'transparent'}`,
-            background: alarmEnabled
-              ? 'rgb(var(--ink-rgb) / 0.08)'
-              : 'transparent',
-            color: alarmEnabled ? 'var(--text-primary)' : 'var(--text-tertiary)',
-            cursor: alarmBusy ? 'wait' : 'pointer',
-            opacity: alarmBusy ? 0.5 : 1,
-            transition:
-              'background var(--dur-base) var(--ease-standard),'
-              + ' color var(--dur-base) var(--ease-standard),'
-              + ' opacity var(--dur-base) var(--ease-standard)',
-          }}
-        >
-          <Bell size={ICON_SIZE.sm} isFilled={alarmEnabled} />
-          <HitArea />
-        </button>
-      )}
-    </div>
   );
 }
 

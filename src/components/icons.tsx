@@ -351,101 +351,58 @@ export const Check = ({ size = ICON_SIZE.md, className, style }: Props) => (
   </svg>
 );
 
-/**
- * Сердце — раздел «Дуа».
- *
- * Владелец 14.09.2026 выбрал сердце: дуа — обращение от сердца. До этого
- * были цветок, ладонь и звезда (10.09.2026). Ладони на 25 px перепробовали
- * четырьмя способами, и все четыре читались чужим — короной, якорем,
- * улыбающимся лицом, бутоном; к ним не возвращаться без замера на экране.
- *
- * Ближайший системный аналог — SF Symbols `heart` / `heart.fill`. Две доли —
- * кубические дуги, сходящиеся в выемке (12, 7.1) и в остром низе (12, 19.4);
- * габарит 4…20 по ширине и 4.8…19.4 по высоте — оптический центр чуть выше
- * геометрического, как у полумесяца и часов рядом. Имя `TabDua` сохранено:
- * значок живёт в одном месте, в панели вкладок.
- */
-export const TabDua = ({ size = ICON_SIZE.md, isFilled = false, className, style }: SelectableProps) => (
-  <svg {...stroke(size, className, style)}>
-    <path
-      d="M12 19.4C12 19.4 4 14.55 4 9.1C4 6.6 5.9 4.8 8.2 4.8C9.8 4.8 11.2 5.7 12 7.1C12.8 5.7 14.2 4.8 15.8 4.8C18.1 4.8 20 6.6 20 9.1C20 14.55 12 19.4 12 19.4Z"
-      fill={isFilled ? 'currentColor' : 'none'}
-    />
-  </svg>
-);
-
-export const TabQuran = ({ size = ICON_SIZE.md, isFilled = false, className, style }: SelectableProps) => (
-  <svg {...stroke(size, className, style)}>
-    {/* 🔴 Раскрытая книга, а не закрытая обложка.
-        Прежний глиф был скруглённым прямоугольником с линией корешка: на
-        25 px он читался как карточка или как заливка без смысла — владелец
-        08.09.2026 попросил вернуть узнаваемые значки. Раскрытый разворот
-        опознаётся мгновенно и остаётся книгой даже залитым. */}
-    <path d="M12 7.1C10.1 5.7 7.8 5.1 5.2 5.3v11.9c2.6-.2 4.9.4 6.8 1.8"
-      fill={isFilled ? 'currentColor' : 'none'} />
-    <path d="M12 7.1c1.9-1.4 4.2-2 6.8-1.8v11.9c-2.6-.2-4.9.4-6.8 1.8"
-      fill={isFilled ? 'currentColor' : 'none'} />
-    <path d="M12 7.1V19" fill="none" />
-  </svg>
-);
-
-export const TabAzkar = ({ size = ICON_SIZE.md, isFilled = false, className, style }: SelectableProps) => (
-  <svg {...stroke(size, className, style)}>
-    {/* 🔴 Полумесяц вместо чёток. Владелец 10.09.2026: «поставь луну как
-        иконку азкаров». Азкары читают утром и вечером, и месяц говорит об
-        этом прямее, чем нить бусин: её пробовали кольцом (читалось как
-        индикатор загрузки), гроздью крупных бусин и разведённым рядом из
-        пяти — последний хотя бы не слипался, но всё равно читался подвеской.
-
-        Ближайший системный аналог — SF Symbols `moon` / `moon.fill`.
-
-        Форма — разность двух окружностей: внешняя (12, 12) радиуса 8 —
-        того же порядка, что круг часов рядом, — и вырезающая (18, 6)
-        радиуса 7.4. Точки стыка посчитаны, а не подобраны на глаз:
-        (10.85, 4.08) и (19.92, 13.15). Разные радиусы дают рожки потолще —
-        у равных окружностей они сходятся в иглу и на 25 px пропадают. */}
-    <path
-      d="M10.85 4.08A8 8 0 1 0 19.92 13.15A7.4 7.4 0 0 1 10.85 4.08Z"
-      fill={isFilled ? 'currentColor' : 'none'}
-    />
-  </svg>
-);
-
-/**
- * Часы — раздел «Намаз».
- *
- * 🔴 Был михраб, стали часы. Владелец 09.09.2026: «иконки сделать
- * стандартными iOS». Раздел показывает ВРЕМЯ намаза, и системный символ для
- * времени — `clock`: круг со стрелками. Михраб красивее и «исламичнее», но
- * на 25 px читался как арка или надгробие, а не как раздел расписания.
- *
- * Прежний михраб лежит в истории (коммит с ним — «нижнее меню iOS 26»),
- * вернуть — одна строка.
- */
-export const TabPrayer = ({ size = ICON_SIZE.md, isFilled = false, className, style }: SelectableProps) => {
+/** В активных значках мелкие детали прорезаны в силуэте. */
+function TabGlyph({ size = ICON_SIZE.md, isFilled, className, style, outline, detail }: SelectableProps & {
+  outline: string;
+  detail: string;
+}) {
   const cut = useCutId();
   return (
     <svg {...stroke(size, className, style)}>
-      {/* 🔴 В залитом виде стрелки ВЫРЕЗАЮТСЯ маской, а не рисуются белым.
-          Белая обводка поверх заливки работает только на светлой теме: на
-          тёмной заливка сама светлая, и стрелки исчезли бы. Тот же приём
-          применён в значке Корана. */}
-      {isFilled && (
-        <mask id={cut} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-          <rect x="0" y="0" width="24" height="24" fill="white" />
-          <path d="M12 7.3V12l3.1 1.9" fill="none"
-            stroke="black" strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" />
-        </mask>
-      )}
-      <g mask={isFilled ? `url(#${cut})` : undefined}>
-        <circle cx="12" cy="12" r="8.4" fill={isFilled ? 'currentColor' : 'none'} />
-        {/* Стрелки на 10:10 — так их рисует и Apple: читается «часы», а не
-            круг с крестом. */}
-        {!isFilled && <path d="M12 7.3V12l3.1 1.9" fill="none" />}
-      </g>
+      {isFilled ? (
+        <>
+          <mask id={cut} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+            <rect width="24" height="24" fill="white" stroke="none" />
+            <path d={detail} stroke="black" />
+          </mask>
+          <path d={outline} mask={`url(#${cut})`} fill="currentColor" />
+        </>
+      ) : <path d={outline + ' ' + detail} />}
     </svg>
   );
-};
+}
+
+// Раскрытый разворот с закладкой на правой странице.
+export const TabQuran = (props: SelectableProps) => (
+  <TabGlyph {...props}
+    outline="M12 6.3Q8.7 3.9 4 4.6Q2.7 4.8 2.7 6.2V17Q2.7 18.3 4 18.1Q8.4 17.5 12 19.9Q15.6 17.5 20 18.1Q21.3 18.3 21.3 17V6.2Q21.3 4.8 20 4.6Q15.3 3.9 12 6.3Z"
+    detail="M12 6.3V20M16.9 4.8V10"
+  />
+);
+
+export const TabAzkar = ({ size = ICON_SIZE.md, isFilled, className, style }: SelectableProps) => (
+  <svg {...stroke(size, className, style)}>
+    <path d="M10.4 3.3A8.85 8.85 0 1 0 20.7 13.6A7.7 7.7 0 0 1 10.4 3.3Z"
+      fill={isFilled ? 'currentColor' : 'none'} />
+    <path d="M17.1 2.4Q17.7 6 21.3 6.6Q17.7 7.2 17.1 10.8Q16.5 7.2 12.9 6.6Q16.5 6 17.1 2.4Z"
+      fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const TabDua = (props: SelectableProps) => (
+  <TabGlyph {...props}
+    outline="M12 20.5C10.2 20.5 2.9 15 2.9 9.6C2.9 4.2 8.9 2.3 12 6.4C15.1 2.3 21.1 4.2 21.1 9.6C21.1 15 13.8 20.5 12 20.5Z"
+    detail="M15.9 7.8Q17.5 8.1 17.6 10"
+  />
+);
+
+// Купол с часами обозначает расписание намаза.
+export const TabPrayer = (props: SelectableProps) => (
+  <TabGlyph {...props}
+    outline="M12 2.2V4.3M12 4.3C9.3 7 4 8 4 13.1V18.8Q4 20 5.2 20H18.8Q20 20 20 18.8V13.1C20 8 14.7 7 12 4.3Z"
+    detail="M12 9.6V13.7L15 15.4"
+  />
+);
 
 /** Человек — раздел «Аккаунт». */
 export const Person = ({ size = ICON_SIZE.md, isFilled = false, className, style }: SelectableProps) => (

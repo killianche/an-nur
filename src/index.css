@@ -523,7 +523,7 @@
 
   /* Иконки и зона касания.  44 — рекомендованный Apple минимум. */
   --icon-nav:  24px;  /* глиф в шапке */
-  --icon-tab:  25px;  /* глиф во вкладке */
+  --icon-tab:  28px;  /* глиф во вкладке */
   --icon-dock: 22px;  /* глиф в плеере */
   --hit-min:   44px;
 }
@@ -980,6 +980,105 @@ body {
   background: color-mix(in srgb, var(--surface-strong) 68%, transparent);
   box-shadow: inset 0 0.5px 0 color-mix(in srgb, white 20%, transparent);
 }
+/* Нижняя навигация an-Nur. Плашка остаётся в DOM между экранами. */
+.app-tabs {
+  --tab-accent: var(--gold-soft);
+  --tab-icon: #98721d;
+  --tab-soft: linear-gradient(155deg, #f9f0db, #efdfbb);
+  --tab-muted: #6c6357;
+  position: fixed;
+  z-index: 40;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  max-width: 520px;
+  margin: auto;
+  padding-inline: 5px;
+  border-radius: 36px;
+}
+:is([data-theme="dark"], [data-theme="aurora2"], [data-theme="cosmos"]) .app-tabs {
+  --tab-accent: #edd196;
+  --tab-icon: #efc46e;
+  --tab-soft: linear-gradient(155deg, #42331e, #302518);
+  --tab-muted: #c2b9aa;
+}
+.tab-track {
+  position: relative;
+  display: grid;
+  max-width: 600px;
+  margin: auto;
+}
+.tab-indicator {
+  position: absolute;
+  left: 0;
+  inset-block: 5px;
+  pointer-events: none;
+  transition: transform 310ms cubic-bezier(.22,.84,.26,1.06);
+}
+.tab-indicator::before {
+  content: '';
+  display: block;
+  height: 100%;
+  margin: auto;
+  border-radius: 99px;
+  background: var(--tab-soft);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-rgb) / 0.22);
+}
+.ios-tab-item {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 32px;
+  background: transparent;
+  color: var(--tab-muted);
+  cursor: pointer;
+  font: 500 11px/14px system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color 160ms ease, transform 150ms ease;
+}
+.ios-tab-item[data-active="true"] {
+  color: var(--tab-accent);
+  font-weight: 650;
+}
+.ios-tab-icon {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  transition: transform 220ms ease;
+}
+.ios-tab-item[data-active="true"] .ios-tab-icon {
+  color: var(--tab-icon);
+  transform: scale(1.07);
+}
+.tab-caption {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.app-tabs-android {
+  left: 0;
+  right: 0;
+  max-width: none;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: 0 -1px rgb(var(--ink-rgb) / .1);
+}
+.app-tabs-android .ios-tab-item {
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.app-tabs-android .ios-tab-icon { height: 32px; }
+.app-tabs-android .tab-indicator { top: 12px; height: 32px; }
+.app-tabs-android .tab-indicator::before { width: min(64px, 90%); }
+
 .ios-tab-item:active,
 .ios-header-button:active {
   transform: scale(0.92);
@@ -991,12 +1090,13 @@ body {
     background: var(--accent-dim);
     color: var(--text-primary);
   }
-  .ios-tab-item:hover .ios-tab-icon {
-    background: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+  .ios-tab-item:hover {
+    color: var(--tab-accent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tab-indicator,
   .ios-tab-item,
   .ios-tab-icon,
   .ios-header-button {

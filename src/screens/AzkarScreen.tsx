@@ -1,39 +1,9 @@
-/**
- * AzkarScreen — главный экран раздела «Азкары».
- *
- * Шапка — как на главной Корана: то же название раздела тем же кеглем,
- * та же кнопка оформления справа. Переключение вкладки должно читаться
- * как переход внутри одного продукта, а не в другое приложение (раньше
- * тут был вордмарк «Azkar» латиницей высотой до 88 px).
- *
- * А вот список — намеренно НЕ как у сур.
- *
- * У Корана 114 строк, и там строка правильная: помещается много,
- * сканируется за взгляд. Здесь пунктов ровно два, и список из двух
- * строк у самого верха — худшее, что можно сделать на телефоне: экран
- * пустой на девять десятых, а тянуться пальцем надо в самый верх.
- *
- * Поэтому две большие карточки, поделившие свободную высоту и прижатые
- * к НИЗУ экрана — туда, куда большой палец дотягивается не глядя.
- * Промах по такой карточке невозможен.
- *
- * Иконка вместо номера: у категорий нет порядкового номера, которым бы
- * кто-то пользовался. Восход и закат различимы с одного взгляда и сразу
- * говорят, когда это читают.
- *
- * Арабских названий категорий в azkar.json нет, и придумывать их —
- * ровно то, чего нельзя делать с сакральным текстом. Поэтому правая
- * колонка, где у сур стоит арабское начертание, здесь пустая.
- *
- * Порядок категорий — как в azkar.json, показываются только те, где
- * есть хотя бы одна запись («Вступительные» пока пусты и скрыты).
- */
-
 import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '../hooks/useTheme';
-import { Appearance, ChevronRight, ICON_SIZE, Sunrise, Sunset, TabAzkar } from '../components/icons';
+import { Appearance, ChevronRight } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
-import { TAB_BAR_HEIGHT } from '../components/TabBar';
+import { Arch, ReadingCover, ReadingHome } from '../components/ReadingHome';
+import { completed, useAzkarDay } from '../hooks/useAzkarDay';
 import { loadAzkarData, type AzkarCategoryId, type AzkarData } from '../lib/azkar';
 
 type Props = {
@@ -42,7 +12,7 @@ type Props = {
   // onBack убран: возврат к Корану — это переключение вкладки в
   // нижней панели, отдельная ссылка в шапке была бы вторым путём.
   onOpenTasbih: () => void;
-  onOpenCategory: (category: AzkarCategoryId) => void;
+  onOpenCategory: (category: AzkarCategoryId, resume?: boolean) => void;
 };
 
 /** Склонение слова «азкар». */
@@ -68,299 +38,76 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih }: P
     return () => { alive = false; };
   }, []);
 
-  const visibleCats = (data?.categories ?? []).filter(
-    c => (data?.by_category[c.id] ?? 0) > 0,
-  );
+  const { counts } = useAzkarDay();
+  const groups = data?.categories.flatMap(cat => {
+    const entries = data.entries.filter(entry => entry.category === cat.id);
+    if (!entries.length) return [];
+    const done = entries.filter(entry => completed(entry, counts)).length;
+    const started = entries.some(entry => counts[entry.id] > 0);
+    return [{ ...cat, total: entries.length, done, started }];
+  }) ?? [];
+  const done = groups.reduce((n, group) => n + group.done, 0);
+  const total = groups.reduce((n, group) => n + group.total, 0);
+  const remaining = groups.filter(group => group.done < group.total);
+  const next = remaining.find(group => group.started) ?? remaining[0];
 
   return (
-    <div style={{
-      minHeight: '100dvh',
-      maxWidth: 'min(100%, 720px)',
-      margin: '0 auto',
-      padding: `0 var(--space-margin) calc(${TAB_BAR_HEIGHT}px + var(--space-section) + var(--mini-player-space, 0px) + env(safe-area-inset-bottom))`,
-      position: 'relative',
-      zIndex: 1,
-      // Колонка на всю высоту: свободное место достаётся карточкам,
-      // и они опускаются к нижней кромке.
-      display: 'flex',
-      flexDirection: 'column',
-    }}>
+    <ReadingHome>
       {themeOpen && (
-        <ThemeSettings
-          theme={theme}
-          setTheme={setTheme}
-          onClose={() => setThemeOpen(false)}
-          anchorEl={themeBtnRef.current}
-        />
+        <ThemeSettings theme={theme} setTheme={setTheme}
+          onClose={() => setThemeOpen(false)} anchorEl={themeBtnRef.current} />
       )}
-
-      {/* Шапка — один в один с главной Корана. */}
-      <header style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 'var(--space-cozy)',
-        paddingTop: 'calc(env(safe-area-inset-top) + var(--space-margin))',
-        paddingBottom: 'var(--space-margin)',
-      }}>
-        <h1
-          className="display-serif"
-          style={{
-            margin: 0, flex: 1, minWidth: 0,
-            fontSize: 'clamp(30px, 8vw, 40px)',
-            fontWeight: 'var(--weight-regular)',
-            letterSpacing: '-0.03em',
-            color: 'var(--text-primary)',
-            lineHeight: 1.05,
-          }}
-        >
-          Азкары
-        </h1>
-
-        <button
-          ref={themeBtnRef}
-          onClick={() => setThemeOpen(v => !v)}
-          aria-label="Оформление"
-          title="Оформление"
-          className="icon-btn"
-          data-active={themeOpen}
-          style={{
-            width: '42px', height: '42px', flexShrink: 0,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.04)',
-            color: themeOpen ? 'var(--text-primary)' : 'var(--text-secondary)',
-          }}
-        >
-          <Appearance size={ICON_SIZE.md} />
+      <header className="home-header">
+        <h1>Азкары</h1>
+        <button className="home-tool" ref={themeBtnRef} aria-label="Оформление"
+          onClick={() => setThemeOpen(v => !v)}>
+          <Appearance size={19} />
         </button>
       </header>
-
-      {!data && !error && <CategorySkeleton />}
-
-      {error && (
-        <div style={{
-          textAlign: 'center', padding: '60px var(--space-margin)',
-          fontSize: 'var(--font-subhead)', lineHeight: 'var(--leading-subhead)',
-          color: 'var(--text-tertiary)',
-        }}>
-          Не удалось загрузить азкары<br />
-          <span style={{ fontSize: 'var(--font-caption1)', opacity: 0.7 }}>{error}</span>
-        </div>
-      )}
-
-      {data && visibleCats.length > 0 && (
-        <div style={{
-          flex: 1,
-          display: 'grid',
-          // Строк ровно столько, сколько категорий: две — значит по
-          // половине свободной высоты каждой.
-          gridTemplateRows: `repeat(${visibleCats.length}, minmax(120px, 1fr))`,
-          // Потолок нужен на планшете и в альбомной ориентации: без
-          // него карточка растянулась бы на пол-экрана и превратилась
-          // в баннер.
-          gridAutoRows: 'minmax(120px, 1fr)',
-          gap: 'var(--space-margin)',
-          alignContent: 'end',
-          paddingTop: 'var(--space-snug)',
-        }}>
-          {visibleCats.map(cat => (
-            <CategoryCard
-              key={cat.id}
-              id={cat.id}
-              title={cat.title_ru || (cat.id === 'morning' ? 'Утренние азкары' : 'Вечерние азкары')}
-              count={data.by_category[cat.id] ?? 0}
-              onClick={() => onOpenCategory(cat.id)}
-            />
+      {!data && !error && <p role="status">Загружаем азкары…</p>}
+      {error && <p role="alert">Не удалось загрузить азкары. {error}</p>}
+      {data && (
+        <div className="azkar-home">
+          {total > 0 ? (
+            <ReadingCover label="Сегодня" title="Ваш день"
+              subtitle={`Прочитано ${done} ${azkarWord(done)}`}
+              action={!next ? 'Перечитать' : done || next.started ? 'Продолжить' : 'Начать'}
+              onClick={() => onOpenCategory((next ?? groups[0]).id, !!next)}>
+              <svg className="home-ring" viewBox="0 0 128 128" role="img" aria-label={`${done} из ${total}`}>
+                <circle cx="64" cy="64" r="54" fill="none" stroke="var(--home-soft)" strokeWidth="6" />
+                {done > 0 && <circle cx="64" cy="64" r="54" fill="none" stroke="var(--home-frame)"
+                  strokeWidth="6" pathLength="100" strokeDasharray={`${100 * done / total} 100`}
+                  strokeLinecap="round" transform="rotate(-90 64 64)" />}
+                <text x="64" y="67" textAnchor="middle">{done}</text>
+                <text x="64" y="85" textAnchor="middle">из {total}</text>
+              </svg>
+            </ReadingCover>
+          ) : <p>Пока нет азкаров.</p>}
+          {groups.map(group => (
+            <button key={group.id} className="home-category" onClick={() => onOpenCategory(group.id)}>
+              <Arch image={group.id === 'evening' ? 'evening' : 'morning'} />
+              <span>
+                <span className="home-category-title">{group.title_ru}</span>
+                <span className="home-secondary">
+                  {group.done ? `${group.done} из ${group.total} прочитано` : `${group.total} ${azkarWord(group.total)}`}
+                </span>
+                {group.done > 0 && <span className="home-meter">
+                  <span style={{ width: `${group.done * 100 / group.total}%` }} />
+                </span>}
+              </span>
+              <span className="home-arrow"><ChevronRight size={17} /></span>
+            </button>
           ))}
         </div>
       )}
-
-      <button onClick={onOpenTasbih} style={{
-        display: 'flex', alignItems: 'center', gap: 'var(--space-margin)',
-        marginTop: 'var(--space-margin)', padding: '16px var(--space-section)',
-        border: '1px solid rgba(42, 148, 123, .26)', borderRadius: 'var(--radius-card)',
-        background: 'linear-gradient(105deg, transparent, rgba(42, 148, 123, .13)), var(--surface)',
-        color: 'var(--text-primary)', cursor: 'pointer',
-      }}>
-        <span aria-hidden style={{
-          display: 'grid', placeItems: 'center', width: 48, height: 48, borderRadius: '50%',
-          background: 'rgba(42, 148, 123, .15)', border: '1px solid rgba(42, 148, 123, .26)',
-        }}><TabAzkar size={26} /></span>
-        <span style={{ flex: 1, textAlign: 'left' }}>
-          <span className="display-serif" style={{ display: 'block', fontSize: 23 }}>Тасбих</span>
-          <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Счётчик зикра</span>
+      <button className="home-category" onClick={onOpenTasbih}>
+        <Arch image="tasbih" />
+        <span>
+          <span className="home-category-title">Тасбих</span>
+          <span className="home-secondary">Счётчик зикра</span>
         </span>
-        <ChevronRight />
+        <span className="home-arrow"><ChevronRight size={17} /></span>
       </button>
-
-      {data && visibleCats.length === 0 && (
-        <p style={{
-          textAlign: 'center', padding: '64px 0',
-          color: 'var(--text-tertiary)', fontSize: 'var(--font-subhead)',
-        }}>
-          Пока нет азкаров.
-        </p>
-      )}
-    </div>
-  );
-}
-
-/**
- * Крупная карточка категории.
- *
- * Занимает половину свободной высоты — промахнуться невозможно даже на
- * ходу.  Прижата к низу экрана: тянуться пальцем в верхнюю треть
- * телефона неудобно, а пунктов тут всего два.
- *
- * ── Почему карточки цветные ───────────────────────────────────────────
- *
- * Сначала обе были одинаковыми серыми прямоугольниками и читались как
- * строки таблицы: чтобы понять, куда жмёшь, приходилось читать текст.
- * Теперь у утренних тёплый рассветный тон, у вечерних холодный
- * закатный — категория узнаётся боковым зрением, до чтения.
- *
- * Тон задан фиксированными rgb с малой прозрачностью, а не переменными
- * темы: смысл именно в «тепло против холода», и он должен сохраняться
- * на всех пяти темах одинаково.  Прозрачность низкая (0.05–0.12), так
- * что подложка остаётся подложкой и не спорит с текстом ни на белой
- * бумаге, ни на чёрной канве.
- *
- * Крупный знак времени суток в углу — не украшение, а способ заполнить
- * площадь: карточка высотой 300 px с одной строкой текста выглядит
- * пустой, а дорисовывать в неё содержание нечего.  Он обрезается
- * краем и уведён почти в прозрачность, чтобы работать как фактура,
- * а не как вторая иконка.
- *
- * Чего здесь СОЗНАТЕЛЬНО нет: отметки «сейчас читать эти».  Время
- * азкаров привязано к намазу (утренние — после фаджра, вечерние —
- * после асра), а расписания в приложении пока нет.  Подсказка по
- * часам была бы религиозным утверждением наугад.  Вернуться к этому
- * после раздела «Намаз».
- */
-function CategoryCard({
-  id, title, count, onClick,
-}: {
-  id: AzkarCategoryId;
-  title: string;
-  count: number;
-  onClick: () => void;
-}) {
-  const [pressed, setPressed] = useState(false);
-  const release = () => setPressed(false);
-  const evening = id === 'evening';
-  const Icon = evening ? Sunset : Sunrise;
-
-  // Рассвет — тёплый янтарь, закат — холодный индиго.
-  const tint = evening ? '86, 108, 190' : '214, 150, 74';
-
-  return (
-    <button
-      onClick={onClick}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={release}
-      onPointerLeave={release}
-      onPointerCancel={release}
-      style={{
-        position: 'relative',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        gap: 'var(--space-margin)',
-        width: '100%',
-        height: '100%',
-        padding: 'var(--space-section)',
-        borderRadius: 'var(--radius-card)',
-        border: `1px solid rgba(${tint}, 0.22)`,
-        background: `
-          radial-gradient(120% 90% at 100% 0%, rgba(${tint}, 0.16) 0%, rgba(${tint}, 0.05) 45%, transparent 78%),
-          var(--surface)
-        `,
-        cursor: 'pointer',
-        textAlign: 'left',
-        fontFamily: 'inherit',
-        color: 'inherit',
-        transform: pressed ? 'scale(0.985)' : 'scale(1)',
-        transition: 'transform 180ms cubic-bezier(0.4,0,0.2,1)',
-        WebkitTapHighlightColor: 'transparent',
-      }}
-    >
-      {/* Знак времени суток фактурой в углу. */}
-      <span
-        aria-hidden
-        style={{
-          position: 'absolute',
-          right: '-26px',
-          bottom: '-30px',
-          color: `rgba(${tint}, 0.5)`,
-          opacity: 0.28,
-          pointerEvents: 'none',
-          display: 'inline-flex',
-        }}
-      >
-        <Icon size={168} />
-      </span>
-
-      <span
-        aria-hidden
-        style={{
-          position: 'relative',
-          flexShrink: 0,
-          width: '54px', height: '54px',
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          borderRadius: 'var(--radius-pill)',
-          background: `rgba(${tint}, 0.16)`,
-          border: `1px solid rgba(${tint}, 0.28)`,
-          color: 'var(--text-primary)',
-        }}
-      >
-        <Icon size={ICON_SIZE.lg} />
-      </span>
-
-      <span style={{ position: 'relative', minWidth: 0 }}>
-        <span
-          className="display-serif"
-          style={{
-            display: 'block',
-            fontSize: 'clamp(22px, 6vw, 27px)',
-            fontWeight: 'var(--weight-regular)',
-            letterSpacing: '-0.015em',
-            color: 'var(--text-primary)',
-            lineHeight: 1.15,
-          }}
-        >
-          {title}
-        </span>
-        <span style={{
-          display: 'block', marginTop: 'var(--space-snug)',
-          fontSize: 'var(--font-footnote)',
-          lineHeight: 'var(--leading-footnote)',
-          color: 'var(--text-secondary)',
-          fontVariantNumeric: 'tabular-nums',
-        }}>
-          {count} {azkarWord(count)}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** Заглушка на время загрузки azkar.json.  Повторяет и геометрию, и
- *  положение карточек, чтобы при появлении данных ничего не прыгнуло. */
-function CategorySkeleton() {
-  return (
-    <div style={{
-      flex: 1,
-      display: 'grid',
-      gridTemplateRows: 'repeat(2, minmax(120px, 1fr))',
-      gap: 'var(--space-margin)',
-      alignContent: 'end',
-      paddingTop: 'var(--space-snug)',
-    }}>
-      {Array.from({ length: 2 }).map((_, i) => (
-        <div key={i} className="skeleton" style={{ borderRadius: 'var(--radius-card)' }} />
-      ))}
-    </div>
+    </ReadingHome>
   );
 }

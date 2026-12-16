@@ -1,8 +1,8 @@
 {
   "name": "an-nur",
   "private": true,
-  "version": "2.12.0",
-  "iosBuild": 41,
+  "version": "2.13.0",
+  "iosBuild": 42,
   "type": "module",
   "scripts": {
     "brand:generate": "python3 scripts/generate-brand-assets.py",

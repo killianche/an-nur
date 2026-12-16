@@ -1,47 +1,9 @@
-/**
- * DuaScreen — раздел «Дуа».  Переписан с нуля.
- *
- * ── Что было не так в первой версии ───────────────────────────────────
- *
- * Переключатель и стопка одинаковых обведённых карточек.  Три проблемы,
- * и все три — не про цвета:
- *
- *   1. Внутри карточки не было структуры: заголовок, арабский,
- *      транскрипция, перевод и источник шли одним потоком с равными
- *      отступами.  Глаз не знал, где начинается текст, а где опора.
- *   2. Кнопки правки жили в карточках чтения.  Читать и перекладывать —
- *      разные занятия с разной нужной плотностью: чтобы поменять
- *      порядок, приходилось прокручивать полные тексты.
- *   3. Список не выглядел последовательностью, хотя порядок в нём и
- *      есть главная ценность: человек собрал дуа в том порядке, в
- *      котором читает.
- *
- * ── Что сделано ───────────────────────────────────────────────────────
- *
- * Два режима с разной плотностью.  **Чтение**: карточка со структурой —
- * шапка, правило, арабский, правило, перевод, источник; номер по
- * порядку слева, чтобы список читался как последовательность.
- * **Правка**: те же дуа сжимаются в строки, весь список виден целиком,
- * стрелки и удаление под рукой.  Переход — кнопкой «Изменить».
- *
- * Переключатель «Мой список / Все дуа» — с едущей подложкой, а не двумя
- * перекрашиваемыми кнопками: подложка показывает, что состояния два и
- * они рядом.
- *
- * ── Про пустоту ───────────────────────────────────────────────────────
- *
- * `dua.json` пуст намеренно.  Дуа — сакральный текст: он переносится из
- * источника владельца посимвольно, а не сочиняется (CLAUDE.md,
- * public/dua/README.md).  Пустые состояния поэтому настоящие: объясняют,
- * что произошло и что будет дальше.
- */
-
 import {
   type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
 import { GLASS_BLUR } from '../lib/glass';
 import { createPortal } from 'react-dom';
-import { Appearance, EyeOff, ICON_SIZE, Typography, Eye } from '../components/icons';
+import { Appearance, Search, Close, TabDua, EyeOff, ICON_SIZE, Typography, Eye } from '../components/icons';
 import { AzkarTypographySettings } from '../components/AzkarSettings';
 import { SettingsSheet } from '../components/ReadingSettings';
 import { TasbihPill } from '../components/DevotionalBits';
@@ -52,6 +14,7 @@ import {
 } from '../lib/duaPrefs';
 import { latinSizeBump, latinStack, latinWeight, type LatinFontId } from '../lib/typography';
 import { ThemeSettings } from '../components/ReadingSettings';
+import { Arch, ReadingCover, ReadingHome } from '../components/ReadingHome';
 import { TAB_BAR_HEIGHT } from '../components/TabBar';
 import type { Theme } from '../hooks/useTheme';
 import { loadDuaData, type DuaData, type DuaEntry } from '../lib/dua';
@@ -65,14 +28,30 @@ type Props = {
   setTheme: (t: Theme) => void;
 };
 
-/** Дальше задержку не растим: последние карточки не должны ждать. */
-const MAX_STAGGER_MS = 240;
+function readFavorites(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem('dua.list') ?? '[]');
+    return Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : [];
+  } catch { return []; }
+}
+
+function normalize(text: string) {
+  return text.toLowerCase().replace(/ё/g, 'е').replace(/[\u064b-\u065f\u0670]/g, '');
+}
 
 export function DuaScreen({ theme, setTheme }: Props) {
   const [data, setData] = useState<DuaData | null>(null);
   const [hidden, setHidden] = useState<string[]>(readHiddenDua);
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [mine, setMine] = useState(false);
+  const [favorites, setFavorites] = useState(readFavorites);
+  const [lastRead, setLastRead] = useState(() => {
+    try { return localStorage.getItem('dua.lastRead'); } catch { return null; }
+  });
+  const [openId, setOpenId] = useState<string | null>(null);
+  const readingRef = useRef<HTMLDivElement>(null);
   const [themeOpen, setThemeOpen] = useState(false);
   const [typographyOpen, setTypographyOpen] = useState(false);
   const themeBtnRef = useRef<HTMLButtonElement>(null);
@@ -161,15 +140,35 @@ export function DuaScreen({ theme, setTheme }: Props) {
     return category === null ? all : all.filter(e => e.category === category);
   }, [data, category, hidden]);
 
+  const saved = shown.find(e => e.id === lastRead);
+  const cover = saved ?? shown[0];
+  const term = normalize(query.trim());
+  const filtered = shown.filter(e => (!mine || favorites.includes(e.id)) &&
+    (!term || normalize([e.title_ru, e.arabic, e.translit_ru, e.russian, ...(e.refs ?? [])].join(' ')).includes(term)));
+
+  function open(entry: DuaEntry) {
+    if (openId === entry.id) {
+      readingRef.current?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    setOpenId(entry.id);
+    setLastRead(entry.id);
+    try { localStorage.setItem('dua.lastRead', entry.id); } catch { /* До закрытия вкладки. */ }
+  }
+
+  useLayoutEffect(() => {
+    if (openId) readingRef.current?.scrollIntoView({ block: 'start' });
+  }, [openId]);
+
+  function toggleFavorite(id: string) {
+    const ids = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites, id];
+    setFavorites(ids);
+    if (mine && id === openId) setOpenId(null);
+    try { localStorage.setItem('dua.list', JSON.stringify(ids)); } catch { /* До закрытия вкладки. */ }
+  }
+
   return (
-    <div style={{
-      minHeight: '100dvh',
-      maxWidth: 'min(100%, 720px)',
-      margin: '0 auto',
-      padding: `0 var(--space-margin) calc(${TAB_BAR_HEIGHT}px + var(--space-section) + var(--mini-player-space, 0px) + env(safe-area-inset-bottom))`,
-      position: 'relative',
-      zIndex: 1,
-    }}>
+    <ReadingHome>
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
@@ -204,112 +203,83 @@ export function DuaScreen({ theme, setTheme }: Props) {
         />
       )}
 
-      <header style={{
-        display: 'flex', alignItems: 'center', gap: 'var(--space-cozy)',
-        paddingTop: 'calc(env(safe-area-inset-top) + var(--space-margin))',
-        paddingBottom: 'var(--space-margin)',
-      }}>
-        <h1 className="display-serif" style={{
-          margin: 0, flex: 1, minWidth: 0,
-          fontSize: 'clamp(30px, 8vw, 40px)', fontWeight: 'var(--weight-regular)',
-          letterSpacing: '-0.03em', color: 'var(--text-primary)', lineHeight: 1.05,
-        }}>
-          Дуа
-        </h1>
-
-        {/* Кнопка скрытых — маленькая, в правом углу, и только когда есть
-            что показывать. Кнопка, которая ничего не открывает, — лишний
-            орган управления в шапке; пустой список за ней объяснить нечем. */}
+      <header className="home-header">
+        <h1>Дуа</h1>
         {скрытые.length > 0 && (
-          <button
-            onClick={() => setHiddenOpen(true)}
-            // Число скрытых — только для экранного диктора: на экране его нет.
-            aria-label={`Скрытые дуа: ${скрытые.length}`}
-            title="Скрытые дуа"
-            className="icon-btn"
-            style={{
-              width: '42px', height: '42px', flexShrink: 0,
-              borderRadius: 'var(--radius-control)',
-              border: '1px solid var(--hairline)',
-              background: 'rgb(var(--ink-rgb) / 0.04)',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            {/* 🔴 Без счётчика. Владелец 10.09.2026: «эти цифры не нужны,
-                чтобы глаза не мозолил». Кружок с числом — это язык
-                уведомлений: он зовёт открыть и сбросить, а скрытые дуа
-                ничего не ждут. Сама кнопка и так появляется только когда
-                скрытое есть. */}
-            <EyeOff size={ICON_SIZE.md} />
+          <button className="home-tool" onClick={() => setHiddenOpen(true)} aria-label={`Скрытые дуа: ${скрытые.length}`}>
+            <EyeOff size={19} />
           </button>
         )}
-
-        <button
-          ref={typographyBtnRef}
-          onClick={() => { setTypographyOpen(v => !v); setThemeOpen(false); }}
-          aria-label="Текст и шрифты" title="Текст и шрифты"
-          className="icon-btn" data-active={typographyOpen}
-          style={{
-            width: '42px', height: '42px', flexShrink: 0,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.04)',
-            color: typographyOpen ? 'var(--text-primary)' : 'var(--text-secondary)',
-          }}
-        >
-          <Typography size={ICON_SIZE.md} />
+        <button className="home-tool" ref={typographyBtnRef} aria-label="Текст и шрифты"
+          onClick={() => { setTypographyOpen(v => !v); setThemeOpen(false); }}>
+          <Typography size={19} />
         </button>
-
-        <button
-          ref={themeBtnRef}
-          onClick={() => { setThemeOpen(v => !v); setTypographyOpen(false); }}
-          aria-label="Оформление" title="Оформление"
-          className="icon-btn" data-active={themeOpen}
-          style={{
-            width: '42px', height: '42px', flexShrink: 0,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.04)',
-            color: themeOpen ? 'var(--text-primary)' : 'var(--text-secondary)',
-          }}
-        >
-          <Appearance size={ICON_SIZE.md} />
+        <button className="home-tool" ref={themeBtnRef} aria-label="Оформление"
+          onClick={() => { setThemeOpen(v => !v); setTypographyOpen(false); }}>
+          <Appearance size={19} />
         </button>
       </header>
 
-      {total > 0 && data && data.categories.length > 1 && (
-        <CategoryChips data={data} value={category} onChange={setCategory} />
-      )}
-
       {!data && <Skeleton />}
-
-      {data && (
-        total === 0
-          ? <EmptyAll />
-          : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-margin)' }}>
-              {shown.map((e, i) => (
-                <DuaCard
-                  key={e.id}
-                  entry={e}
-                  delay={Math.min(i * 40, MAX_STAGGER_MS)}
-                  prefs={prefs}
-                  count={counts[e.id] ?? 0}
-                  onCount={() => inc(e.id)}
-                  onResetCount={() => reset(e.id)}
-                  menu={
-                    <HideButton
-                      title={e.title_ru}
-                      question="Скрыть это дуа из витрины?"
-                      confirmLabel="Скрыть"
-                      confirmIcon={<EyeOff size={ICON_SIZE.sm} />}
-                      onConfirm={() => скрыть(e)}
-                    />
-                  }
-                />
-              ))}
-            </div>
-          )
+      {data && !total && <EmptyAll />}
+      {cover && !term && (
+        <ReadingCover label={saved ? 'Вы остановились' : 'Дуа из Корана'}
+          title={cover.title_ru} subtitle={cover.refs?.join(' · ') ?? ''}
+          action={saved ? 'Продолжить' : 'Начать чтение'}
+          onClick={() => { setMine(false); open(cover); }}>
+          <Arch image="dua" />
+        </ReadingCover>
+      )}
+      {data && total > 0 && (
+        <>
+          <div className="home-search">
+            <Search size={19} />
+            <input type="text" enterKeyHint="search" placeholder="Поиск по сборнику" aria-label="Поиск по сборнику"
+              value={query} onChange={e => { setQuery(e.target.value); setOpenId(null); }} />
+            {query && <button className="home-clear" aria-label="Очистить" onClick={() => { setQuery(''); setOpenId(null); }}>
+              <Close size={17} /><HitArea />
+            </button>}
+          </div>
+          <div className="home-sort" role="group" aria-label="Списки дуа">
+            <button aria-pressed={!mine} onClick={() => { setMine(false); setOpenId(null); }}>Все дуа</button>
+            <button aria-pressed={mine} onClick={() => { setMine(true); setOpenId(null); }}>Мой список</button>
+            <span>{filtered.length} дуа</span>
+          </div>
+          {data.categories.length > 1 && (
+            <CategoryChips data={data} value={category} onChange={id => { setCategory(id); setOpenId(null); }} />
+          )}
+          {!filtered.length && <p className="home-secondary" role="status">
+            {term ? 'Ничего не найдено' : !shown.length ? 'Верните дуа из скрытых с помощью кнопки вверху.'
+              : 'Нажмите на сердце рядом с дуа, чтобы добавить его в свой список.'}
+          </p>}
+          {filtered.map((e, i) => {
+            const active = openId === e.id;
+            const favorite = favorites.includes(e.id);
+            return (
+              <div key={e.id} ref={active ? readingRef : undefined} className="dua-item">
+                <div className="home-row">
+                  <button className="home-read" aria-expanded={active}
+                    onClick={() => active ? setOpenId(null) : open(e)}>
+                    <span className="home-number">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="home-name">{e.title_ru}<small>{e.refs?.join(' · ')}</small></span>
+                  </button>
+                  <button className="dua-heart" aria-pressed={favorite}
+                    aria-label={`${favorite ? 'Убрать из моего списка' : 'Добавить в мой список'}: ${e.title_ru}`}
+                    onClick={() => toggleFavorite(e.id)}>
+                    <TabDua size={22} isFilled={favorite} />
+                  </button>
+                </div>
+                {active && (
+                  <DuaCard entry={e} delay={0} prefs={prefs} count={counts[e.id] ?? 0}
+                    onCount={() => inc(e.id)} onResetCount={() => reset(e.id)}
+                    menu={<HideButton title={e.title_ru} question="Скрыть это дуа из сборника?"
+                      confirmLabel="Скрыть" confirmIcon={<EyeOff size={ICON_SIZE.sm} />}
+                      onConfirm={() => { setOpenId(null); скрыть(e); }} />} />
+                )}
+              </div>
+            );
+          })}
+        </>
       )}
 
       {hiddenOpen && (
@@ -327,7 +297,7 @@ export function DuaScreen({ theme, setTheme }: Props) {
           onDismiss={() => setUndo(null)}
         />
       )}
-    </div>
+    </ReadingHome>
   );
 }
 /**

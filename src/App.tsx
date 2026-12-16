@@ -67,7 +67,7 @@ const DocumentScreen = lazy(() => import('./screens/DocumentScreen').then(m => (
 type Screen =
   | { name: 'tabs'; tab: TabId }
   | { name: 'tasbih' }
-  | { name: 'azkar-category'; category: AzkarCategoryId }
+  | { name: 'azkar-category'; category: AzkarCategoryId; resume?: boolean }
   | { name: 'bookmarks' }
   | { name: 'account' }
   | { name: 'surah'; number: number; initialAyah?: number }
@@ -543,6 +543,7 @@ export default function App() {
         <ErrorBoundary name="AzkarCategoryScreen" onReset={goBack}>
           <AzkarCategoryScreen
             category={screen.category}
+            resume={screen.resume}
             theme={theme}
             setTheme={setTheme}
             onBack={goBack}
@@ -556,10 +557,10 @@ export default function App() {
   // ── Корневые вкладки ─────────────────────────────────────────────────────
   const tab = screen.tab;
   return (
-    <Shell key={`tabs-${tab}`} isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter}>
+    <Shell key="tabs" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter}>
       {/* Вкладки под одним Suspense, а TabBar снаружи: иначе панель
           вкладок пропадала бы на время подгрузки чанка экрана. */}
-      <Suspense fallback={<ScreenFallback />}>
+      <Suspense key={tab} fallback={<ScreenFallback />}>
       {tab === 'quran' && (
         <ErrorBoundary name="SurahPicker">
           <SurahPicker
@@ -577,7 +578,7 @@ export default function App() {
             theme={theme}
             setTheme={setTheme}
             onOpenTasbih={() => navigate({ name: 'tasbih' })}
-            onOpenCategory={c => navigate({ name: 'azkar-category', category: c })}
+            onOpenCategory={(category, resume) => navigate({ name: 'azkar-category', category, resume })}
           />
         </ErrorBoundary>
       )}
