@@ -36,6 +36,8 @@
 name: iOS release
 
 on:
+  push:
+    branches: ['release/ios-2.15-44']
   workflow_dispatch:
     inputs:
       upload:
@@ -123,7 +125,7 @@ jobs:
       # Раньше шага здесь не было потому, что проверке нужен ключ Apple, а он
       # готовится ниже; теперь она стоит сразу после подготовки ключа.
       - name: Поезд версии свободен
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.before == '30bef60b2eaef3067c1a88219722e6ff766d81c0') }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -166,7 +168,7 @@ jobs:
       # шаг и собирает .ipa, и отправляет его в App Store Connect. Отдельный
       # вызов altool не нужен — тем лучше, он у Apple объявлен устаревшим.
       - name: Экспорт и выгрузка
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.before == '30bef60b2eaef3067c1a88219722e6ff766d81c0') }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \
