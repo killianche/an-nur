@@ -59,7 +59,7 @@ import type { QcfPageData, QcfWord } from '../lib/qcf4';
 import { fontFamilyForPage } from '../content/quran-tajweed-meta';
 import { PALETTE_NAME } from '../lib/tajweedPalette';
 import { tajweedVisualWordPosition } from '../lib/tajweedAudioPosition';
-import { MAX_FIT_PASSES, fitScale, lineJustified } from '../lib/mushafFit';
+import { MAX_FIT_PASSES, fitScale, justifyMushafLine } from '../lib/mushafFit';
 import type { MushafFontId } from '../lib/mushafFont';
 import type { TajweedPageData, TajweedPageWord } from '../lib/tajweedPage';
 
@@ -408,11 +408,15 @@ export const QcfMushafPage = memo(function QcfMushafPage({
     const scale = fitScale(fills, heightRatio);
     if (scale > 1 && passRef.current < MAX_FIT_PASSES) {
       passRef.current += 1;
-      setFit(f => f.key === key ? { ...f, fontSize: Math.max(9, f.fontSize / scale) } : f);
+      // Повторный эффект до следующего рендера не должен уменьшать кегль дважды.
+      const measuredSize = Math.max(9, fontSize / scale);
+      setFit(f => f.key === key && f.fontSize === fontSize ? { ...f, fontSize: measuredSize } : f);
       return;
     }
 
-    const next = lines.map((line, i) => lineJustified(fills[i], line.children.length));
+    const next = lines.map((line, i) => justifyMushafLine(
+      pageData.page, fills[i], line.children.length, line.clientWidth, fontSize,
+    ));
     doneRef.current = true;
     // `fontSize` здесь — ровно тот, по которому только что мерили: эффект
     // выполняется в коммите своего рендера, и другого значения в DOM быть

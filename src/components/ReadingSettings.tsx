@@ -332,7 +332,7 @@ export function SettingsSheet({
         borderTop: '1px solid var(--hairline)',
         borderRadius: '20px 20px 0 0',
         padding: '8px 16px max(12px, env(safe-area-inset-bottom)) 16px',
-        boxShadow: 'rgba(0,0,0,0.08) 0 -2px 12px, rgba(0,0,0,0.18) 0 -16px 48px',
+        boxShadow: 'var(--sheet-shadow)',
       }
     : anchorRect
     ? (() => {
@@ -430,7 +430,7 @@ export function SettingsSheet({
           ...positionStyles,
           ...(reader ? { width:'min(480px, calc(100vw - 18px))', bottom:'max(12px, env(safe-area-inset-bottom))',
             maxHeight:'min(82vh, calc(100% - env(safe-area-inset-top) - 60px))',
-            padding:'9px 16px 18px', borderRadius:34, border:0, boxShadow:'var(--reader-shadow)',
+            padding:'9px 16px 18px', borderRadius:34, border:0, boxShadow:'var(--sheet-shadow)',
             opacity: open ? 1 : 0 } : {}),
         }}
       >

@@ -1750,6 +1750,11 @@ await groupAsync('Мусхаф: подгонка страницы под экр�
     pathToFileURL(resolve(ROOT, 'src/lib/mushafFit.ts')).href
   );
   const { fitScale, lineJustified, JUSTIFY_FILL, MAX_FIT_PASSES } = mod;
+  const { justifyMushafLine } = mod;
+  check("Аль-Фатиха по центру", justifyMushafLine(1, .95, 6, 380, 22), false);
+  check("Начало Аль-Бакары по центру", justifyMushafLine(2, .97, 6, 380, 22), false);
+  check("Редкая строка без растяжения", justifyMushafLine(30, .91, 4, 380, 22), false);
+  check("Полная строка с малыми интервалами", justifyMushafLine(30, .97, 6, 380, 22), true);
 
   // Заполнение строки — ширина набора, делённая на ширину полосы.
   check('страница влезла — ужимать нечего', fitScale([0.8, 0.95, 1.0]), 1);

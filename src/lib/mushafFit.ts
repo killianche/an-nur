@@ -51,3 +51,12 @@ export function fitScale(fills: number[], heightRatio = 1): number {
 export function lineJustified(fill: number, wordCount: number): boolean {
   return wordCount >= 2 && fill >= JUSTIFY_FILL;
 }
+
+/** Первые два листа набраны по центру. На остальных ограничиваем
+ * дополнительный пробел четвертью кегля, включая строки с номером аята. */
+export function justifyMushafLine(
+  page: number, fill: number, count: number, width: number, fontSize: number,
+): boolean {
+  return page > 2 && count > 2 && lineJustified(fill, count)
+    && (1 - fill) * width <= (count - 1) * fontSize * 0.25;
+}
