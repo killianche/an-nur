@@ -63,12 +63,13 @@ import { useChunkedRender } from '../hooks/useChunkedRender';
 import { ArabicAyahRouter } from '../components/ArabicAyahRouter';
 import { FontErrorBanner } from '../components/FontErrorBanner';
 import { loadArabicEditions } from '../lib/arabicEditions';
-import { ThemeSettings, TypographySettings } from '../components/ReadingSettings';
+import { ReaderHeader } from '../components/ReaderHeader';
+import { OfflineAudioCard } from '../components/OfflineAudioCard';
+import { ThemeSettings, TypographySettings, SettingsSheet } from '../components/ReadingSettings';
 import { AudioSpinner, BottomDock } from '../components/BottomDock';
 import {
-  Typography, Appearance,
-  Bookmark as BookmarkIcon, Play, Pause, BookOpen, ICON_SIZE } from '../components/icons';
-import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
+  Bookmark as BookmarkIcon, Play, Pause, ICON_SIZE } from '../components/icons';
+import { screenHeaderOffset } from '../components/ScreenHeader';
 import { type Theme } from '../hooks/useTheme';
 import { getAutoScroll, subscribeAudioPrefs } from '../lib/audioPrefs';
 import { pushRecent, updateRecentAyah, readRecents } from '../lib/recents';
@@ -81,7 +82,7 @@ import {
   arabicFontConfig,
   type LatinFontId, type ArabicFontId,
 } from '../lib/typography';
-import { usesWholeAyahHighlight } from '../lib/reciters';
+import { reciterById, usesWholeAyahHighlight } from '../lib/reciters';
 import { fontFamilyForPage } from '../content/quran-tajweed-meta';
 
 type Props = {
@@ -147,25 +148,28 @@ export function SurahScreen({
   const tick = useAudioTick();
 
   // ── Typography prefs ───────────────────────────────────────────────────────
-  const [arabicScale, setArabicScaleS] = useState<number>(() => readNumber('arabicScale', 1.0));
-  const [ruScale,     setRuScaleS]     = useState<number>(() => readNumber('ruScale',     1.0));
-  const [ruFont,      setRuFontS]      = useState<LatinFontId>(()  => readPref('ruFont',     'inter-regular', LATIN_IDS));
-  // Дефолт — «Мусхаф» (QCF V4), а не юникодный «Усмани»: это глифы
-  // мединского мусхафа от King Fahd Complex, то самое начертание, к
-  // которому человек привык в печатном Коране.  Юникодный текст рядом
-  // с ним читается как «набрано в текстовом редакторе».
-  //
-  // Решение владельца.  У тех, кто уже выбирал шрифт руками, ничего не
-  // изменится: `readPref` сначала смотрит в localStorage.
-  const [arabicFont,  setArabicFontS]  = useState<ArabicFontId>(() => readPref('arabicFont', 'qcf-v4', ARABIC_IDS));
-  const [showArabic,  setShowArabicS]  = useState<boolean>(() => localStorage.getItem('showArabic') !== '0');
+  const [ruFont, setRuFontS] = useState<LatinFontId>(() => readPref('ruFont', 'inter-regular', LATIN_IDS));
+  const [arabicFont, setArabicFontS] = useState<ArabicFontId>(() => readPref('arabicFont', 'uthmani', ARABIC_IDS));
+  // Preserve the actual sizes of the previous discrete settings when upgrading.
+  const [arabicSize, setArabicSizeS] = useState(() => {
+    const scale = readNumber('arabicScale', 0);
+    const oldSize = arabicFont === 'uthmani' ? 38 * scale + (scale <= 1 ? 13 : 20)
+      : 47 * scale + (arabicFont === 'qcf-v1' ? 13 : 0);
+    return Math.round(readNumber('reader.arabicSize', scale ? oldSize : 37));
+  });
+  const [ruSize, setRuSizeS] = useState(() => {
+    const scale = readNumber('ruScale', 0);
+    const oldSize = 16 * scale + (latinIsSerif(ruFont) ? (scale >= 1.4 ? 10 : 5) : 0);
+    return Math.round(readNumber('reader.ruSize', scale ? oldSize : 17));
+  });
+  const [showArabic,  setShowArabicS]  = useState<boolean>(() => localStorage.getItem('showArabic') !== '0' || localStorage.getItem('showRu') === '0');
   const [showRu,      setShowRuS]      = useState<boolean>(() => localStorage.getItem('showRu')     !== '0');
 
   const persist = <T extends string | number | boolean>(key: string) => (v: T) => {
     localStorage.setItem(key, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
   };
-  const setArabicScale = (v: number)       => { setArabicScaleS(v); persist<number>('arabicScale')(v); };
-  const setRuScale     = (v: number)       => { setRuScaleS(v);     persist<number>('ruScale')(v); };
+  const setArabicSize = (v: number) => { setArabicSizeS(v); persist<number>('reader.arabicSize')(v); };
+  const setRuSize = (v: number) => { setRuSizeS(v); persist<number>('reader.ruSize')(v); };
   const setRuFont      = (v: LatinFontId)  => { setRuFontS(v);      persist<string>('ruFont')(v); };
   const setArabicFont  = (v: ArabicFontId) => {
     // Начинаем текущую страницу прямо в обработчике тапа, до закрытия
@@ -190,8 +194,25 @@ export function SurahScreen({
   const [themeOpen,      setThemeOpen]      = useState(false);
   const [typographyOpen, setTypographyOpen] = useState(false);
   const [headerVisible,  setHeaderVisible]  = useState(true);
-  const themeBtnRef      = useRef<HTMLButtonElement>(null);
-  const typographyBtnRef = useRef<HTMLButtonElement>(null);
+  const [listenOpen, setListenOpen] = useState(false);
+  const [offlineOpen, setOfflineOpen] = useState(false);
+  const readingAnchor = useRef<{node: Element; top: number} | null>(null);
+  useLayoutEffect(() => {
+    if (!typographyOpen) { readingAnchor.current = null; return; }
+    const first = document.querySelectorAll('[data-ayah-anchor]');
+    const node = Array.from(first).find(n => n.getBoundingClientRect().bottom > 115);
+    if (!node) return;
+    const anchor = {node, top:node.getBoundingClientRect().top};
+    readingAnchor.current = anchor;
+    const observer = new ResizeObserver(() => {
+      if (node.isConnected && readingAnchor.current === anchor) {
+        const delta = node.getBoundingClientRect().top - anchor.top;
+        if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+      }
+    });
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [typographyOpen]);
   const readerTapRef = useRef<{
     pointerId: number;
     x: number;
@@ -201,12 +222,12 @@ export function SurahScreen({
     scrollY: number;
     moved: boolean;
   } | null>(null);
-  const closeAll = () => { setJumpOpen(false); setThemeOpen(false); setTypographyOpen(false); };
+  const closeAll = () => { setOfflineOpen(false); setListenOpen(false); setJumpOpen(false); setThemeOpen(false); setTypographyOpen(false); };
   /** Когда лента последний раз прокручивалась. */
   const lastScrollAtRef = useRef(0);
 
   const onReaderPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (!e.isPrimary || e.button !== 0 || history.state?.sheet || (e.target as Element).closest('.reader-head')) return;
     const target = e.target instanceof Element ? e.target : null;
     // Кнопки, ссылки и поля ввода тап не переключают.
     //
@@ -904,59 +925,25 @@ export function SurahScreen({
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div style={{ background: 'transparent', minHeight: '100dvh', position: 'relative' }}>
-      {/* ── Верхняя панель ───────────────────────────────────────────────
-          Обычная панель во всю ширину вместо плавающей пилюли — см.
-          шапку components/ScreenHeader.tsx. Чистый тап визуально прячет
-          панель, но она не размонтируется: геометрия тяжёлого текста
-          остаётся постоянной. */}
-      <ScreenHeader
-          visible={headerVisible}
-          title={meta?.transliteration ?? `Сура ${surahNumber}`}
-          // Подзаголовка нет намеренно: перевод названия и число аятов
-          // крупно стоят в блоке заголовка сразу под панелью, и в
-          // первом экране получалось два одинаковых текста подряд.
-          onBack={onBack}
-          actions={[
-            // Переключатель режима всегда первый: в полноэкранном мусхафе
-            // обратная кнопка книги занимает ровно эту же позицию.
-            ...(onOpenMushaf ? [{
-              key: 'mushaf',
-              label: 'Читать страницами мусхафа',
-              icon: <BookOpen size={ICON_SIZE.lg} />,
-              onClick: () => {
-                // Открываем ту страницу, на которой человек сейчас стоит,
-                // а не первую страницу суры: переключение режима не
-                // должно терять место в чтении.
-                const ayah = lastTrackedAyahRef.current
-                  ?? (audio.currentSurah === surahNumber ? audio.currentAyah : null)
-                  ?? initialAyah
-                  ?? 1;
-                // Открываем полноэкранный мусхаф, а у него своё издание:
-                // страницы «Мадани 1405» и 1441 расходятся, и без издания
-                // человек попал бы на страницу без запрошенного аята.
-                onOpenMushaf(pageOfAyah(surahNumber, ayah, mushafEdition(readMushafFont())));
-              },
-            }] : []),
-            {
-              key: 'type',
-              label: 'Текст и шрифты',
-              icon: <Typography size={ICON_SIZE.lg} />,
-              active: typographyOpen,
-              ref: typographyBtnRef,
-              onClick: () => { setTypographyOpen(v => !v); setJumpOpen(false); setThemeOpen(false); },
-            },
-            {
-              key: 'theme',
-              label: 'Оформление',
-              icon: <Appearance size={ICON_SIZE.lg} />,
-              active: themeOpen,
-              ref: themeBtnRef,
-              onClick: () => { setThemeOpen(v => !v); setJumpOpen(false); setTypographyOpen(false); },
-            },
-          ]}
+      <ReaderHeader visible={headerVisible} title={meta?.transliteration ?? `Сура ${surahNumber}`}
+        onBack={onBack} onBook={onOpenMushaf ? () => {
+          const ayah = lastTrackedAyahRef.current ?? (audio.currentSurah === surahNumber ? audio.currentAyah : null) ?? initialAyah ?? 1;
+          onOpenMushaf(pageOfAyah(surahNumber, ayah, mushafEdition(readMushafFont())));
+        } : undefined}
+        active={typographyOpen ? 'text' : listenOpen ? 'listen' : undefined}
+        onText={() => setTypographyOpen(true)}
+        onListen={() => setListenOpen(true)}
+        menu={<>
+          <button onClick={()=>setThemeOpen(true)}>Оформление</button>
+          <button onClick={()=>setJumpOpen(true)}>К аяту</button>
+          <button onClick={()=>setOfflineOpen(true)}>Аудио без интернета</button>
+          <button aria-pressed={showArabic} disabled={!showRu} onClick={()=>setShowArabic(!showArabic)}>{showArabic?'Скрыть':'Показать'} арабский текст</button>
+          <button aria-pressed={showRu} disabled={!showArabic} onClick={()=>setShowRu(!showRu)}>{showRu?'Скрыть':'Показать'} перевод</button>
+        </>}
       />
-
-      {/* ── Popovers ──────────────────────────────────────────────────────── */}
+      {offlineOpen && <SettingsSheet title="Аудио без интернета" onClose={()=>setOfflineOpen(false)}>
+        <OfflineAudioCard reciter={reciter} surahNumber={surahNumber}/>
+      </SettingsSheet>}
       {jumpOpen && meta && (
         <JumpPopover
           maxAyah={meta.ayahs}
@@ -969,22 +956,19 @@ export function SurahScreen({
           theme={theme} setTheme={setTheme}
           reciter={reciter}
           onClose={() => setThemeOpen(false)}
-          anchorEl={themeBtnRef.current}
         />
       )}
-      {typographyOpen && (
+      {(typographyOpen || listenOpen) && (
         <TypographySettings
           reciter={reciter} setReciter={setReciter}
           surahNumber={surahNumber}
-          showArabic={showArabic} setShowArabic={setShowArabic}
-          showRu={showRu}         setShowRu={setShowRu}
-          arabicScale={arabicScale} setArabicScale={setArabicScale}
-          ruScale={ruScale}         setRuScale={setRuScale}
+          pause={() => { if(audio.audioState === 'playing') audio.pause(); }} listen={listenOpen}
+          arabicSize={arabicSize} setArabicSize={setArabicSize}
+          ruSize={ruSize} setRuSize={setRuSize}
           ruFont={ruFont}         setRuFont={setRuFont}
           arabicFont={arabicFont} setArabicFont={setArabicFont}
           tajweedStatus={tajweedUiStatus}
-          onClose={() => setTypographyOpen(false)}
-          anchorEl={typographyBtnRef.current}
+          onClose={closeAll}
         />
       )}
 
@@ -1095,9 +1079,9 @@ export function SurahScreen({
                   showArabic={showArabic}
                   showRu={showRu}
                   arabicFont={arabicFont}
-                  arabicScale={arabicScale}
+                  arabicSize={arabicSize}
                   ruFont={ruFont}
-                  ruScale={ruScale}
+                  ruSize={ruSize}
                   wholeAyahHighlight={wholeAyahHighlight}
                   isActive={isActiveAyah}
                   // Неактивной строке позиция слова и состояние плеера не
@@ -1118,8 +1102,10 @@ export function SurahScreen({
       </div>
 
       {/* ── BottomDock ────────────────────────────────────────────────────── */}
-      {audio.currentSurah && audio.currentAyah && (
+      {!typographyOpen && !listenOpen && audio.currentSurah && audio.currentAyah && (
         <BottomDock
+          readerLabel={reciterById(reciter).label}
+          readerSubtitle={`${SURAH_BY_NUMBER[audio.currentSurah]?.transliteration} · Аят ${audio.currentAyah}`}
           audioState={audio.audioState}
           currentAyah={audio.currentAyah}
           progress={tick.progress}
@@ -1215,7 +1201,7 @@ function TajweedLoadNotice({
 }
 
 /** Title block — transliteration, meaning, Bismillah (QCF basmala glyph row).
- *  The Bismillah here is intentionally NOT scaled by the user's arabicScale
+ *  The Bismillah here is intentionally NOT scaled by the user's arabicSize
  *  pref: the glyph is one wide ligature, and at scale=1.4 on a 320-360 px
  *  phone it overflows the screen edge (the user reported it cropping out
  *  of the left margin on Al-Anfal).  Fixed 40 px keeps it stable across
@@ -1291,7 +1277,7 @@ function SurahTitleBlock({ meta, decor }: {
       </div>
 
       {/* Bismillah row — rendered with QCF glyphs (real mushaf basmala).
-          FIXED 40 px regardless of the user's arabicScale.  The glyph is
+          FIXED 40 px regardless of the user's arabicSize.  The glyph is
           one continuous ligature, and at higher scales (1.2 / 1.4) it
           ran off the left edge on narrow phones — the user reported
           cropping on Al-Anfal at scale 1.4.  Plus a `max-width: 100%` +
@@ -1364,8 +1350,8 @@ function SurahTitleBlock({ meta, decor }: {
  * есть её пропсы во время воспроизведения не меняются вовсе.
  */
 const AyahRow = memo(function AyahRow({
-  entry, translation, showArabic, showRu, arabicFont, arabicScale,
-  ruFont, ruScale, wholeAyahHighlight, isActive, activeWordPos, audioState,
+  entry, translation, showArabic, showRu, arabicFont, arabicSize,
+  ruFont, ruSize, wholeAyahHighlight, isActive, activeWordPos, audioState,
   eager, onPlay,
 }: {
   entry: QcfAyahEntry;
@@ -1373,9 +1359,9 @@ const AyahRow = memo(function AyahRow({
   showArabic: boolean;
   showRu: boolean;
   arabicFont: ArabicFontId;
-  arabicScale: number;
+  arabicSize: number;
   ruFont: LatinFontId;
-  ruScale: number;
+  ruSize: number;
   wholeAyahHighlight: boolean;
   isActive: boolean;
   activeWordPos: number | null;
@@ -1383,16 +1369,6 @@ const AyahRow = memo(function AyahRow({
   eager: boolean;
   onPlay: (surah: number, ayah: number) => void;
 }) {
-  // Per-scale bump for serif faces (EB Garamond + Alice):
-  //   scales 0.85 / 1.0 / 1.2 → +5px   (gentle lift over Inter)
-  //   scale  1.4              → +10px  (one extra at the largest reading
-  //                                     step so the increase reads as
-  //                                     deliberate)
-  // Inter faces stay at the pure scale-based calc.
-  const serifBump = (v: number): number => (v >= 1.4 ? 10 : 5);
-  const ruFontSize = latinIsSerif(ruFont)
-    ? `calc(16px * ${ruScale} + ${serifBump(ruScale)}px)`
-    : `calc(16px * ${ruScale})`;
   const ruLineHeight = 1.48;
 
   return (
@@ -1401,6 +1377,19 @@ const AyahRow = memo(function AyahRow({
       className={`ayah-row${isActive ? ' active' : ''}`}
       style={{ scrollMarginTop: screenHeaderOffset(12) }}
     >
+      <div className="verse-meta" style={{
+        display: 'flex', alignItems: 'center',
+        gap: '8px', marginBottom: '4px',
+      }}>
+        <span title={`Страница ${entry.pageNum}`}>{entry.surah}:{entry.ayah}</span>
+        <BookmarkBtn surah={entry.surah} ayah={entry.ayah} />
+
+        <PlayBtn
+          isActive={isActive}
+          audioState={audioState}
+          onPlay={() => onPlay(entry.surah, entry.ayah)}
+        />
+      </div>
       {/* Arabic — QCF V4 default; ArabicAyahRouter switches to V1 or
           Uthmani rendering based on the reader's font preference. */}
       {showArabic && (
@@ -1419,7 +1408,7 @@ const AyahRow = memo(function AyahRow({
             arabicFont={arabicFont}
             activeWordPos={activeWordPos}
             isActive={isActive}
-            scale={arabicScale}
+            size={arabicSize}
             eager={eager}
           />
         </div>
@@ -1430,7 +1419,7 @@ const AyahRow = memo(function AyahRow({
         <p style={{
           margin: showArabic ? '14px 0 0' : 0,
           fontFamily: latinStack(ruFont),
-          fontSize: ruFontSize,
+          fontSize: ruSize,
           fontWeight: latinWeight(ruFont),
           lineHeight: ruLineHeight,
           color: 'var(--text-secondary)',
@@ -1440,39 +1429,6 @@ const AyahRow = memo(function AyahRow({
         </p>
       )}
 
-      <div style={{
-        display: 'flex', alignItems: 'center',
-        gap: '8px', marginTop: '12px',
-      }}>
-        <span style={{
-          fontSize: 'var(--font-caption1)', fontWeight: 'var(--weight-regular)',
-          color: 'var(--text-tertiary)', letterSpacing: '0.04em',
-          fontVariantNumeric: 'tabular-nums',
-          padding: '5px 12px',
-          border: '1px solid var(--hairline)',
-          borderRadius: '9999px', lineHeight: 1,
-        }}>
-          {entry.surah}:{entry.ayah}
-        </span>
-
-        <span style={{
-          fontSize: 'var(--font-caption2)',
-          color: 'var(--text-tertiary)',
-          letterSpacing: '0.04em',
-          opacity: 0.7,
-          lineHeight: 1,
-        }}>
-          стр.&nbsp;{entry.pageNum}
-        </span>
-
-        <BookmarkBtn surah={entry.surah} ayah={entry.ayah} />
-
-        <PlayBtn
-          isActive={isActive}
-          audioState={audioState}
-          onPlay={() => onPlay(entry.surah, entry.ayah)}
-        />
-      </div>
     </article>
   );
 });

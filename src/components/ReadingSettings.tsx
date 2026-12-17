@@ -25,7 +25,8 @@ import {
 // в reciters.ts — тот же sync-чек, ноль bundle-overhead.
 import { RECITERS_WITH_SEGMENTS, usesWholeAyahHighlight } from '../lib/reciters';
 import { Microphone, Close, ICON_SIZE } from './icons';
-import { OfflineAudioCard } from './OfflineAudioCard';
+import { surahAudioUrl } from '../lib/reciters';
+import { ChevronLeft, ChevronRight, ChevronDown, Check, Pause, Play } from './icons';
 import { AudioSpinner } from './BottomDock';
 import {
   MUSHAF_FONT_OPTIONS,
@@ -71,7 +72,7 @@ function useNarrowViewport(): boolean {
 }
 
 export function SettingsSheet({
-  onClose: dismiss,
+  onClose: dismiss, reader, onPrevious,
   children,
   title,
   placement = 'bottom-sheet',
@@ -79,6 +80,8 @@ export function SettingsSheet({
 }: {
   onClose: () => void;
   children: ReactNode;
+  reader?: boolean;
+  onPrevious?: () => void;
   /** Заголовок панели.  Раньше попап открывался вовсе без подписи, и
    *  единственным способом его закрыть был тап по невидимой подложке
    *  или повторный тап по той же кнопке в шапке — этого никто не
@@ -180,7 +183,7 @@ export function SettingsSheet({
 
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (!isBottom) return;
-    if (e.currentTarget.scrollTop > 0) return;
+    if (e.currentTarget.scrollTop > 0 || (e.target as Element).closest('input')) return;
     const y = e.touches[0].clientY;
     dragStartY.current = y;
     lastMove.current = { y, t: e.timeStamp };
@@ -390,7 +393,7 @@ export function SettingsSheet({
         aria-hidden
         style={{
           position: 'fixed', inset: 0, zIndex: 39,
-          background: 'rgba(0,0,0,0.18)',
+          background: reader ? 'transparent' : 'rgba(0,0,0,0.18)',
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
           opacity: open ? Math.max(0, 1 - dragY / 240) : 0,
@@ -401,7 +404,8 @@ export function SettingsSheet({
       <div
         ref={sheetRef}
         data-reading-sheet=""
-        className="liquid-glass"
+        role="dialog" aria-modal="true" aria-label={title}
+        className={reader ? 'reader-sheet reader-pane' : 'liquid-glass'}
         onClick={e => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -424,6 +428,10 @@ export function SettingsSheet({
             ? 'none'
             : 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease',
           ...positionStyles,
+          ...(reader ? { width:'min(480px, calc(100vw - 18px))', bottom:'max(12px, env(safe-area-inset-bottom))',
+            maxHeight:'min(82vh, calc(100% - env(safe-area-inset-top) - 60px))',
+            padding:'9px 16px 18px', borderRadius:34, border:0, boxShadow:'var(--reader-shadow)',
+            opacity: open ? 1 : 0 } : {}),
         }}
       >
         {/* Хваталка.  Без неё смах вниз — тайное знание: человек видит
@@ -447,7 +455,11 @@ export function SettingsSheet({
           </div>
         )}
 
-        {title && (
+        {reader && <div className="reader-bar">
+          {onPrevious && <button aria-label="К выбору языка" onClick={onPrevious}><ChevronLeft size={19}/></button>}
+          <strong>{title}</strong><button onClick={onClose}>Готово</button>
+        </div>}
+        {!reader && title && (
           <div style={{
             display: 'flex', alignItems: 'center', gap: '8px',
             marginBottom: '12px',
@@ -959,147 +971,133 @@ function ThemePicker({ theme, setTheme }: {
 
 type TypographyProps = {
   reciter: ReciterId;
-  setReciter: (v: ReciterId) => void;
-  /** Открыто с экрана суры — тогда в секции «Офлайн» первой строкой
-   *  идёт именно она.  На других экранах не передаётся. */
-  surahNumber?: number;
-
-  showArabic: boolean;
-  setShowArabic: (v: boolean) => void;
-  showRu: boolean;
-  setShowRu: (v: boolean) => void;
-
-  arabicScale: number;
-  setArabicScale: (v: number) => void;
-  ruScale: number;
-  setRuScale: (v: number) => void;
-
+  setReciter: (id: ReciterId) => void;
+  surahNumber: number;
+  pause: () => void;
+  listen: boolean;
+  arabicSize: number;
+  setArabicSize: (value: number) => void;
+  ruSize: number;
+  setRuSize: (value: number) => void;
   ruFont: LatinFontId;
   setRuFont: (v: LatinFontId) => void;
   arabicFont: ArabicFontId;
   setArabicFont: (v: ArabicFontId) => void;
   tajweedStatus?: 'idle' | 'loading' | 'ready' | 'failed';
   onClose: () => void;
-  /** Trigger button element — popover anchors directly under it. */
-  anchorEl?: HTMLElement | null;
 };
 
 type LangTab = 'arabic' | 'russian';
 
-const KEY_LANG_TAB = 'typography.langTab';
-function readLangTab(): LangTab {
-  const v = localStorage.getItem(KEY_LANG_TAB);
-  // Легаси-значение 'ingush' (из QuranIng) больше не существует — предикат
-  // ниже отправит такого пользователя на вкладку арабского.
-  return v === 'arabic' || v === 'russian' ? v : 'arabic';
-}
-function writeLangTab(v: LangTab) {
-  localStorage.setItem(KEY_LANG_TAB, v);
+function ReciterList({reciter, setReciter, pause, surahNumber = 1}: TypographyProps) {
+  const [auto, setAuto] = useState(getAutoScroll);
+  const [playing, setPlaying] = useState<ReciterId>();
+  const [error, setError] = useState(false);
+  const sample = useRef<HTMLAudioElement | null>(null);
+  const stop = () => {
+    const node = sample.current;
+    sample.current = null;
+    if (node) {
+      node.pause();
+      node.removeAttribute('src');
+      node.load();
+    }
+  };
+  useEffect(() => stop, []);
+  function preview(id: ReciterId) {
+    stop();
+    setPlaying(undefined);
+    setError(false);
+    if (playing === id) return;
+    const url = surahAudioUrl(id, surahNumber);
+    if (!url) return setError(true);
+    pause();
+    const node = new Audio(url);
+    sample.current = node;
+    setPlaying(id);
+    const finish = (failed = false) => {
+      if (node !== sample.current) return;
+      stop();
+      setPlaying(undefined);
+      setError(failed);
+    };
+    node.onended = () => finish();
+    node.ontimeupdate = () => { if (node.currentTime >= 12) finish(); };
+    node.onerror = () => finish(true);
+    void node.play().catch(() => finish(true));
+  }
+  return <>
+    <button className="reader-box auto-row" role="switch" aria-checked={auto} onClick={() => {
+      setAutoScrollPref(!auto); setAuto(!auto);
+    }}>
+      <span className="sample"><ChevronDown size={17}/></span>
+      <span><strong>Автопрокрутка</strong><small>Следовать за чтением</small></span>
+      <span className="reader-switch" />
+    </button>
+    <strong className="reader-caption">Чтец</strong>
+    <div className="reader-box">
+      {[...RECITERS].sort((a,b) => Number(b.id==='yasser') - Number(a.id==='yasser')).map(r =>
+        <div className="voice-row" key={r.id}>
+          <button aria-label={`${playing===r.id?'Остановить':'Послушать'} · ${r.label}`} onClick={() => preview(r.id)}>
+            <span className="sample">{playing===r.id ? <Pause size={16}/> : <Play size={16}/>}</span>
+          </button>
+          <button aria-pressed={reciter===r.id} onClick={() => {stop(); setPlaying(undefined); setError(false); setReciter(r.id);}}>
+            {r.label}<span className="choice">{reciter===r.id && <Check size={16}/>}</span>
+          </button>
+        </div>)}
+    </div>
+    {error && <p role="alert">Не удалось загрузить запись. Проверьте подключение.</p>}
+  </>;
 }
 
 export function TypographySettings(p: TypographyProps) {
-  // Вкладка языка внутри блока «Текст и шрифты».
-  // См. readLangTab() — почему выбор запоминается.
-  const [tab, setTabS] = useState<LangTab>(readLangTab);
-  const setTab = (v: LangTab) => { setTabS(v); writeLangTab(v); };
-
-  return (
-    // Same top-popover treatment as ThemeSettings — anchored under the
-    // [A] button in the header. Keeps the menu visually paired with its
-    // trigger and leaves the lower portion of the surah uncovered for
-    // live preview of font / size changes.
-    //
-    // В QuranIng попап был разбит на две внешние вкладки «Текст / Чтец»,
-    // потому что восемь чтецов в сетке 2×4 не помещались рядом с
-    // типографикой на 4.7" экране.  Чтецов теперь два — они занимают
-    // одну строку, и весь попап снова читается одним куском без
-    // переключения вкладок.
-    <SettingsSheet onClose={p.onClose} title="Чтение" placement="top-popover" anchorEl={p.anchorEl}>
-      <ReciterCard reciter={p.reciter} onPick={p.setReciter} />
-
-      {/* ── Офлайн-загрузка ────────────────────────────────────────── */}
-      <OfflineAudioCard reciter={p.reciter} surahNumber={p.surahNumber} />
-
-      {/* ── Текст и шрифты ─────────────────────────────────────────── */}
-      <section style={{ ...settingCard, marginTop: '10px' }}>
-        <p style={cardTitle}>Текст и шрифты</p>
-
-        {/* Вкладки языка */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px',
-          background: 'var(--bg)', border: '1px solid var(--hairline)',
-          borderRadius: '10px', padding: '3px',
-          marginBottom: '14px',
-        }}>
-          {([
-            { id: 'arabic',  label: 'Арабский' },
-            { id: 'russian', label: 'Русский'  },
-
-          ] as const).map(t => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              style={{
-                minHeight: '36px',
-                padding: '9px 0', borderRadius: '7px',
-                border: 'none',
-                background: tab === t.id
-                  ? 'linear-gradient(rgb(var(--ink-rgb) / 0.08), rgb(var(--ink-rgb) / 0.08)), var(--surface)'
-                  : 'transparent',
-                color: tab === t.id ? 'var(--text-primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 'var(--font-footnote)',
-                fontWeight: tab === t.id ? 600 : 500,
-                boxShadow: tab === t.id
-                  ? 'inset 0 0 0 1.5px var(--text-primary), 0 0 0 3px rgb(var(--ink-rgb) / 0.1)'
-                  : 'none',
-                transition: 'box-shadow 140ms ease, background 140ms ease',
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Тело активного языка */}
-        {tab === 'arabic' && (
-          <LangBody
-            visible={p.showArabic}
-            onToggleVisible={() => p.setShowArabic(!p.showArabic)}
-            scale={p.arabicScale}
-            onScale={p.setArabicScale}
-            font={p.arabicFont}
-            onFont={p.setArabicFont}
-            fontStatus={p.arabicFont === 'qpc-v4-tajweed' ? p.tajweedStatus : undefined}
-            options={ARABIC_FONTS}
-            preview="بسم الله"
-            dir="rtl"
-          />
-        )}
-        {tab === 'russian' && (
-          <LangBody
-            visible={p.showRu}
-            onToggleVisible={() => p.setShowRu(!p.showRu)}
-            scale={p.ruScale}
-            onScale={p.setRuScale}
-            font={p.ruFont}
-            onFont={p.setRuFont}
-            options={LATIN_FONTS}
-            preview="Благословен"
-          />
-        )}
-      </section>
-
-      {/* Автопрокрутка — глобальная настройка воспроизведения: лента
-          сама доезжает до звучащего аята.  Стоит последней строкой,
-          отдельно от карточек. */}
-      <div style={{ marginTop: '10px' }}>
-        <AutoScrollToggleRow />
+  const [lang,setLang] = useState<LangTab>();
+  const [all,setAll] = useState(false);
+  const ar = lang === 'arabic';
+  const size = ar ? p.arabicSize : p.ruSize;
+  const setSize = ar ? p.setArabicSize : p.setRuSize;
+  const title = p.listen ? 'Прослушивание' : !lang ? 'Текст' : ar ? 'Арабский текст' : 'Русский перевод';
+  const select = (next?: LangTab) => { setLang(next); setAll(false); };
+  const labels = {arabic:'Арабский текст', russian:'Русский перевод'};
+  return <SettingsSheet onClose={p.onClose} title={title} reader onPrevious={lang ? () => select() : undefined}>
+    {p.listen ? <ReciterList {...p}/> : !lang ? <>
+      <div className="reader-box">
+        {(['arabic','russian'] as const).map(l => {
+          const arabic = l === 'arabic';
+          const font = arabic ? ARABIC_FONTS.find(f=>f.id===p.arabicFont) : LATIN_FONTS.find(f=>f.id===p.ruFont);
+          return <button key={l} className="lang-row" onClick={() => select(l)}>
+            <span className="letter">{arabic?'ع':'Яя'}</span>
+            <span><strong>{labels[l]}</strong><small>{font?.label.replace(' Regular','')} · {arabic?p.arabicSize:p.ruSize} пт</small></span>
+            <ChevronRight size={17}/>
+          </button>;
+        })}
       </div>
-
-    </SettingsSheet>
-  );
+      <p className="reader-hint">Настройте каждый язык отдельно. Изменения сразу видны в тексте суры.</p>
+    </> : <div key={lang} className="type-controls">
+      <div><strong>Размер текста</strong><output>{size} пт</output></div>
+      <label><span>{ar?'ع':'А'}</span>
+        <input aria-label="Размер текста" type="range" min={ar?23:12} max={ar?88:42} step="1" value={size}
+          onChange={e=>setSize(+e.target.value)} />
+        <span>{ar?'ع':'А'}</span>
+      </label>
+      <div><strong>Шрифт</strong><button onClick={()=>setAll(!all)}>{all?'Свернуть':'Все'} <ChevronRight size={15}/></button></div>
+      <div className="font-tiles">
+        {ar ? ARABIC_FONTS.map((f,i)=>!all && i>=3 && p.arabicFont!==f.id ? null :
+          <button key={f.id} aria-pressed={f.id===p.arabicFont} onClick={()=>p.setArabicFont(f.id)}>
+            <span>{['ع','ت','م','ن'][i]}</span>{f.label}
+          </button>) :
+          LATIN_FONTS.map(f=>!all && f.id==='inter-semibold' && p.ruFont!==f.id ? null :
+          <button key={f.id} aria-pressed={f.id===p.ruFont} onClick={()=>p.setRuFont(f.id)}>
+            <span style={{fontFamily:f.stack,fontWeight:f.weight}}>Аа</span>{f.label.replace(' Regular','')}
+          </button>)}
+      </div>
+      {ar && p.arabicFont==='qpc-v4-tajweed' && p.tajweedStatus==='failed' && <small>Таджвид не загрузился. Показан мусхаф.</small>}
+      <div className="type-foot">
+        <button onClick={()=>{setSize(ar?37:17); if(ar)p.setArabicFont('uthmani');else p.setRuFont('inter-regular');}}>↺ По умолчанию</button>
+        <button onClick={()=>select(ar?'russian':'arabic')}>{ar?labels.russian:labels.arabic} <ChevronRight size={15}/></button>
+      </div>
+    </div>}
+  </SettingsSheet>;
 }
 
 /** Mirror the live data-theme attribute on :root into React state so
@@ -1392,40 +1390,6 @@ function HighlightCard({ reciter }: { reciter: ReciterId }) {
         </>
       )}
     </section>
-  );
-}
-
-function AutoScrollToggleRow() {
-  const [on, setOn] = useState<boolean>(getAutoScroll);
-  const onToggle = () => {
-    const next = !on;
-    setOn(next);
-    setAutoScrollPref(next);
-  };
-  return (
-    <div
-      onClick={onToggle}
-      role="button"
-      aria-label="Автопрокрутка при чтении"
-      style={{
-        ...settingCard,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        cursor: 'pointer',
-        userSelect: 'none',
-      }}
-    >
-      <span style={{
-        fontSize: 'var(--font-footnote)',
-        fontWeight: 'var(--weight-regular)',
-        color: 'var(--text-primary)',
-        letterSpacing: '0.005em',
-      }}>
-        Автопрокрутка при чтении
-      </span>
-      <Switch on={on} />
-    </div>
   );
 }
 

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { SkipBack, SkipForward, Play as PlayIc, Pause as PauseIc, Close as CloseIc } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
 
@@ -10,6 +11,8 @@ type AudioState = 'idle' | 'loading' | 'playing' | 'paused';
 const DOCK_ICON = 22;
 
 type Props = {
+  readerLabel?: string;
+  readerSubtitle?: string;
   audioState: AudioState;
   currentAyah: number | null;
   totalAyahs?: number;
@@ -36,12 +39,30 @@ type Props = {
 export function BottomDock({
   audioState, progress = 0, playbackRate = 1,
   onPlayPause, onPrev, onNext, onCyclePlaybackRate, onClose,
-  layout = 'floating', inlineLabel,
+  layout = 'floating', inlineLabel, readerLabel, readerSubtitle,
 }: Props) {
   const playing = audioState === 'playing';
   const loading = audioState === 'loading';
   const pct = Math.min(1, Math.max(0, progress));
   const inline = layout === 'inline';
+
+  const [expanded, setExpanded] = useState(false);
+  if (readerLabel) return <div className="reader-player reader-pane" role="region" aria-label="Плеер" style={GLASS_BLUR}>
+    <button className="track-label" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+      <strong>{readerLabel}</strong><small>{readerSubtitle}</small>
+    </button>
+    {expanded ? <>
+      <button aria-label="Скорость" onClick={onCyclePlaybackRate}>{playbackRate}×</button>
+      <button aria-label="Закрыть плеер" onClick={onClose}><CloseIc size={20}/></button>
+    </> : <>
+      <button aria-label="Предыдущий аят" onClick={onPrev}><SkipBack size={20}/></button>
+      <button className="reader-play" aria-label={playing?'Пауза':'Продолжить'} disabled={loading} onClick={onPlayPause}>
+        {loading ? <AudioSpinner/> : playing ? <PauseIc size={21}/> : <PlayIc size={21}/>}
+      </button>
+      <button aria-label="Следующий аят" onClick={onNext}><SkipForward size={20}/></button>
+    </>}
+    <i aria-hidden style={{transform:`scaleX(${pct})`}}/>
+  </div>;
 
   return (
     <div

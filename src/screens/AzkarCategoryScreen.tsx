@@ -47,9 +47,11 @@ import {
 import { ThemeSettings } from '../components/ReadingSettings';
 import { AzkarTypographySettings } from '../components/AzkarSettings';
 import {
-  Appearance, ICON_SIZE, Play, Pause, Typography,
+  Check, ICON_SIZE, Play, Pause,
 } from '../components/icons';
-import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
+import { ReaderHeader } from '../components/ReaderHeader';
+import { GLASS_BLUR } from '../lib/glass';
+import { screenHeaderOffset } from '../components/ScreenHeader';
 
 type Props = {
   category: AzkarCategoryId;
@@ -73,7 +75,12 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   // Seed from localStorage, then keep in React state so the popover
   // can mutate them in place and the carousel re-renders.  Each setter
   // persists to localStorage so the choice survives a reload.
-  const initial = useState(() => readAzkarPrefs())[0];
+  const initial = useState(() => {
+    const values = readAzkarPrefs();
+    if (!localStorage.getItem('azkar.russianFont')) values.russianFont = 'garamond';
+    if (!localStorage.getItem('azkar.translitScale')) values.translitScale = 1;
+    return values;
+  })[0];
   const [showArabic,   setShowArabicS]   = useState(initial.showArabic);
   const [showRussian,  setShowRussianS]  = useState(initial.showRussian);
   const [showTranslit, setShowTranslitS] = useState(initial.showTranslit);
@@ -116,10 +123,8 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   const audio = useAzkarAudio();
 
   const [themeOpen, setThemeOpen] = useState(false);
-  const themeBtnRef = useRef<HTMLButtonElement>(null);
   // Typography popover — anchored under the [A] icon in the header.
   const [typoOpen, setTypoOpen] = useState(false);
-  const typoBtnRef = useRef<HTMLButtonElement>(null);
   // Shared open/closed state for the "Источник" disclosure across ALL
   // cards in the carousel — opening it on one card means it's open on
   // every other card the user swipes to (and vice versa).  Lifted out
@@ -206,6 +211,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   // ── Carousel state ───────────────────────────────────────────────────
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const current = entries[currentIndex];
 
   // Track current visible card via scroll position.  Read scrollLeft
   // and divide by container width; rAF-throttled so fast swipes don't
@@ -337,42 +343,13 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
       position: 'relative',
       overflow: 'hidden',
     }}>
-      {/* ── Верхняя панель ───────────────────────────────────────────────
-          Обычная панель во всю ширину, как в чтении суры и как нижние
-          вкладки — см. шапку components/ScreenHeader.tsx.  Номер
-          карточки ушёл в подзаголовок, а прогресс по ленте рисуется
-          полосой по нижней кромке самой панели: раньше это была
-          отдельная плавающая плашка, второй кусок chrome без нужды. */}
-      <ScreenHeader
-        title={titleRu}
-        subtitle={entries.length > 0 ? `${currentIndex + 1} из ${entries.length}` : undefined}
-        onBack={onBack}
-        progress={entries.length > 0 ? (currentIndex + 1) / entries.length : undefined}
-        actions={[
-          {
-            key: 'type',
-            label: 'Настройки текста',
-            icon: <Typography size={ICON_SIZE.md} />,
-            active: typoOpen,
-            ref: typoBtnRef,
-            onClick: () => setTypoOpen(v => !v),
-          },
-          {
-            key: 'theme',
-            label: 'Оформление',
-            icon: <Appearance size={ICON_SIZE.md} />,
-            active: themeOpen,
-            ref: themeBtnRef,
-            onClick: () => setThemeOpen(v => !v),
-          },
-        ]}
-      />
-
+      <ReaderHeader title={titleRu} subtitle={entries.length ? `${currentIndex + 1} из ${entries.length}` : undefined}
+        onBack={onBack} onText={()=>setTypoOpen(true)}
+        menu={<button onClick={()=>setThemeOpen(true)}>Оформление</button>}/>
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
           onClose={() => setThemeOpen(false)}
-          anchorEl={themeBtnRef.current}
         />
       )}
 
@@ -388,7 +365,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
           russianFont={russianFont}     setRussianFont={setRussianFont}
           translitFont={translitFont}   setTranslitFont={setTranslitFont}
           onClose={() => setTypoOpen(false)}
-          anchorEl={typoBtnRef.current}
         />
       )}
 
@@ -507,15 +483,15 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   // прогресса, и при правке высоты числа разъезжались.
                   // Снизу 120 px под BottomDock — держим место всегда,
                   // чтобы вёрстка не прыгала при старте аудио.
-                  paddingTop: screenHeaderOffset(28),
+                  paddingTop: screenHeaderOffset(47),
                   paddingLeft: '22px',
                   paddingRight: '22px',
-                  paddingBottom: '120px',
+                  paddingBottom: 'calc(126px + env(safe-area-inset-bottom))',
                   boxSizing: 'border-box',
                 }}
               >
                 <div style={{
-                  maxWidth: '680px',
+                  textAlign: 'center', maxWidth: '680px',
                   margin: '0 auto',
                 }}>
                   {/* Сура из нескольких аятов.
@@ -561,7 +537,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                       lang="ar"
                       style={{
                         direction: 'rtl',
-                        textAlign: 'right',
+                        textAlign: 'center',
                         fontFamily: fontConfig.stack,
                         // Arabic gets a flat +17px reading bump across every
                         // size step — applied to each value of the clamp()
@@ -583,34 +559,10 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                     </div>
                   )}
 
-                  {/* Flat-mode play+tasbih row — один экземпляр между
-                      арабским и переводами.
-
-                      Для суры из нескольких аятов этот ряд — один на всю
-                      карточку и стоит под последним аятом: счётчик считает
-                      прочтения СУРЫ (её читают три раза), а кнопка играет
-                      суру целиком, аят за аятом.  Отдельные аяты слушаются
-                      своими кнопками внутри SuraAyahs. */}
-                  {(
-                    <PlayTasbihRow
-                      hasAudio={entryHasAudio(entry)}
-                      isPlaying={audio.activeId === entry.id && audio.audioState === 'playing'}
-                      isActive={audio.activeId === entry.id && audio.audioState !== 'idle'}
-                      isLoading={audio.activeId === entry.id && audio.audioState === 'loading'}
-                      playbackRate={audio.playbackRate}
-                      onPlayToggle={() => {
-                        if (audio.activeId === entry.id && audio.audioState === 'playing') {
-                          audio.pause();
-                        } else {
-                          handlePlayEntry(entry.id);
-                        }
-                      }}
-                      onCycleRate={audio.cyclePlaybackRate}
-                      tasbihCount={entry.recommended_count || 1}
-                      tasbihCurrent={counts[entry.id] ?? 0}
-                      onTasbihTap={() => change(entry)}
-                      onTasbihReset={() => change(entry, true)}
-                    />
+                  {!entry.ayahs && showArabic && entry.arabic && (showRussian || showTranslit) && (
+                    <div aria-hidden className="az-ornament"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.4">
+                      <path d="M5 5h14v14H5zM12 2l10 10-10 10L2 12z"/>
+                    </svg></div>
                   )}
 
                   {/* Display order:
@@ -625,9 +577,9 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                     <p style={{
                       margin: '0 0 18px',
                       fontFamily: latinStack(russianFont),
-                      fontSize: `${15 * russianScale + latinSizeBump(russianFont)}px`,
+                      fontSize: `${(russianFont === 'garamond' ? 17 : 15) * russianScale + latinSizeBump(russianFont)}px`,
                       fontWeight: latinWeight(russianFont),
-                      lineHeight: 1.55,
+                      lineHeight: 1.36,
                       color: 'var(--text-secondary)',
                       letterSpacing: '-0.005em',
                       whiteSpace: 'pre-line',
@@ -698,6 +650,27 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                     </p>
                   ) : null}
 
+                  {((entry.recommended_count ?? 1) > 1 || hasAudio) && (
+                    <PlayTasbihRow
+                      hasAudio={entryHasAudio(entry)}
+                      isPlaying={audio.activeId === entry.id && audio.audioState === 'playing'}
+                      isActive={audio.activeId === entry.id && audio.audioState !== 'idle'}
+                      isLoading={audio.activeId === entry.id && audio.audioState === 'loading'}
+                      playbackRate={audio.playbackRate}
+                      onPlayToggle={() => {
+                        if (audio.activeId === entry.id && audio.audioState === 'playing') {
+                          audio.pause();
+                        } else {
+                          handlePlayEntry(entry.id);
+                        }
+                      }}
+                      onCycleRate={audio.cyclePlaybackRate}
+                      tasbihCount={entry.recommended_count || 1}
+                      tasbihCurrent={counts[entry.id] ?? 0}
+                      onTasbihTap={() => change(entry)}
+                      onTasbihReset={() => change(entry, true)}
+                    />
+                  )}
                   {/* Action row — hidden globally per user request.
                       The play button is suppressed on every azkar card.
                       Code kept intact in case audio surfaces again. */}
@@ -723,6 +696,14 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
             );
           })}
         </div>
+      )}
+
+      {current && (current.recommended_count ?? 1) <= 1 && (
+        <button className="az-mark reader-pane" type="button" aria-pressed={!!counts[current.id]}
+          style={GLASS_BLUR} onClick={()=>change(current, !!counts[current.id])}>
+          <span><Check size={18}/></span>
+          {counts[current.id] ? 'Прочитано' : 'Отметить прочитанным'}
+        </button>
       )}
 
     </div>
@@ -898,14 +879,6 @@ function PlayTasbihRow(props: PlayTasbihRowProps) {
       alignItems: 'center',
       margin: 'var(--space-tight) 0 var(--space-section)',
     }}>
-      {!hasTasbih && (
-        <button type="button" aria-pressed={!!props.tasbihCurrent}
-          onClick={props.tasbihCurrent ? props.onTasbihReset : props.onTasbihTap}
-          style={{ background: props.tasbihCurrent ? 'var(--brand)' : 'var(--brand-wash)', color: props.tasbihCurrent ? 'var(--surface)' : 'var(--brand)',
-            padding: '0 14px', minHeight: 44, fontSize: 14, fontWeight: 600, borderRadius: 24, border: '1px solid var(--brand-edge)' }}>
-          {props.tasbihCurrent ? '✓ Прочитано' : 'Отметить прочитанным'}
-        </button>
-      )}
       {hasTasbih && (
         <TasbihPill
           current={props.tasbihCurrent ?? 0}

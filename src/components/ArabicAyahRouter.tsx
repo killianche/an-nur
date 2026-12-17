@@ -49,7 +49,7 @@ type Props = {
   arabicFont: ArabicFontId;
   activeWordPos: number | null;
   isActive: boolean;
-  scale: number;
+  size: number;
   /** Просить шрифт сразу — для аятов, которые точно на первом экране. */
   eager?: boolean;
 };
@@ -63,7 +63,7 @@ export function ArabicAyahRouter({
   arabicFont,
   activeWordPos,
   isActive,
-  scale,
+  size,
   eager,
 }: Props) {
   const cfg = arabicFontConfig(arabicFont);
@@ -72,7 +72,7 @@ export function ArabicAyahRouter({
   const needsEditions = cfg.kind !== 'qcf-v4' && cfg.kind !== 'tajweed';
   const ed = useEdition(verseKey, needsEditions);
 
-  const pxOffset = cfg.fontPxOffset ?? 0;
+  const scale = size / 47;
   // Шрифт цветного таджвида — постраничный, ~77 КБ, и подключается по
   // требованию (см. hooks/useTajweedFont.ts).  Пока он едет, аят рисуется
   // обычным мусхафом: у цветных глифов PUA запасного шрифта нет, и «текст
@@ -163,21 +163,13 @@ export function ArabicAyahRouter({
         page={ed.v1Page}
         isActive={isActive}
         scale={scale}
-        fontPxOffset={pxOffset}
       />
     );
   }
 
   // kind === 'text' — Unicode rendering with Uthmani orthography.
   //
-  // Per-step adjustment: at the smallest two size steps (scale 0.85
-  // and 1.0) the Uthmani text face reads visibly oversized compared
-  // to the mushaf renderers, so we shave 7 px off the per-mode
-  // fontPxOffset on those steps only.  At larger steps (1.2, 1.4)
-  // the +7 bump that brings Uthmani up to the mushaf optical scale
-  // stays unchanged.
   const arabicText = ed.uthmani;
-  const uthmaniSmallStepBump = scale <= 1.0 ? -7 : 0;
   return (
     <TextAyahLine
       arabic={arabicText}
@@ -186,8 +178,7 @@ export function ArabicAyahRouter({
       letterSpacing={cfg.textLetterSpacing}
       activeWordPos={activeWordPos}
       isActive={isActive}
-      scale={scale}
-      fontPxOffset={pxOffset + uthmaniSmallStepBump}
+      scale={size / 38}
       endMarkerVariant={cfg.endMarkerVariant}
       endMarkerScale={cfg.endMarkerScale}
     />
