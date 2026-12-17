@@ -21,17 +21,7 @@ export type ThemeMode = 'light' | 'dark' | 'cosmic';
 
 export type Theme = 'light' | 'mushaf' | 'dark' | 'aurora' | 'aurora2' | 'cosmos';
 
-/*
- * Порядок в списке оформления.  «Бежевая» первой — она и так дефолт
- * первого запуска (FIRST_RUN_DEFAULT ниже), и стоять четвёртой ей
- * было незачем: пункт по умолчанию читается первым. Дальше космическая,
- * тёмная и две другие светлые темы.
- *
- * Массив используется и как порядок в интерфейсе, и как список
- * допустимых значений при чтении localStorage — перестановка ничей
- * сохранённый выбор не ломает.
- */
-export const ALL_THEMES: Theme[] = ['aurora', 'aurora2', 'cosmos', 'dark', 'light', 'mushaf'];
+export const ALL_THEMES: Theme[] = ['light', 'mushaf', 'aurora', 'dark', 'aurora2', 'cosmos'];
 
 export const THEME_LABELS: Record<Theme, string> = {
   light:  'Светлая',
@@ -54,10 +44,7 @@ export const THEME_LABELS: Record<Theme, string> = {
   cosmos: 'Космос',
 };
 
-/** Первый запуск открывается на светло-бежевой теме — это визуальная подпись
- *  приложения, и новый пользователь должен увидеть её сразу.  Дальше
- *  читается сохранённый выбор. */
-export const FIRST_RUN_DEFAULT: Theme = 'aurora';
+export const FIRST_RUN_DEFAULT: Theme = 'light';
 
 const STORAGE_KEY = 'theme';
 

@@ -71,7 +71,7 @@ function useNarrowViewport(): boolean {
 }
 
 export function SettingsSheet({
-  onClose,
+  onClose: dismiss,
   children,
   title,
   placement = 'bottom-sheet',
@@ -99,6 +99,12 @@ export function SettingsSheet({
 }) {
   // Both placements share the same React-state-driven entrance animation;
   // bottom-sheet additionally supports swipe-down dismissal.
+  const closing = useRef<number | null>(null);
+  const onClose = () => {
+    if (closing.current !== null) return;
+    setOpen(false);
+    closing.current = window.setTimeout(dismiss, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
+  };
   const [open, setOpen]         = useState(false);
   const [dragging, setDragging] = useState(false);
   const [dragY, setDragY]       = useState(0);
@@ -117,8 +123,11 @@ export function SettingsSheet({
     // rAF so the first paint commits the offscreen position before we
     // flip to `open`, otherwise React batches and the slide animation
     // never plays.
-    const id = requestAnimationFrame(() => setOpen(true));
-    return () => cancelAnimationFrame(id);
+    const id = requestAnimationFrame(() => { if (closing.current === null) setOpen(true); });
+    return () => {
+      cancelAnimationFrame(id);
+      if (closing.current !== null) window.clearTimeout(closing.current);
+    };
   }, []);
 
   // Системный «назад» (edge-swipe на iOS, аппаратная кнопка на Android)
@@ -387,7 +396,12 @@ export function SettingsSheet({
         onClick={e => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
+        onTouchCancel={() => {
+          dragYRef.current = 0;
+          dragStartY.current = lastMove.current = null;
+          setDragY(0);
+          setDragging(false);
+        }}
         style={{
           position: 'fixed',
           zIndex: 40,

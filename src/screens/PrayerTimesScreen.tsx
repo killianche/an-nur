@@ -1,3 +1,4 @@
+import { useSheetExit } from '../hooks/useSheetExit';
 /**
  * PrayerTimesScreen — готовые расписания Назрани или расчёт для одного города.
  *
@@ -296,7 +297,6 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
             const picked = cities.find(item => item.id === id);
             if (picked) updateCitySettings(id, { ...picked.settings, source: 'calculated' });
             setActiveId(id);
-            setCitiesOpen(false);
           }}
           onClose={() => setCitiesOpen(false)}
         />
@@ -553,13 +553,14 @@ function AlarmStatus({ status, enabledCount, primaryLabel }: {
  * строки: в обычном состоянии список читают, а не перекладывают, и
  * шесть кнопок на строке этому мешают.
  */
-function CitiesSheet({ cities, activeId, now, onPick, onClose }: {
+function CitiesSheet({ cities, activeId, now, onPick, onClose: dismiss }: {
   cities: PrayerCity[];
   activeId: string;
   now: Date;
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
+  const { closing, onClose } = useSheetExit(dismiss);
   const editing = false;
   const [adding, setAdding] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -600,7 +601,7 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose }: {
         style={{
           position: 'fixed', inset: 0, zIndex: 60,
           background: 'rgba(0,0,0,0.45)',
-          animation: 'fade-in var(--dur-base) var(--ease-standard)',
+          animation: closing ? 'fade-in 180ms ease-in reverse forwards' : 'fade-in var(--dur-base) var(--ease-standard)',
         }}
       />
       <div
@@ -615,7 +616,7 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose }: {
           borderTopRightRadius: 'var(--radius-shell)',
           borderTop: '1px solid var(--hairline)',
           boxShadow: '0 -10px 40px rgba(0,0,0,0.32)',
-          animation: 'sheet-up var(--dur-slow) var(--ease-panel)',
+          animation: closing ? 'sheet-out 180ms ease-in forwards' : 'sheet-up var(--dur-slow) var(--ease-panel)',
         }}
       >
         <div style={{
@@ -663,7 +664,7 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose }: {
                   last={i === cities.length - 1}
                   onlyOne={cities.length <= 1}
                   tuning={false}
-                  onPick={() => onPick(c.id)}
+                  onPick={() => { onPick(c.id); onClose(); }}
                   onTune={() => {}}
                   onMove={d => moveCity(c.id, d)}
                   onRemove={() => removeCity(c.id)}

@@ -1,19 +1,8 @@
-/**
- * MediaSession — Lock Screen / Control Center / system media controls.
- *
- * Pure Web API (navigator.mediaSession) — работает:
- *  • в Safari iOS из коробки в браузере (если страница играет audio)
- *  • в Capacitor iOS WebView (после Info.plist:UIBackgroundModes=audio)
- *  • в Capacitor Android (после foreground service + WAKE_LOCK)
- *
- * Без вызова setMediaSessionMetadata Lock Screen покажет дефолтную
- * иконку Safari/«QuranIng» без обложки — это и так работает, но
- * пользователь не видит, какая сура играет.  С полным metadata + artwork
- * получаем proper Now Playing card с обложкой, названием суры, ayah'ем.
- *
- * Action handlers (play/pause/prev/next) пропагируются в наш аудио-стейт
- * — без этого Lock Screen кнопки серые и неактивные.
- */
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const nativeControls = registerPlugin<{
+  configure(options: { active: boolean }): Promise<void>;
+}>('AyahControls');
 
 export type MediaSessionMetadata = {
   /** Сура — название, напр. «Аль-Бакара». */
@@ -35,7 +24,7 @@ export type MediaSessionHandlers = {
   onSeekTo?: (positionSec: number) => void;
 };
 
-let handlersBound = false;
+let controls: ((active: boolean) => void) | undefined;
 
 /** Установить metadata Now Playing card. */
 export function setMediaSessionMetadata(meta: MediaSessionMetadata) {
@@ -55,6 +44,7 @@ export function setMediaSessionMetadata(meta: MediaSessionMetadata) {
 
 /** Очистить metadata (когда аудио не играет, чтобы card исчез). */
 export function clearMediaSessionMetadata() {
+  controls?.(false);
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.metadata = null;
   navigator.mediaSession.playbackState = 'none';
@@ -64,35 +54,66 @@ export function clearMediaSessionMetadata() {
 export function setMediaSessionPlaybackState(
   state: 'playing' | 'paused' | 'none',
 ) {
+  if (state !== 'paused') controls?.(state === 'playing');
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.playbackState = state;
 }
 
-/**
- * Привязать наши play/pause/prev/next handlers к Lock Screen controls.
- * Вызывается один раз при mount'е App.tsx; handlers'ы можно re-bind на
- * лету.  Без этого Lock Screen кнопки не работают.
- */
+// Один источник команд за раз, чтобы одно нажатие не пропускало два аята.
 export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
-  if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
+  if (typeof window === 'undefined') return;
   const ms = navigator.mediaSession;
+  let native = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('AyahControls');
+  const previous = () => h.onPrev?.();
+  const next = () => h.onNext?.();
 
-  ms.setActionHandler('play',  h.onPlay  ? () => h.onPlay!()  : null);
-  ms.setActionHandler('pause', h.onPause ? () => h.onPause!() : null);
-  ms.setActionHandler('previoustrack', h.onPrev ? () => h.onPrev!() : null);
-  ms.setActionHandler('nexttrack',     h.onNext ? () => h.onNext!() : null);
-
-  // 'seekto' (с granular position) — поддержан современным WebKit/iOS.
-  if (h.onSeekTo) {
-    try {
-      ms.setActionHandler('seekto', (details) => {
-        if (details.seekTime != null) h.onSeekTo!(details.seekTime);
-      });
-    } catch {
-      // Старые браузеры — игнор, базовые кнопки всё равно работают.
-    }
+  function bind(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
+    try { ms?.setActionHandler(action, handler); }
+    catch { /* Поддержка отдельных команд зависит от версии браузера. */ }
   }
-  handlersBound = true;
+
+  function bindWebControls() {
+    bind('play', h.onPlay ?? null);
+    bind('pause', h.onPause ?? null);
+    bind('seekbackward', null);
+    bind('seekforward', null);
+    bind('previoustrack', !native && h.onPrev ? previous : null);
+    bind('nexttrack', !native && h.onNext ? next : null);
+    if (h.onSeekTo) bind('seekto', ({ seekTime }) => {
+      if (seekTime != null) h.onSeekTo?.(seekTime);
+    });
+  }
+
+  window.addEventListener('anNurPreviousAyah', previous);
+  window.addEventListener('anNurNextAyah', next);
+  bindWebControls();
+
+  // WebKit может восстановить стандартные кнопки при смене источника.
+  // Обновляем команды после успешного play(), сохраняя их на паузе.
+  const configure = (active: boolean) => {
+    if (!native) {
+      if (active) bindWebControls();
+      return;
+    }
+    void nativeControls.configure({ active }).catch(() => {
+      if (controls !== configure || !active) return;
+      native = false;
+      bindWebControls();
+    });
+  };
+  controls = configure;
+  return () => {
+    window.removeEventListener('anNurPreviousAyah', previous);
+    window.removeEventListener('anNurNextAyah', next);
+    if (controls !== configure) return;
+    controls = undefined;
+    configure(false);
+    bind('play', null);
+    bind('pause', null);
+    bind('previoustrack', null);
+    bind('nexttrack', null);
+    if (h.onSeekTo) bind('seekto', null);
+  };
 }
 
 /** Обновить только position info — для прогресс-бара в Now Playing. */
@@ -115,5 +136,5 @@ export function setMediaSessionPosition(
 }
 
 export function areMediaSessionHandlersBound(): boolean {
-  return handlersBound;
+  return !!controls;
 }

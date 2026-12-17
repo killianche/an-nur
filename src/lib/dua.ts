@@ -85,6 +85,7 @@ function normalise(raw: unknown): DuaData {
   };
 }
 
+export const cachedDuaData = () => cache;
 export function loadDuaData(): Promise<DuaData> {
   if (cache) return Promise.resolve(cache);
   if (promise) return promise;

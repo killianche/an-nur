@@ -1535,18 +1535,109 @@ body {
     to   { opacity: 1; }
   }
 }
-/* Короткая смена SPA-экранов без движения самого QCF-текста: opacity не
-   меняет его метрики и не провоцирует повторный shaping в WKWebView. */
-@keyframes app-screen-enter {
-  from { opacity: 0.72; }
-  to { opacity: 1; }
-}
 
-.app-screen-enter {
-  animation: app-screen-enter 150ms cubic-bezier(.22, 1, .36, 1) both;
+:root {
+  --brand: #865c1c;
+  --brand-wash: rgba(196,143,42,.11);
+  --brand-edge: rgba(171,119,32,.25);
+  --chrome-fill: rgba(255,253,248,.67);
+  --chrome-light: rgba(255,255,255,.88);
 }
-
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"]) {
+  --brand: #f2cf89;
+  --brand-wash: rgba(234,186,90,.13);
+  --brand-edge: rgba(246,204,114,.3);
+  --chrome-fill: rgba(27,24,21,.72);
+  --chrome-light: rgba(255,243,208,.16);
+}
+.screen-header.liquid-glass, .app-tabs.liquid-glass {
+  --blur-chrome: 22px;
+  --saturate-chrome: 155%;
+  background: linear-gradient(118deg,rgba(255,255,255,.13),transparent 48%), var(--chrome-fill);
+  border: 1px solid var(--brand-edge);
+  box-shadow: inset 0 1px 0 var(--chrome-light), inset 0 -1px 1px rgba(143,95,24,.07),
+              0 5px 20px rgba(55,35,8,.09);
+}
+.screen-header .ios-header-back, .screen-header .ios-header-actions {
+  background: var(--brand-wash);
+  border-color: var(--brand-edge);
+  border-radius: 32px;
+}
+.screen-header .ios-header-button:active { background: var(--brand-wash); }
+.reading-home .home-tool { color: var(--brand); border-color: var(--brand-edge); }
+.azkar-carousel details, .dua-item details {
+  border-color: var(--brand-edge) !important;
+  background: var(--brand-wash) !important;
+}
+:is(.azkar-carousel,.dua-item) summary, :is(.azkar-carousel,.dua-item) summary * { color: var(--brand) !important; }
+.azkar-carousel button[aria-pressed]:active { opacity: .7; }
+.edge-glass {
+  position: fixed;
+  pointer-events: none;
+  left: 0; right: 0;
+  z-index: 28;
+  background: var(--surface);
+  opacity: .76;
+  transition: opacity 160ms ease;
+  -webkit-mask-image: var(--edge-mask);
+  mask-image: var(--edge-mask);
+}
+.edge-glass.top {
+  top: 0;
+  height: env(safe-area-inset-top,0px);
+  --edge-mask: linear-gradient(black 65%, transparent);
+}
+.edge-glass.top.scrolled { opacity: .94; }
+.edge-glass.bottom {
+  bottom: 0;
+  height: env(safe-area-inset-bottom,0px);
+  --edge-mask: linear-gradient(to top, black 12%, transparent);
+}
+.edge-glass.dock { height: calc(90px + env(safe-area-inset-bottom,0px)); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .edge-glass { background: var(--chrome-fill); }
+}
+@keyframes route-in { from { transform: translate3d(100%,0,0); } }
+@keyframes route-behind { to { transform: translate3d(-18%,0,0); opacity: .72; } }
+@keyframes content-in { from { opacity: .62; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion]::view-transition-old(root),
+  :root[data-motion]::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: 260ms cubic-bezier(.22,.74,.22,1) both;
+  }
+  :root[data-motion=push]::view-transition-old(root) { animation-name: route-behind; }
+  :root[data-motion=push]::view-transition-new(root) { animation-name: route-in; }
+  :root[data-motion=pop]::view-transition-old(root) {
+    z-index: 2;
+    animation-name: route-in;
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(.78,0,.78,.26);
+  }
+  :root[data-motion=pop]::view-transition-new(root) {
+    animation-name: route-behind;
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(.78,0,.78,.26);
+  }
+  .tab-page.tab-changing { animation: content-in 150ms ease-out; }
+  @supports not selector(::view-transition-new(root)) {
+    .screen-content:not(:has(.tab-page)) { animation: content-in 160ms ease-out; }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass, .edge-glass {
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .app-screen-enter { animation: none; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
+@keyframes sheet-out { to { transform: translateY(100%); opacity: 0; } }

@@ -4,7 +4,7 @@ import { Appearance, ChevronRight } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
 import { Arch, ReadingCover, ReadingHome } from '../components/ReadingHome';
 import { completed, useAzkarDay } from '../hooks/useAzkarDay';
-import { loadAzkarData, type AzkarCategoryId, type AzkarData } from '../lib/azkar';
+import { cachedAzkarData, loadAzkarData, type AzkarCategoryId, type AzkarData } from '../lib/azkar';
 
 type Props = {
   theme: Theme;
@@ -25,7 +25,7 @@ function azkarWord(n: number): string {
 }
 
 export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih }: Props) {
-  const [data, setData] = useState<AzkarData | null>(null);
+  const [data, setData] = useState<AzkarData | null>(cachedAzkarData);
   const [error, setError] = useState<string | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
   const themeBtnRef = useRef<HTMLButtonElement>(null);

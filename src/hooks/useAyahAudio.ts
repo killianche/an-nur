@@ -1,3 +1,4 @@
+import { adjacentAyah } from '../lib/adjacentAyah';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { ayahAudioUrl } from '../lib/quranUtils';
 import { surahTime } from '../lib/surahTimeline';
@@ -592,7 +593,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   const [failure, setFailure] = useState<AudioFailure | null>(null);
 
   // Active queue: surah + bounds + current pointer
-  const queueRef = useRef<{ surah: number; first: number; last: number; current: number } | null>(null);
+  const queueRef = useRef<{ surah: number; last: number; current: number } | null>(null);
   const reciterRef = useRef<ReciterId>(reciter);
   reciterRef.current = reciter;
   const playbackRateRef = useRef(playbackRate);
@@ -653,7 +654,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   const playOne = useCallback(async (
     surah: number,
     ayah: number,
-    transition: 'manual' | 'automatic' = 'manual',
+    transition: 'manual' | 'step' | 'automatic' = 'manual',
   ) => {
     // Любая новая попытка снимает прежнее сообщение об отказе.
     setFailure(null);
@@ -703,7 +704,9 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // surah).  Resume-after-pause on the SAME ayah (activeKey === k)
     // deliberately skips this branch — that's the natural play / pause
     // behaviour and stays as is.
-    if (activeKey !== k && !seamlessSameMedia) {
+    // Два быстрых нажатия могут опередить обновление activeKey в React.
+    // При шаге всегда идём к границе аята, даже у первого после вступления.
+    if ((transition === 'step' || activeKey !== k) && !seamlessSameMedia) {
       // 🔴 Запуск суры с начала стартует с НУЛЯ, а не с границы первого аята.
       //
       // У Ясира Ад-Даусари и Ахмада Аль-Аджми запись суры начинается с
@@ -712,7 +715,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       // Прыжок на границу первого аята срезал бы вступление, и человек,
       // включивший суру целиком, не услышал бы её начала. У Аляфаси и
       // Аш-Шатри граница равна нулю, поэтому там ничего не меняется.
-      const atSurahStart = startedWholeSurah && playbackMode === 'surah' && ayah === 1;
+      const atSurahStart = transition !== 'step' && startedWholeSurah && playbackMode === 'surah' && ayah === 1;
       seekAudio(audio, atSurahStart ? 0 : (range?.startSeconds ?? 0));
     }
 
@@ -743,7 +746,6 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
         // не рендерят SVG в Lock Screen artwork.
         artworkUrl: '/icons/icon-512.png',
       });
-      setMediaSessionPlaybackState('playing');
     }
 
     // 🔴 Читаем ЗАПАС ВПЕРЁД, а не впритык.
@@ -815,7 +817,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       playbackMode = hasSurahAudio(r) ? 'surah' : 'ayah';
       startedWholeSurah = true;
       queueRef.current = {
-        surah: следующая, first: 1, last: метаСледующей.ayahs, current: 1,
+        surah: следующая, last: метаСледующей.ayahs, current: 1,
       };
       playOne(следующая, 1, 'automatic');
     };
@@ -971,6 +973,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       }
       stopStallWatch();
       setAudioState('playing');
+      setMediaSessionPlaybackState('playing');
       // Кэш по воспроизведению: аят, который только что зазвучал со
       // стрима, тихо оседает на устройстве.  Так офлайн-библиотека
       // растёт от обычного чтения, без единого нажатия «скачать» —
@@ -1018,7 +1021,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     const k = cacheKey(reciterRef.current, surah, ayah);
 
     if (queueRef.current?.surah !== surah) {
-      queueRef.current = { surah, first: ayah, last: lastAyah ?? 9999, current: ayah };
+      queueRef.current = { surah, last: lastAyah ?? 9999, current: ayah };
     } else {
       queueRef.current.current = ayah;
       if (lastAyah && queueRef.current.last < lastAyah) queueRef.current.last = lastAyah;
@@ -1098,7 +1101,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     забытьНеудачи();
     playbackMode = hasSurahAudio(reciterRef.current) ? 'surah' : 'ayah';
     startedWholeSurah = mode === 'surah';
-    queueRef.current = { surah, first: fromAyah, last: lastAyah, current: fromAyah };
+    queueRef.current = { surah, last: lastAyah, current: fromAyah };
     playOne(surah, fromAyah);
   }, [playOne]);
 
@@ -1287,19 +1290,17 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     };
   }, [audioState, activeKey]);
 
-  const next = useCallback(() => {
+  const moveAyah = useCallback((step: -1 | 1) => {
     const q = queueRef.current;
     if (!q) return;
-    const ayah = Math.min(q.current + 1, q.last);
-    if (ayah !== q.current) { q.current = ayah; playOne(q.surah, ayah); }
+    const target = adjacentAyah(q, step);
+    if (target === null) return;
+    q.current = target;
+    void playOne(q.surah, target, 'step');
   }, [playOne]);
 
-  const prev = useCallback(() => {
-    const q = queueRef.current;
-    if (!q) return;
-    const ayah = Math.max(q.current - 1, q.first);
-    if (ayah !== q.current) { q.current = ayah; playOne(q.surah, ayah); }
-  }, [playOne]);
+  const next = useCallback(() => moveAyah(1), [moveAyah]);
+  const prev = useCallback(() => moveAyah(-1), [moveAyah]);
 
   /**
    * Wall-clock seconds left in the active ayah, divided by playback rate
