@@ -88,6 +88,26 @@ add('App Store icon 1024×1024', appIcon?.width === 1024 && appIcon?.height === 
 // Прозрачность в иконке App Store — отказ на загрузке, а не на ревью.
 add('App Store icon без alpha', appIcon?.hasAlpha === false);
 
+const iconNames = Object.keys(JSON.parse(text('src/lib/appIcons.json')));
+const alternatives = iconNames.filter(name => name !== 'AppIcon').sort().join(' ');
+const configs = [...project.matchAll(/ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "([^"]+)";/g)];
+add('Альтернативные иконки в Debug и Release', configs.length === 2 &&
+  configs.every(([, names]) => names.split(/\s+/).sort().join(' ') === alternatives));
+for (const name of iconNames) {
+  const dir = `ios/App/App/Assets.xcassets/${name}.appiconset`;
+  const entry = JSON.parse(text(`${dir}/Contents.json`)).images.find(
+    image => image.platform === 'ios' && image.size === '1024x1024' && image.idiom === 'universal',
+  );
+  const image = entry && picture(`${dir}/${entry.filename}`);
+  const preview = `app-icons/${name}.png`;
+  const thumb = picture(`public/${preview}`);
+  const synced = `ios/App/App/public/${preview}`;
+  add(`Иконка ${name} и миниатюра в профиле`,
+    image?.width === 1024 && image.height === 1024 && image.hasAlpha === false &&
+    thumb?.width === 180 && thumb.height === 180 &&
+    existsSync(join(root, synced)) && sha(synced) === sha(`public/${preview}`));
+}
+
 for (const nativeIndex of [
   'ios/App/App/public/index.html',
 ]) {

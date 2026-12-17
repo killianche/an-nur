@@ -24,7 +24,7 @@ import {
 import { completed, useAzkarDay } from '../hooks/useAzkarDay';
 import type { Theme } from '../hooks/useTheme';
 import {
-  loadAzkarData,
+  cachedAzkarData, loadAzkarData,
   pickAudio,
   azkarAudioUrl,
   type AzkarCategoryId,
@@ -66,7 +66,7 @@ function stripTags(s: string | null | undefined): string {
 }
 
 export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack }: Props) {
-  const [data, setData] = useState<AzkarData | null>(null);
+  const [data, setData] = useState<AzkarData | null>(cachedAzkarData);
   const [error, setError] = useState<string | null>(null);
 
   // ── Live typography prefs ─────────────────────────────────────────
@@ -127,11 +127,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   const [sourceOpen, setSourceOpen] = useState(false);
 
   const { counts, change } = useAzkarDay();
-  // Press-feedback: which entry is currently being pressed.  Only used
-  // on entries with `recommended_count > 1` so non-tasbih cards don't
-  // get the haptic squish.  Cleared on pointer up / cancel.
-  const [pressedId, setPressedId] = useState<string | null>(null);
-
   useEffect(() => {
     let alive = true;
     loadAzkarData()
@@ -242,7 +237,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
     const el = scrollerRef.current;
     if (!el) return;
     const clamped = Math.max(0, Math.min(entries.length - 1, idx));
-    el.scrollTo({ left: clamped * el.clientWidth, behavior });
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior });
   };
 
   // When audio advances (or starts on a different card), sync the
@@ -494,15 +489,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   if (t.closest('button, summary, a, details, [role="button"], input, [data-no-count]')) return;
                   change(entry);
                 }}
-                onPointerDown={e => {
-                  if (!entry.recommended_count || entry.recommended_count <= 1) return;
-                  const t = e.target as HTMLElement | null;
-                  if (t && t.closest('button, summary, a, details, [role="button"], input, [data-no-count]')) return;
-                  setPressedId(entry.id);
-                }}
-                onPointerUp={() => setPressedId(null)}
-                onPointerCancel={() => setPressedId(null)}
-                onPointerLeave={() => setPressedId(null)}
                 style={{
                   flex: '0 0 100%',
                   width: '100%',
@@ -526,13 +512,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   paddingRight: '22px',
                   paddingBottom: '120px',
                   boxSizing: 'border-box',
-                  // Tasbih press-feedback: card content slightly
-                  // squishes and dims while the finger is held, then
-                  // springs back on release.  Only on entries with a
-                  // recommended_count so non-tasbih cards stay still.
-                  transition: 'transform 140ms cubic-bezier(0.4, 0, 0.2, 1), filter 140ms ease',
-                  transform: pressedId === entry.id ? 'scale(0.985)' : 'scale(1)',
-                  filter: pressedId === entry.id ? 'brightness(0.92)' : 'brightness(1)',
                 }}
               >
                 <div style={{
@@ -922,8 +901,8 @@ function PlayTasbihRow(props: PlayTasbihRowProps) {
       {!hasTasbih && (
         <button type="button" aria-pressed={!!props.tasbihCurrent}
           onClick={props.tasbihCurrent ? props.onTasbihReset : props.onTasbihTap}
-          style={{ background: 'var(--surface-strong)', color: 'var(--text-primary)',
-            padding: '0 14px', minHeight: 44, fontSize: 13, borderRadius: 24, border: '1px solid var(--hairline)' }}>
+          style={{ background: props.tasbihCurrent ? 'var(--brand)' : 'var(--brand-wash)', color: props.tasbihCurrent ? 'var(--surface)' : 'var(--brand)',
+            padding: '0 14px', minHeight: 44, fontSize: 14, fontWeight: 600, borderRadius: 24, border: '1px solid var(--brand-edge)' }}>
           {props.tasbihCurrent ? '✓ Прочитано' : 'Отметить прочитанным'}
         </button>
       )}

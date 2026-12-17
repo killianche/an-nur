@@ -17,7 +17,7 @@ import { ThemeSettings } from '../components/ReadingSettings';
 import { Arch, ReadingCover, ReadingHome } from '../components/ReadingHome';
 import { TAB_BAR_HEIGHT } from '../components/TabBar';
 import type { Theme } from '../hooks/useTheme';
-import { loadDuaData, type DuaData, type DuaEntry } from '../lib/dua';
+import { cachedDuaData, loadDuaData, type DuaData, type DuaEntry } from '../lib/dua';
 import { HitArea } from '../components/HitArea';
 import {
   readHiddenDua, hideDua, unhideDua, onHiddenDuaChange,
@@ -40,7 +40,7 @@ function normalize(text: string) {
 }
 
 export function DuaScreen({ theme, setTheme }: Props) {
-  const [data, setData] = useState<DuaData | null>(null);
+  const [data, setData] = useState<DuaData | null>(cachedDuaData);
   const [hidden, setHidden] = useState<string[]>(readHiddenDua);
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
@@ -148,7 +148,7 @@ export function DuaScreen({ theme, setTheme }: Props) {
 
   function open(entry: DuaEntry) {
     if (openId === entry.id) {
-      readingRef.current?.scrollIntoView({ block: 'start' });
+      readingRef.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       return;
     }
     setOpenId(entry.id);
@@ -157,7 +157,7 @@ export function DuaScreen({ theme, setTheme }: Props) {
   }
 
   useLayoutEffect(() => {
-    if (openId) readingRef.current?.scrollIntoView({ block: 'start' });
+    if (openId) readingRef.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [openId]);
 
   function toggleFavorite(id: string) {

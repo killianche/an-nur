@@ -127,13 +127,13 @@
 .home-sort button { height: 44px; }
 .home-sort button[aria-pressed="true"] { color: var(--home-gold); font-weight: 600; }
 .home-sort button[aria-pressed="true"]::after { content: ''; position: absolute; bottom: 5px; left: 0; right: 0; height: 2px; background: var(--home-frame); }
-.home-row { display: flex; min-height: 57px; border-bottom: 1px solid var(--home-line); }
-.home-row .home-read { display: flex; flex: 1; gap: 10px; align-items: center; padding: 7px 0; min-width: 0; }
-.home-number { flex: none; width: 22px; color: var(--home-gold); font: 500 20px 'EB Garamond',serif; }
-.home-number-long { font-size: 16px; }
-.home-name { flex: 1; font-weight: 600; letter-spacing: -.24px; }
-.home-name small { display: block; font-weight: 400; color: var(--home-muted); font-size: 11px; margin-top: 3px; letter-spacing: normal; }
-.home-arabic { font: 600 20px/1.45 'Noto Naskh Arabic SemiBold',serif; color: var(--home-gold); max-width: 33%; }
+.home-row { display: flex; min-height: 67px; border-bottom: 1px solid var(--home-line); }
+.home-row .home-read { display: flex; flex: 1; gap: 10px; align-items: center; padding: 10px 0; min-width: 0; }
+.home-number { flex: none; width: 27px; color: var(--home-gold); font: 500 22px 'EB Garamond',serif; }
+.home-number-long { font-size: 18px; }
+.home-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -.24px; }
+.home-name small { display: block; font-weight: 400; color: var(--home-muted); font-size: 13px; margin-top: 3px; letter-spacing: normal; }
+.home-arabic { font: 600 22px/1.45 'Noto Naskh Arabic SemiBold',serif; color: var(--home-gold); flex: none; max-width: 38%; }
 .home-row .home-audio { color: var(--home-gold); display: grid; width: 44px; margin-right: -9px; place-items: center; }
 .home-audio[aria-pressed="true"] { background: var(--home-soft); border-radius: 20px; }
 .azkar-home .home-cover { min-height: 151px; }
@@ -160,9 +160,8 @@
 .home-cover .home-arch-dua { height: 143px; }
 .home-cover:has(.home-arch-dua) .home-heading { font-size: clamp(24px,7.44vw,29px); }
 .dua-item { scroll-margin-top: calc(10px + env(safe-area-inset-top)); }
-.dua-item .home-row { min-height: 62px; }
-.dua-item .home-number { font-size: 18px; }
-.dua-item .home-name small { font-size: 12px; }
+.dua-item .home-row { min-height: 70px; }
+.dua-item .home-number { font-size: 20px; }
 .dua-item article { margin-block: 10px; }
 .home-row .dua-heart { width: 44px; margin-right: -11px; display: grid; place-items: center; color: var(--home-gold); }
 

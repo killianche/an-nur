@@ -1,3 +1,4 @@
+import { routeMotion } from './lib/routeMotion';
 import {
   useState, useEffect, useLayoutEffect, useRef, lazy, Suspense,
   type ReactNode,
@@ -12,7 +13,7 @@ import { StatusBarScrim } from './components/StatusBarScrim';
 import { AudioErrorPlate } from './components/AudioErrorPlate';
 import { MiniPlayer } from './components/MiniPlayer';
 import {
-  IosEdgeBackGesture,
+  IosEdgeBackGesture, TabPage,
   type IosBackPreview,
 } from './components/IosEdgeBackGesture';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -28,26 +29,19 @@ import { startPrayerAlarmScheduler } from './lib/prayerNotifications';
 import type { AzkarCategoryId } from './lib/azkar';
 import { reconcile, stepsToQuranHome } from './lib/screenStack';
 
-/*
- * Экраны, кроме списка сур, грузятся отдельными чанками.
- *
- * Раньше все 11 экранов лежали в главном бандле, и WKWebView разбирал их
- * до первого кадра вместе с 3.7 МБ текста Корана. Список сур — первое, что
- * человек видит, поэтому он остаётся обычным импортом; всё остальное
- * приезжает по факту перехода. Экспорты именованные, поэтому default
- * подставляем вручную.
- */
+// Keep frequent navigation destinations synchronous so a loading
+// placeholder never becomes the incoming animation frame.
 const SurahScreen = lazy(() => import('./screens/SurahScreen').then(m => ({ default: m.SurahScreen })));
 const MushafScreen = lazy(() => import('./screens/MushafScreen').then(m => ({ default: m.MushafScreen })));
 const TasbihScreen = lazy(() => import('./screens/TasbihScreen'));
-const AzkarScreen = lazy(() => import('./screens/AzkarScreen').then(m => ({ default: m.AzkarScreen })));
-const DuaScreen = lazy(() => import('./screens/DuaScreen').then(m => ({ default: m.DuaScreen })));
-const AzkarCategoryScreen = lazy(() => import('./screens/AzkarCategoryScreen').then(m => ({ default: m.AzkarCategoryScreen })));
+import { AzkarScreen } from './screens/AzkarScreen';
+import { DuaScreen } from './screens/DuaScreen';
+import { AzkarCategoryScreen } from './screens/AzkarCategoryScreen';
 const PlayerScreen = lazy(() => import('./screens/PlayerScreen').then(m => ({ default: m.PlayerScreen })));
 const BookmarksScreen = lazy(() => import('./screens/BookmarksScreen').then(m => ({ default: m.BookmarksScreen })));
 const PrayerTimesScreen = lazy(() => import('./screens/PrayerTimesScreen').then(m => ({ default: m.PrayerTimesScreen })));
 const QiblaScreen = lazy(() => import('./screens/QiblaScreen').then(m => ({ default: m.QiblaScreen })));
-const AccountScreen = lazy(() => import('./screens/AccountScreen').then(m => ({ default: m.AccountScreen })));
+import { AccountScreen } from './screens/AccountScreen';
 const DocumentScreen = lazy(() => import('./screens/DocumentScreen').then(m => ({ default: m.DocumentScreen })));
 
 /**
@@ -133,27 +127,10 @@ export default function App() {
    * длину прямо в обработчике события, до того как React перерисует.
    */
   const stackRef = useRef<Screen[]>([INITIAL_SCREEN]);
-  const applyStack = (next: Screen[]) => {
-    stackRef.current = next;
-    setStack(next);
-  };
-  const [backPreview, setBackPreview] = useState<IosBackPreview | null>(null);
-  /**
-   * Проигрывать ли короткое появление у следующего экрана.
-   *
-   * Только на переходах ВПЕРЁД. Возврат — свайпом, кнопкой или системной
-   * «назад» — не анимируется: экран, к которому вернулись, уже был виден
-   * человеку, и повторное проявление читается как мигание. На первом кадре
-   * приложения тоже не анимируем: там ещё стоит нативная заставка.
-   *
-   * Раньше это решалось атрибутом `data-ios-edge-back-commit` на <html> и
-   * правилом `animation: none` в CSS. Приём давал ровно тот дефект, от
-   * которого защищал: снятие атрибута меняло вычисленное `animation-name`
-   * с `none` на имя, и по спецификации CSS Animations запускалась НОВАЯ
-   * анимация — через пару кадров после жеста экран гас до 72% и проявлялся
-   * заново.
-   */
-  const [animateEnter, setAnimateEnter] = useState(false);
+  const previews = useRef(new WeakMap<Screen, IosBackPreview>());
+  const backPreview = previews.current.get(screen);
+  const positions = useRef(new WeakMap<Screen, number>());
+  const pendingBack = useRef(false);
   const quranHomePreviewRef = useRef<IosBackPreview | null>(null);
   const isCosmic = themeMode(theme) === 'cosmic';
   const cosmicVariant = theme === 'cosmos'
@@ -182,6 +159,8 @@ export default function App() {
    * добавляют записей, а снимают их.
    */
   const navigate = (next: Screen) => {
+    if (pendingBack.current || screen !== stackRef.current[stackRef.current.length - 1]) return;
+    positions.current.set(screen, window.scrollY);
     // Позицию уходящей вкладки снимаем ЗДЕСЬ, а не в эффекте: к моменту
     // эффекта новый экран уже мог сбросить скролл (SurahScreen делает
     // это, когда восстанавливать нечего), и мы записали бы ноль.
@@ -200,7 +179,8 @@ export default function App() {
     // всегда — и выход из суры к списку тратил длинную синхронную задачу
     // ровно в кадре перехода, копируя сотни статей с span'ом на каждое
     // слово. Это и ощущалось как рывок при нажатии «назад».
-    const needsPreview = next.name !== 'tabs';
+    const returnsToQuran = next.name === 'surah' || next.name === 'mushaf';
+    const needsPreview = next.name !== 'tabs' && !(returnsToQuran && screen.name !== 'tabs' && quranHomePreviewRef.current);
     const node = needsPreview
       ? document.querySelector<HTMLElement>('[data-app-screen="current"]')
       : null;
@@ -208,33 +188,27 @@ export default function App() {
     if (node) {
       const clone = node.cloneNode(true) as HTMLElement;
       clone.removeAttribute('data-app-screen');
-      // Класс анимации появления с копии тоже снимаем. Вставка элемента с
-      // непустым animation-name запускает анимацию заново — и preview под
-      // пальцем гас до 72% и проявлялся. Тот самый дефект, от которого
-      // избавились на самом экране, переезжал в его копию.
-      clone.classList.remove('app-screen-enter');
+      clone.querySelector('.tab-changing')?.classList.remove('tab-changing');
+      clone.setAttribute('inert', '');
       captured = { node: clone, scrollY: window.scrollY };
     }
     if (screen.name === 'tabs' && screen.tab === 'quran' && captured) {
       quranHomePreviewRef.current = captured;
     }
-    const returnsToQuran = next.name === 'surah' || next.name === 'mushaf';
-    setBackPreview(
-      returnsToQuran
-        ? (quranHomePreviewRef.current ?? captured)
-        : captured,
-    );
-
-    setAnimateEnter(true);
+    const preview = returnsToQuran ? quranHomePreviewRef.current ?? captured : captured;
+    if (preview) previews.current.set(next, preview);
     const current = stackRef.current;
     history.pushState({ depth: current.length }, '');
-    applyStack([...current, next]);
+    const updated = [...current, next];
+    stackRef.current = updated;
+    routeMotion(next.name === 'tabs' ? 'tabs' : 'push', () => setStack(updated));
   };
 
   /** Шаг назад: снимаем одну запись истории, стек выровняет popstate. */
   const goBack = () => {
     rememberTabScroll();
-    setAnimateEnter(false);
+    if (pendingBack.current) return;
+    pendingBack.current = true;
     history.back();
   };
 
@@ -248,7 +222,7 @@ export default function App() {
    */
   const goQuranHome = () => {
     rememberTabScroll();
-    setAnimateEnter(false);
+    if (pendingBack.current) return;
     // Открыт попап — его запись лежит сверху. Один шаг назад закроет его,
     // а не уведёт с экрана; арифметику по глубине в этот момент применять
     // нельзя, она считает только экраны.
@@ -259,6 +233,7 @@ export default function App() {
     // Обратный цикл, а не findLastIndex: цель сборки — ES2020, где его нет.
     const steps = stepsToQuranHome(stackRef.current);
     if (steps > 0) {
+      pendingBack.current = true;
       history.go(-steps);
       return;
     }
@@ -282,12 +257,13 @@ export default function App() {
     // возвращаться» — см. lib/androidBack.ts. Раньше признаком был флаг
     // `root`, и он оставался только на записи 0, хотя корневым экраном
     // приложение считало любую вкладку.
+    history.scrollRestoration = 'manual';
     history.replaceState({ depth: 0 }, '');
     const onPop = (e: PopStateEvent) => {
       // popstate прилетает ДО перерисовки, поэтому window.scrollY здесь
       // ещё принадлежит уходящему экрану — момент снять его позицию.
       rememberTabScroll();
-      setAnimateEnter(false);
+      pendingBack.current = false;
       // Запись попапа не несёт глубины и экраном не является: её обработает
       // сам попап, он закроется и снимет запись.
       if (e.state?.sheet) return;
@@ -303,7 +279,9 @@ export default function App() {
       // свернул нас в корень; чиним и историю, чтобы дальше стек и глубина
       // снова совпадали.
       if (depth + 1 > current.length) history.replaceState({ depth: 0 }, '');
-      applyStack(next);
+      const tabs = current[current.length - 1].name === 'tabs' && next[next.length - 1].name === 'tabs';
+      stackRef.current = next;
+      routeMotion(tabs ? 'tabs' : 'pop', () => setStack(next));
     };
     window.addEventListener('popstate', onPop);
     const unwireBack = wireAndroidBackButton();
@@ -389,6 +367,22 @@ export default function App() {
     // как рывок при возврате из суры.
     const saved = tabScrollRef.current[currentTab] ?? 0;
     window.scrollTo(0, saved);
+    if (window.scrollY >= saved - 1) return;
+    const observer = new ResizeObserver(() => {
+      window.scrollTo(0, saved);
+      if (window.scrollY >= saved - 1) stop();
+    });
+    observer.observe(document.body);
+    const timer = window.setTimeout(stop, 1200);
+    function stop() {
+      observer.disconnect();
+      clearTimeout(timer);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('wheel', stop);
+    }
+    window.addEventListener('touchstart', stop, { passive: true });
+    window.addEventListener('wheel', stop, { passive: true });
+    return stop;
   }, [currentTab]);
 
   // Экраны «поверх» всегда открываются с начала.  Исключение — сура:
@@ -412,7 +406,7 @@ export default function App() {
   // ── Экраны «поверх» ──────────────────────────────────────────────────────
   if (screen.name === 'surah') {
     return (
-      <Shell key="surah" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goQuranHome} edgeBackPreview={backPreview}>
+      <Shell key="surah" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goQuranHome} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="SurahScreen" onReset={goQuranHome}>
           <SurahScreen
@@ -431,7 +425,7 @@ export default function App() {
 
   if (screen.name === 'mushaf') {
     return (
-      <Shell key="mushaf" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goQuranHome} edgeBackPreview={backPreview}>
+      <Shell key="mushaf" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goQuranHome} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="MushafScreen" onReset={goQuranHome}>
           <MushafScreen
@@ -454,7 +448,7 @@ export default function App() {
 
   if (screen.name === 'qibla') {
     return (
-      <Shell key="qibla" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+      <Shell key="qibla" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="QiblaScreen" onReset={goBack}>
           <QiblaScreen theme={theme} setTheme={setTheme} onBack={goBack} />
@@ -466,7 +460,7 @@ export default function App() {
 
   if (screen.name === 'tasbih') {
     return (
-      <Shell key="tasbih" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+      <Shell key="tasbih" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="TasbihScreen" onReset={goBack}>
           <TasbihScreen onBack={goBack} />
@@ -478,7 +472,7 @@ export default function App() {
 
   if (screen.name === 'player') {
     return (
-      <Shell key="player" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+      <Shell key="player" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="PlayerScreen" onReset={goBack}>
           <PlayerScreen onBack={goBack} />
@@ -490,7 +484,7 @@ export default function App() {
 
   if (screen.name === 'document') {
     return (
-      <Shell key="document" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+      <Shell key="document" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="DocumentScreen" onReset={goBack}>
           <DocumentScreen doc={screen.doc} onBack={goBack} />
@@ -504,7 +498,7 @@ export default function App() {
   // в нижней панели ему не по чину. Открывается кнопкой в шапке главной.
   if (screen.name === 'account') {
     return (
-      <Shell key="account" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+      <Shell key="account" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="AccountScreen" onReset={goBack}>
           <AccountScreen
@@ -521,7 +515,7 @@ export default function App() {
 
   if (screen.name === 'bookmarks') {
     return (
-      <Shell key="bookmarks" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+      <Shell key="bookmarks" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="BookmarksScreen" onReset={goBack}>
           <BookmarksScreen
@@ -538,7 +532,7 @@ export default function App() {
 
   if (screen.name === 'azkar-category') {
     return (
-      <Shell key="azkar-category" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter} onEdgeBack={goBack} edgeBackPreview={backPreview}>
+      <Shell key="azkar-category" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="AzkarCategoryScreen" onReset={goBack}>
           <AzkarCategoryScreen
@@ -557,9 +551,10 @@ export default function App() {
   // ── Корневые вкладки ─────────────────────────────────────────────────────
   const tab = screen.tab;
   return (
-    <Shell key="tabs" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} animateEnter={animateEnter}>
+    <Shell key="tabs" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant}>
       {/* Вкладки под одним Suspense, а TabBar снаружи: иначе панель
           вкладок пропадала бы на время подгрузки чанка экрана. */}
+      <TabPage key={tab} tab={tab} select={next => navigate({ name: 'tabs', tab: next })}>
       <Suspense key={tab} fallback={<ScreenFallback />}>
       {tab === 'quran' && (
         <ErrorBoundary name="SurahPicker">
@@ -597,6 +592,7 @@ export default function App() {
         </ErrorBoundary>
       )}
       </Suspense>
+      </TabPage>
       {/* Полоска звучащей суры. Только на вкладках: в ленте и мусхафе свой
           плеер, и две панели разом были бы лишними. */}
       <MiniPlayer onOpen={() => navigate({ name: 'player' })} />
@@ -630,7 +626,6 @@ function Shell({
   cosmicVariant,
   onEdgeBack,
   edgeBackPreview,
-  animateEnter,
   children,
 }: {
   isCosmic: boolean;
@@ -640,7 +635,6 @@ function Shell({
   onEdgeBack?: () => void;
   edgeBackPreview?: IosBackPreview | null;
   /** Проигрывать короткое появление. Только на переходах вперёд. */
-  animateEnter?: boolean;
   children: ReactNode;
 }) {
   const currentScreenRef = useRef<HTMLDivElement>(null);
@@ -650,7 +644,6 @@ function Shell({
       <div
         ref={currentScreenRef}
         data-app-screen="current"
-        className={animateEnter ? 'app-screen-enter' : undefined}
         style={{
           position: 'relative',
           zIndex: 1,
@@ -663,12 +656,10 @@ function Shell({
       >
         {isCosmic && <CosmicLayer variant={cosmicVariant} />}
         {isPaper && <PaperLayer />}
-        <div style={{ position: 'relative', zIndex: 1 }}>
+        <div className="screen-content" style={{ position: 'relative', zIndex: 1 }}>
           {children}
+          <StatusBarScrim tabs={!onEdgeBack} />
         </div>
-        {/* Крышка под системной строкой входит в уходящий экран и движется
-            вместе с ним во время интерактивного edge-pop. */}
-        <StatusBarScrim />
       </div>
       {onEdgeBack && (
         <IosEdgeBackGesture

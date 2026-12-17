@@ -8,7 +8,7 @@ export type TabId = 'quran' | 'azkar' | 'dua' | 'prayer';
 
 const TAB_ICON = 28; // --icon-tab
 
-const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }[] = [
+export const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }[] = [
   { id: 'quran', label: 'Коран', icon: selected => <TabQuran size={TAB_ICON} isFilled={selected} /> },
   { id: 'azkar', label: 'Азкары', icon: selected => <TabAzkar size={TAB_ICON} isFilled={selected} /> },
   { id: 'dua', label: 'Дуа', icon: selected => <TabDua size={TAB_ICON} isFilled={selected} /> },

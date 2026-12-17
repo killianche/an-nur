@@ -29,18 +29,15 @@
  * App Store Connect.  Они перечислены в STATUS.md как блокеры релиза, и
  * подставлять сюда выдуманный e-mail нельзя — он попадёт в магазин.
  *
- * ── Типографика ───────────────────────────────────────────────────────
- *
- * Кегли, веса, радиусы и отступы берутся из шкалы в src/index.css —
- * своих чисел экран не заводит.  Заголовок «Аккаунт» набран той же
- * формой, что и «Коран» в SurahPicker: это корневой экран вкладки, а не
- * панель с кнопкой «назад».
  */
 
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import appIconLabels from '../lib/appIcons.json';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Appearance, ChevronLeft, ChevronRight, Document, ICON_SIZE, Person, Trash,
+  Appearance, ChevronRight, Document, ICON_SIZE, Person, Trash,
 } from '../components/icons';
+import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
 import { ThemeSettings } from '../components/ReadingSettings';
 import { FullQuranAudioManager } from '../components/OfflineAudioCard';
 import {
@@ -114,53 +111,13 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
         />
       )}
 
-      <header style={{
-        display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-        paddingTop: 'calc(env(safe-area-inset-top) + var(--space-margin))',
-        paddingBottom: 'var(--space-margin)',
-      }}>
-        {/* Аккаунт перестал быть вкладкой и открывается пушем, поэтому здесь
-            нужен возврат. Крупный заголовок при этом сохранён: экран остаётся
-            «своим», а не превращается в подраздел с узкой шапкой. */}
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Назад"
-            className="icon-btn"
-            style={{
-              flexShrink: 0,
-              width: 'var(--hit-min)', height: 'var(--hit-min)',
-              marginLeft: 'calc(var(--space-snug) * -1)',
-              color: 'var(--text-primary)',
-            }}
-          >
-            <ChevronLeft size={ICON_SIZE.md} />
-          </button>
-        )}
-        <h1 className="display-serif" style={{
-          margin: 0, flex: 1, minWidth: 0,
-          fontSize: 'clamp(30px, 8vw, 40px)', fontWeight: 'var(--weight-regular)',
-          letterSpacing: '-0.03em', color: 'var(--text-primary)', lineHeight: 1.05,
-        }}>
-          Аккаунт
-        </h1>
-        <button
-          ref={themeBtnRef}
-          onClick={() => setThemeOpen(v => !v)}
-          aria-label="Оформление" title="Оформление"
-          className="icon-btn" data-active={themeOpen}
-          style={{
-            width: '42px', height: '42px', flexShrink: 0,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.04)',
-            color: themeOpen ? 'var(--text-primary)' : 'var(--text-secondary)',
-          }}
-        >
-          <Appearance size={ICON_SIZE.md} />
-        </button>
-      </header>
+      {onBack ? <>
+        <ScreenHeader title="Аккаунт" onBack={onBack} actions={[{
+          key: 'theme', label: 'Оформление', icon: <Appearance size={ICON_SIZE.md} />,
+          ref: themeBtnRef, active: themeOpen, onClick: () => setThemeOpen(v => !v),
+        }]} />
+        <div aria-hidden style={{ height: screenHeaderOffset(18) }} />
+      </> : <h1>Аккаунт</h1>}
 
       {/* ── Имя ──────────────────────────────────────────────────────── */}
       <Card>
@@ -369,6 +326,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
       {/* ── О приложении ─────────────────────────────────────────────── */}
       <SectionTitle>О приложении</SectionTitle>
       <Card>
+        <AppIconPicker />
         <Row label="Версия" value={__APP_VERSION__} />
         <Divider />
         <Row label="Перевод Корана" value="Эльмир Кулиев" />
@@ -427,11 +385,12 @@ function Divider() {
 }
 
 /** Строка списка.  Без onClick — просто значение, не кнопка. */
-function Row({ icon, label, value, onClick }: {
+function Row({ icon, label, value, onClick, expanded }: {
   icon?: React.ReactNode;
   label: string;
   value?: string;
   onClick?: () => void;
+  expanded?: boolean;
 }) {
   const content = (
     <>
@@ -482,6 +441,7 @@ function Row({ icon, label, value, onClick }: {
   return (
     <button
       onClick={onClick}
+      aria-expanded={expanded}
       style={{ ...style, border: 'none', background: 'transparent', cursor: 'pointer' }}
     >
       {content}
@@ -578,5 +538,80 @@ function Hint({ children }: { children: React.ReactNode }) {
     }}>
       {children}
     </p>
+  );
+}
+
+type AppIconList = { names: string[]; selected: string };
+const appIcons = registerPlugin<{
+  list(): Promise<AppIconList>;
+  select(options: { name: string }): Promise<void>;
+}>('AppIcons');
+
+// Для каждого одобренного набора X.appiconset используется миниатюра /app-icons/X.png.
+function AppIconPicker() {
+  const [icons, setIcons] = useState<AppIconList>();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!Capacitor.isPluginAvailable('AppIcons')) return;
+    void appIcons.list().then(setIcons).catch(() => setIcons(undefined));
+  }, []);
+
+  if (!icons) return null;
+  const choices = Object.entries(appIconLabels).filter(([name]) =>
+    name === 'AppIcon' || icons.names.includes(name),
+  );
+  if (choices.length < 2) return null;
+
+  async function select(name: string) {
+    if (busy || name === icons?.selected) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await appIcons.select({ name });
+      setIcons(current => current && { ...current, selected: name });
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const preview = (name: string, size: number) => (
+    <img src={`/app-icons/${encodeURIComponent(name)}.png`} alt=""
+      width={size} height={size} style={{ borderRadius: '23%' }} />
+  );
+
+  return (
+    <>
+      <Row icon={preview(icons.selected, 28)} label="Иконка приложения"
+        onClick={() => setOpen(!open)} expanded={open} />
+      {open && (
+        <div role="group" aria-label="Выбор иконки" style={{
+          display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: 8, padding: '8px var(--space-margin) 16px',
+        }}>
+          {choices.map(([name, label]) => (
+            <button key={name} type="button" disabled={busy}
+              aria-pressed={icons.selected === name} onClick={() => void select(name)}
+              style={{
+                display: 'grid', justifyItems: 'center', gap: 7, padding: '10px 0',
+                borderRadius: 16, color: 'var(--text-primary)', background: 'transparent',
+                border: icons.selected === name ? '2px solid currentColor' : '2px solid transparent',
+                fontSize: 'var(--font-footnote)',
+              }}>
+              {preview(name, 52)}
+              {label}
+            </button>
+          ))}
+          {error && <span role="alert" style={{ gridColumn: '1 / -1' }}>
+            Не удалось сменить иконку. Попробуйте ещё раз.
+          </span>}
+        </div>
+      )}
+      <Divider />
+    </>
   );
 }

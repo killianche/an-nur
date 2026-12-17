@@ -156,7 +156,7 @@ export function ScreenHeader({
             // Ведущая кнопка на ступень крупнее минимальных 44×44:
             // «назад» жмут вслепую, у самого края экрана.
             width: '48px', height: '48px', flexShrink: 0,
-            color: 'var(--text-primary)',
+            color: 'var(--brand)',
           }}
         >
           <ChevronLeft size={24} />
@@ -182,7 +182,7 @@ export function ScreenHeader({
             <div style={{
               fontSize: 'var(--font-footnote)',
               lineHeight: 'var(--leading-footnote)',
-              color: 'var(--text-tertiary)',
+              color: 'var(--brand)',
               letterSpacing: 'var(--tracking-loose)',
               fontVariantNumeric: 'tabular-nums',
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
@@ -208,7 +208,7 @@ export function ScreenHeader({
                 data-active={a.active}
                 style={{
                   width: 'var(--hit-min)', height: 'var(--hit-min)', flexShrink: 0,
-                  color: a.active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  color: a.active ? 'var(--text-primary)' : 'var(--brand)',
                 }}
               >
                 {a.icon}
@@ -222,8 +222,8 @@ export function ScreenHeader({
         <div
           aria-hidden
           style={{
-            position: 'absolute', left: 0, right: 0, bottom: 0,
-            height: '2px', background: 'transparent',
+            position: 'absolute', left: 24, right: 24, bottom: 1,
+            height: '2px', background: 'var(--brand-wash)', borderRadius: 2, overflow: 'hidden',
           }}
         >
           {/* scaleX, а не width: ширина — свойство лейаута, и её анимация
@@ -239,7 +239,7 @@ export function ScreenHeader({
             width: '100%',
             transformOrigin: 'left center',
             transform: `scaleX(${Math.min(1, Math.max(0, progress)).toFixed(4)})`,
-            background: 'var(--text-primary)',
+            background: 'var(--brand)',
             opacity: 0.7,
             transition: 'transform var(--dur-base) var(--ease-standard)',
             willChange: 'transform',

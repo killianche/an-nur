@@ -1,3 +1,4 @@
+import { useSheetExit } from '../hooks/useSheetExit';
 /**
  * MushafScreen — чтение мусхафа страницами, только арабский.
  *
@@ -1027,7 +1028,7 @@ function AyahSheet({
   onPrev,
   onNext,
   onCyclePlaybackRate,
-  onClose,
+  onClose: dismiss,
 }: {
   verseKey: string;
   audioState: 'idle' | 'loading' | 'playing' | 'paused';
@@ -1040,6 +1041,7 @@ function AyahSheet({
   onCyclePlaybackRate: () => void;
   onClose: () => void;
 }) {
+  const { closing, onClose } = useSheetExit(dismiss);
   return (
     <div
       role="dialog"
@@ -1054,7 +1056,7 @@ function AyahSheet({
         borderTopLeftRadius: '14px', borderTopRightRadius: '14px',
         boxShadow: '0 -8px 32px rgba(0,0,0,0.28)',
         padding: '5px 8px calc(env(safe-area-inset-bottom) + 5px)',
-        animation: 'sheet-up 0.22s cubic-bezier(0.22,1,0.36,1)',
+        animation: closing ? 'sheet-out 180ms ease-in forwards' : 'sheet-up 0.22s cubic-bezier(0.22,1,0.36,1)',
       }}
     >
       <div>
