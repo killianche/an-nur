@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Generate every an-Nur app icon and splash image from ``logo.png``.
+"""Generate an-Nur assets from logo.png and the separate iOS icon.
 
-The source is intentionally kept as a regular opaque PNG: App Store icons
-must not contain an alpha channel, and using one file prevents Web, iOS and
-Android branding from drifting apart.
+The iOS icon has its own approved artwork. All App Store icons must be opaque.
 """
 
 from __future__ import annotations
@@ -136,7 +134,7 @@ def main() -> None:
 
     save_square(source, ROOT / "assets/icon.png", 1024)
     save_square(
-        source,
+        opaque_rgb(Image.open(ROOT / "assets/ios-icon.png")),
         ROOT / "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
         1024,
     )
