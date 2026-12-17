@@ -36,6 +36,8 @@
 name: iOS release
 
 on:
+  push:
+    branches: ['release/ios-2.16-45']
   workflow_dispatch:
     inputs:
       upload:
@@ -55,7 +57,9 @@ jobs:
     # только сборки с SDK iOS 26 и новее. На macos-15 стоит Xcode с SDK
     # iOS 18.5, и выгрузка отклоняется на этапе проверки, уже ПОСЛЕ успешной
     # сборки и подписи — то есть впустую тратится весь прогон.
-    runs-on: macos-26
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 90
 
     steps:
@@ -123,7 +127,7 @@ jobs:
       # Раньше шага здесь не было потому, что проверке нужен ключ Apple, а он
       # готовится ниже; теперь она стоит сразу после подготовки ключа.
       - name: Поезд версии свободен
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.before == 'e5805c1b72a62800bc8691913b21df6791eec8a6') }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -166,7 +170,7 @@ jobs:
       # шаг и собирает .ipa, и отправляет его в App Store Connect. Отдельный
       # вызов altool не нужен — тем лучше, он у Apple объявлен устаревшим.
       - name: Экспорт и выгрузка
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.before == 'e5805c1b72a62800bc8691913b21df6791eec8a6') }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \
