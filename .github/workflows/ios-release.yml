@@ -6,8 +6,7 @@
 # к ноутбуку никто не подходит, а всё, что до архива, уже проверено обычным
 # Node — те же команды, что гоняются локально.
 #
-# Запуск только вручную (workflow_dispatch). Выпуск — намеренное действие, он
-# не должен случаться от каждого push.
+# Однократная сборка 2.17 (47) при создании выделенной ветки.
 #
 # ── Что нужно один раз настроить ──────────────────────────────────────────
 #
@@ -36,12 +35,8 @@
 name: iOS release
 
 on:
-  workflow_dispatch:
-    inputs:
-      upload:
-        description: 'Выгружать в App Store Connect (false — только собрать и проверить)'
-        type: boolean
-        default: false
+  push:
+    branches: ['ios-2.17-47']
 
 concurrency:
   # Две одновременные сборки релиза не нужны никогда: они борются за один и
@@ -51,6 +46,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.created && github.repository == 'killianche/an-nur'
     # macos-26 — не «посвежее ради свежести»: Apple с 2026 года принимает
     # только сборки с SDK iOS 26 и новее. На macos-15 стоит Xcode с SDK
     # iOS 18.5, и выгрузка отклоняется на этапе проверки, уже ПОСЛЕ успешной
@@ -60,6 +56,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: a016c83e8744e587e70f0c6dcec3c64477c39af5
 
       - uses: actions/setup-node@v4
         with:
@@ -123,7 +121,6 @@ jobs:
       # Раньше шага здесь не было потому, что проверке нужен ключ Apple, а он
       # готовится ниже; теперь она стоит сразу после подготовки ключа.
       - name: Поезд версии свободен
-        if: ${{ inputs.upload }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -166,7 +163,6 @@ jobs:
       # шаг и собирает .ipa, и отправляет его в App Store Connect. Отдельный
       # вызов altool не нужен — тем лучше, он у Apple объявлен устаревшим.
       - name: Экспорт и выгрузка
-        if: ${{ inputs.upload }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \
