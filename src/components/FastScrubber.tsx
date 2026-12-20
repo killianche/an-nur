@@ -10,7 +10,7 @@
  * Невидимый элемент поверх края перехватывал бы ВСЁ: тап по номеру суры
  * перестал бы открывать суру, а прокрутка большим пальцем у края встала
  * бы. Поэтому поверх ничего не лежит — окно слушает касания в полосе
- * `left…left+width` и забирает жест, только когда палец продержали
+ * у левого края и забирает жест, только когда палец продержали
  * неподвижно `HOLD_MS`. До этого момента касание живёт своей жизнью.
  *
  * ── Почему касания, а не pointer-события ──────────────────────────────
@@ -25,7 +25,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
-import { HOLD_MS, HOLD_SLOP, scrubIndex } from '../lib/fastScroll';
+import "./fastScrubber.css";
+import { atLeftEdge, HOLD_MS, HOLD_SLOP, scrubIndex } from '../lib/fastScroll';
 
 /**
  * До какого момента жест считается быстрой прокруткой.
@@ -47,9 +48,6 @@ type Props = {
   enabled: boolean;
   /** Сколько всего позиций. */
   count: number;
-  /** Полоса захвата по горизонтали, px от левого края экрана. */
-  left: number;
-  width: number;
   /** Границы дорожки: отступы от верха и от низа экрана, px. */
   topInset: number;
   bottomInset: number;
@@ -74,20 +72,20 @@ type Props = {
    * перехода. Удержание на них включало прокрутку, дёргало ленту под ними и
    * глотало клик (ревью 10.09.2026). Экран знает, где его содержимое.
    */
-  canStart?: (target: Element | null) => boolean;
+  canStart?: (target: Element | null, y: number) => boolean;
 };
 
 type View = { n: number; y: number };
 
 export function FastScrubber({
-  enabled, count, left, width, topInset, bottomInset, startAt, onScrub, label, canStart,
+  enabled, count, topInset, bottomInset, startAt, onScrub, label, canStart,
 }: Props) {
   const [view, setView] = useState<View | null>(null);
 
   // Свежие значения — в ref: обработчики касаний вешаются один раз, и
   // пересоздавать их на каждый рендер экрана незачем.
-  const live = useRef({ count, startAt, onScrub, left, width, topInset, bottomInset, canStart });
-  live.current = { count, startAt, onScrub, left, width, topInset, bottomInset, canStart };
+  const live = useRef({ count, startAt, onScrub, topInset, bottomInset, canStart });
+  live.current = { count, startAt, onScrub, topInset, bottomInset, canStart };
 
   useEffect(() => {
     if (!enabled) return;
@@ -112,9 +110,8 @@ export function FastScrubber({
       bottom: window.innerHeight - live.current.bottomInset,
     });
     const inStrip = (x: number, y: number) => {
-      const { left: l, width: w } = live.current;
       const { top, bottom } = track();
-      return x >= l && x <= l + w && y >= top && y <= bottom;
+      return atLeftEdge(x) && y >= top && y <= bottom;
     };
 
     const cancelHold = () => {
@@ -192,7 +189,7 @@ export function FastScrubber({
       const t = e.touches[0];
       if (!inStrip(t.clientX, t.clientY)) return;
       const ok = live.current.canStart;
-      if (ok && !ok(e.target instanceof Element ? e.target : null)) return;
+      if (ok && !ok(e.target instanceof Element ? e.target : null, t.clientY)) return;
       start = { x: t.clientX, y: t.clientY };
       cancelHold();
       hold = window.setTimeout(activate, HOLD_MS);
@@ -204,7 +201,9 @@ export function FastScrubber({
       if (!t) return;
       if (!active) {
         // Сдвинулся раньше, чем включилось — это обычная прокрутка или тап.
-        if (Math.hypot(t.clientX - start.x, t.clientY - start.y) > HOLD_SLOP) {
+        // Горизонтальный свайп «Назад» начинается уже при смещении на 6 px.
+        if (Math.abs(t.clientX - start.x) >= 6 ||
+            Math.hypot(t.clientX - start.x, t.clientY - start.y) > HOLD_SLOP) {
           cancelHold();
           start = null;
         }
@@ -254,58 +253,16 @@ export function FastScrubber({
   if (!enabled || !view) return null;
   const text = label(view.n);
 
+  const y = Math.max(topInset + 24, Math.min(window.innerHeight - bottomInset - 24, view.y));
   return createPortal(
-    <div aria-hidden style={{ position: 'fixed', inset: 0, zIndex: 1100, pointerEvents: 'none' }}>
-      {/* Дорожка у края — показывает, что жест пойман и где палец. */}
-      <div style={{
-        position: 'fixed',
-        left: `${Math.max(6, left + width / 2 - 3)}px`,
-        top: `${topInset}px`,
-        bottom: `${bottomInset}px`,
-        width: '6px',
-        borderRadius: 'var(--radius-pill)',
-        background: 'rgb(var(--ink-rgb) / 0.12)',
-      }} />
-      <div style={{
-        position: 'fixed',
-        left: `${Math.max(6, left + width / 2 - 3)}px`,
-        top: `${view.y - 18}px`,
-        width: '6px',
-        height: '36px',
-        borderRadius: 'var(--radius-pill)',
-        background: 'var(--text-primary)',
-      }} />
-      {/* Номер — крупно по центру, как в образце: глаз ловит его, пока
-          палец занят у края. */}
-      <div style={{
-        position: 'fixed',
-        left: '50%', top: '50%',
-        transform: 'translate(-50%, -50%)',
-        minWidth: '120px',
-        padding: '14px 22px 12px',
-        borderRadius: '22px',
-        textAlign: 'center',
-        background: 'rgb(var(--ink-rgb) / 0.82)',
-        color: 'var(--surface)',
-        boxShadow: '0 16px 40px -12px rgba(0,0,0,0.35)',
-      }}>
-        <div style={{
-          fontSize: '46px', lineHeight: 1, fontWeight: 'var(--weight-semibold)',
-          fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em',
-        }}>
-          {text.big}
-        </div>
-        {text.small && (
-          <div style={{
-            marginTop: '6px',
-            fontSize: 'var(--font-footnote)', lineHeight: 'var(--leading-footnote)',
-            opacity: 0.78,
-            maxWidth: '200px',
-            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-          }}>
-            {text.small}
-          </div>
-        )}
+    <div aria-hidden className="fast-scroll" style={{top: topInset, bottom: bottomInset}}>
+      <div className="fast-rail">
+        <div className="fast-fill" style={{height: y - topInset}} />
+        <div className="fast-thumb" style={{top: y - topInset}} />
+      </div>
+      <div className="fast-badge" style={{top: y - topInset}}>
+        <b>{text.big}</b>
+        {text.small && <span>{text.small}</span>}
       </div>
     </div>,
     document.body,

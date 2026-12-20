@@ -41,7 +41,7 @@ function bindSwipe(el: HTMLElement, edge: boolean, begin: (sign: number) => Drag
   }
   function move(e: TouchEvent) {
     if (!start) return;
-    if (e.touches.length !== 1 || !e.cancelable) return cancel();
+    if (e.defaultPrevented || e.touches.length !== 1 || !e.cancelable) return cancel();
     const t = e.touches[0];
     const x = t.clientX - start.clientX;
     const y = t.clientY - start.clientY;

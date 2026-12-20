@@ -1,4 +1,4 @@
-import { reciterById, DEFAULT_RECITER, type ReciterId } from './reciters';
+import { surahAudioUrl, reciterById, DEFAULT_RECITER, type ReciterId } from './reciters';
 import { localAyahSrc } from './audioStore';
 import { globalAyahNumber } from './ayahNumbering';
 
@@ -63,7 +63,7 @@ export function remoteAyahAudioUrl(surah: number, ayah: number, reciter: Reciter
     return `https://everyayah.com/data/${r.everyayahDir}/${pad3(surah)}${pad3(ayah)}.mp3`;
   }
   if (r.surahAudioBase) {
-    return `${r.surahAudioBase}/${pad3(surah)}.mp3`;
+    return surahAudioUrl(reciter, surah) ?? '';
   }
   // Fallback — never reached for whitelisted ReciterId, but keeps the
   // signature total in case a config drifts.  Default to Alafasy on

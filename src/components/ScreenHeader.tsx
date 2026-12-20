@@ -208,7 +208,7 @@ export function ScreenHeader({
                 data-active={a.active}
                 style={{
                   width: 'var(--hit-min)', height: 'var(--hit-min)', flexShrink: 0,
-                  color: a.active ? 'var(--text-primary)' : 'var(--brand)',
+                  color: 'var(--brand)',
                 }}
               >
                 {a.icon}

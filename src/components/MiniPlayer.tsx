@@ -167,7 +167,7 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
 
       <button
         onClick={() => audio.prev()}
-        aria-label="Предыдущий аят"
+        aria-label={currentAyah ? 'Предыдущий аят' : 'Предыдущая сура'}
         className="icon-btn"
         style={{ flexShrink: 0, width: '38px', height: '44px', color: 'var(--text-secondary)' }}
       >
@@ -203,7 +203,7 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
 
       <button
         onClick={() => audio.next()}
-        aria-label="Следующий аят"
+        aria-label={currentAyah ? 'Следующий аят' : 'Следующая сура'}
         className="icon-btn"
         style={{ flexShrink: 0, width: '38px', height: '44px', color: 'var(--text-secondary)' }}
       >

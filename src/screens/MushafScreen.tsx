@@ -69,7 +69,7 @@ import {
   surahAyahOfPage,
 } from '../lib/mushafPages';
 import {
-  usesWholeAyahHighlight,
+  reciterById, reciterHasSurah, usesWholeAyahHighlight,
 } from '../lib/reciters';
 import { fontFamilyForPage } from '../content/quran-tajweed-meta';
 import {
@@ -592,6 +592,8 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
   // из-за этого старый плеер никогда не показывал Pause и не подсвечивал
   // звучащее слово. Берём публичные координаты очереди, как SurahScreen.
   const activeVerseKey = mushafActiveVerseKey(audio.currentSurah, audio.currentAyah);
+  const wholeTrack = reciterById(reciter).timelineOnly;
+  const chosenSurah = Number(selected?.split(':')[0]);
   const selectedIsActive = !!selected && activeVerseKey === selected;
   const selectedAudioState = audioStateForVerse(selected, activeVerseKey, audio.audioState);
 
@@ -817,7 +819,21 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
       </div>
 
       {/* ── Лист выбранного аята ─────────────────────────────────────── */}
-      {selected && (
+      {selected && wholeTrack && <div style={{position:'absolute',zIndex:45,bottom:0,left:0,right:0,
+        background:'var(--surface)',padding:'10px 12px calc(10px + env(safe-area-inset-bottom))',textAlign:'center'}}>
+        <button className="home-tool" style={{width:'auto',display:'inline-flex',padding:'0 16px'}}
+          onClick={() => {
+            if (!reciterHasSurah(reciter, chosenSurah)) { setSelected(null); setReadingOpen(true); }
+            else if (audio.currentSurah !== chosenSurah) audio.playSurah(chosenSurah, SURAH_BY_NUMBER[chosenSurah].ayahs);
+            else if (audio.audioState === 'playing') audio.pause();
+            else audio.resume();
+          }}>
+          {!reciterHasSurah(reciter, chosenSurah) ? 'Нет записи · Сменить чтеца'
+            : audio.currentSurah === chosenSurah && audio.audioState === 'playing' ? 'Пауза' : 'Слушать суру целиком'}
+        </button>
+        <button className="home-tool" style={{display:'inline-flex'}} aria-label="Закрыть плеер" onClick={() => { audio.stopAll(); setSelected(null); }}>×</button>
+      </div>}
+      {selected && !wholeTrack && (
         <AyahSheet
           verseKey={selected}
           audioState={selectedAudioState}

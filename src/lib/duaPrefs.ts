@@ -36,19 +36,9 @@ const VISIBILITY_DEFAULTS = {
   showRussian:  true,
 } as const;
 
-// Per-language defaults.
-//
-//  Arabic   — KFGQPC Uthmanic, large (1.4 / SCALE_OPTIONS[3])
-//  Russian  — Inter Regular, medium (1.0 / SCALE_OPTIONS[1]).  В QuranIng
-//             русский шёл третьим языком и стоял на 0.85; здесь он
-//             основной перевод, поэтому поднят на шаг.
-//  Translit — Inter Regular, small (0.85 / SCALE_OPTIONS[0])
-//
-// The Arabic-comma issue (U+060C dotted-circle in raw KFGQPC) is
-// already solved by the "Dua KFGQPC" composite font-family in
-// index.css (unicode-range splice from Noto Naskh).
-const DEFAULT_ARABIC_FONT: AzkarFontId = 'kfgqpc-v22';
-const DEFAULT_RUSSIAN_FONT: LatinFontId  = 'inter-regular';
+// Шрифты нижней панели. Явно выбранные шрифты сохраняют приоритет.
+const DEFAULT_ARABIC_FONT: AzkarFontId = 'noto-naskh-semibold';
+const DEFAULT_RUSSIAN_FONT: LatinFontId = 'garamond';
 const DEFAULT_TRANSLIT_FONT: LatinFontId = 'inter-regular';
 
 // Второй размер из четырёх (SCALE_OPTIONS: 0.85 / 1.0 / 1.2 / 1.4).

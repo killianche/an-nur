@@ -1,0 +1,15 @@
+.reader-sheet:has(.dua-meta) {background:rgb(var(--surface-rgb) / .92);overscroll-behavior:contain}
+.dua-meta,.dua-page footer,.dua-tabs {
+  display:flex;align-items:center;justify-content:space-between;color:var(--brand)
+}
+.dua-meta {text-align:center;font:600 15px/1.4 Inter,sans-serif;gap:5px}
+.dua-meta button:last-child {background:var(--brand-wash)}
+.dua-page {text-align:center;text-wrap:balance}
+.dua-page h2 {font:600 27px/1.1 'EB Garamond',serif;margin:16px 0 24px}
+.dua-page [lang=ar],.dua-page p {letter-spacing:normal;white-space:pre-line;overflow-wrap:anywhere}
+.dua-page [lang=ar] {font-weight:600;margin:0 0 18px}
+.dua-page p {line-height:1.46;margin:18px 3px}
+.dua-tabs {padding:4px;background:var(--brand-wash);border-radius:30px}
+.dua-tabs button {flex:1;font:600 clamp(12px,3.5vw,15px) Inter,sans-serif;color:var(--text-secondary)}
+.dua-tabs button[aria-pressed=true] {background:var(--surface);color:var(--text-primary);box-shadow:0 1px 5px #0001}
+.dua-page footer {margin:14px 8px 0}

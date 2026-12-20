@@ -5,8 +5,8 @@ import { surahTime } from '../lib/surahTimeline';
 import { ayahAudioRange } from '../lib/ayahAudioRange';
 import { localAyahSrc, localSurahSrc, unmarkSurahFile } from '../lib/audioStore';
 import {
-  DEFAULT_RECITER, RECITERS_WITH_SEGMENTS, hasSurahAudio, requiresSurahAudioStream,
-  surahAudioUrl, type ReciterId,
+  DEFAULT_RECITER, RECITERS, RECITERS_WITH_SEGMENTS, hasSurahAudio, requiresSurahAudioStream,
+  adjacentSurah, reciterHasSurah, reciterById, surahAudioUrl, type ReciterId,
 } from '../lib/reciters';
 import {
   setMediaSessionMetadata, setMediaSessionPlaybackState,
@@ -654,7 +654,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   const playOne = useCallback(async (
     surah: number,
     ayah: number,
-    transition: 'manual' | 'step' | 'automatic' = 'manual',
+    transition: 'manual' | 'step' | 'automatic' | 'restart' = 'manual',
   ) => {
     // Любая новая попытка снимает прежнее сообщение об отказе.
     setFailure(null);
@@ -706,7 +706,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // behaviour and stays as is.
     // Два быстрых нажатия могут опередить обновление activeKey в React.
     // При шаге всегда идём к границе аята, даже у первого после вступления.
-    if ((transition === 'step' || activeKey !== k) && !seamlessSameMedia) {
+    if ((transition === 'step' || transition === 'restart' || activeKey !== k) && !seamlessSameMedia) {
       // 🔴 Запуск суры с начала стартует с НУЛЯ, а не с границы первого аята.
       //
       // У Ясира Ад-Даусари и Ахмада Аль-Аджми запись суры начинается с
@@ -724,7 +724,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // Не показываем промежуточный loading и не заставляем док мигать.
     setAudioState(prev => transition === 'automatic' && prev === 'playing' ? 'playing' : 'loading');
     if (!seamlessSameMedia) {
-      setTimeline(surahTime(r, surah, ayah, !!range, audio.currentTime, audio.duration));
+      setTimeline(surahTime(r, surah, ayah, !!range || !!reciterById(r).timelineOnly, audio.currentTime, audio.duration));
     }
     setCurrentWordPos(null);                                 // clear stale word from previous ayah
 
@@ -741,7 +741,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       setMediaSessionMetadata({
         title:      surahMeta?.transliteration ?? `Surah ${surah}`,
         album:      `Сура ${surah}`,
-        artist:     reciterRef.current,
+        artist:     RECITERS.find(item => item.id === r)?.label ?? reciterRef.current,
         // PNG надёжнее SVG на Android — некоторые WebView версии
         // не рендерят SVG в Lock Screen artwork.
         artworkUrl: '/icons/icon-512.png',
@@ -808,7 +808,8 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       // иначе срезалась бы истиаза и басмала.
       if (!startedWholeSurah) { остановить(); return; }
 
-      const следующая = q.surah + 1;
+      const следующая = adjacentSurah(reciterRef.current, q.surah, 1);
+      if (!следующая) { остановить(); return; }
       const метаСледующей = SURAH_BY_NUMBER[следующая];
       if (!метаСледующей) { остановить(); return; }
 
@@ -817,7 +818,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       playbackMode = hasSurahAudio(r) ? 'surah' : 'ayah';
       startedWholeSurah = true;
       queueRef.current = {
-        surah: следующая, last: метаСледующей.ayahs, current: 1,
+        surah: следующая, last: reciterById(r).timelineOnly ? 1 : метаСледующей.ayahs, current: 1,
       };
       playOne(следующая, 1, 'automatic');
     };
@@ -1018,6 +1019,9 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
 
   /** Tap on an ayah — play / pause that ayah, joining the queue. */
   const handlePlay = useCallback((surah: number, ayah: number, lastAyah?: number) => {
+    if (!reciterHasSurah(reciterRef.current, surah)) return;
+    const whole = reciterById(reciterRef.current).timelineOnly;
+    if (whole) { ayah = 1; lastAyah = 1; }
     const k = cacheKey(reciterRef.current, surah, ayah);
 
     if (queueRef.current?.surah !== surah) {
@@ -1070,7 +1074,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       снятьАварийныйРежим();
       забытьНеудачи();
       playbackMode = hasSurahAudio(r) ? 'surah' : 'ayah';
-      startedWholeSurah = false;
+      startedWholeSurah = !!whole;
       playOne(surah, ayah);
     };
 
@@ -1093,6 +1097,12 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   const playFrom = useCallback((
     surah: number, fromAyah: number, lastAyah: number, mode: PlaybackMode = 'ayah',
   ) => {
+    if (!reciterHasSurah(reciterRef.current, surah)) return;
+    // Без разметки запись является единственным элементом очереди.
+    if (reciterById(reciterRef.current).timelineOnly) {
+      fromAyah = lastAyah = 1;
+      mode = 'surah';
+    }
     // Режим тот же, что и при тапе: сплошная запись, пока она есть у чтеца.
     // Локальный файл предпочитается сетевому внутри `getOrCreateAudio`, а
     // отсутствие и того и другого разбирает аварийная ветка в `failAndStop`.
@@ -1102,7 +1112,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     playbackMode = hasSurahAudio(reciterRef.current) ? 'surah' : 'ayah';
     startedWholeSurah = mode === 'surah';
     queueRef.current = { surah, last: lastAyah, current: fromAyah };
-    playOne(surah, fromAyah);
+    playOne(surah, fromAyah, startedWholeSurah && fromAyah === 1 ? 'restart' : 'manual');
   }, [playOne]);
 
   // 60fps progress driver — rAF loop bound to active audio. The native
@@ -1187,7 +1197,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       //
       // Непрерывной записи это не касается: там ветка `range` выше и швов
       // нет вовсе.
-      if (!range && !completedRange.has(audio) && !audio.paused
+      if (!range && !reciterById(reciterId as ReciterId).timelineOnly && !completedRange.has(audio) && !audio.paused
         && Number.isFinite(audio.duration) && audio.duration > 0
         && audio.duration - audio.currentTime <= EARLY_ADVANCE_SECONDS) {
         completedRange.add(audio);
@@ -1261,7 +1271,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       if (now - lastProgressWrite >= 80) {
         lastProgressWrite = now;
         const time = surahTime(reciterId as ReciterId, Number(surahPart), Number(ayahPart),
-          !!range, audio.currentTime, audio.duration);
+          !!range || !!reciterById(reciterId as ReciterId).timelineOnly, audio.currentTime, audio.duration);
         setTimeline(time);
         // Системный плеер сам отсчитывает время между обновлениями.
         if (time.duration > 0 && now - lastSystemWrite >= 1000) {
@@ -1293,11 +1303,17 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   const moveAyah = useCallback((step: -1 | 1) => {
     const q = queueRef.current;
     if (!q) return;
+    const id = reciterRef.current;
+    if (reciterById(id).timelineOnly) {
+      const n = adjacentSurah(id, q.surah, step);
+      if (n) playFrom(n, 1, 1, 'surah');
+      return;
+    }
     const target = adjacentAyah(q, step);
     if (target === null) return;
     q.current = target;
     void playOne(q.surah, target, 'step');
-  }, [playOne]);
+  }, [playOne, playFrom]);
 
   const next = useCallback(() => moveAyah(1), [moveAyah]);
   const prev = useCallback(() => moveAyah(-1), [moveAyah]);
@@ -1343,6 +1359,16 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     playFrom(q.surah, q.current, q.last, playbackMode);
   }, [playFrom]);
 
+  const seek = useCallback((seconds: number) => {
+    const el = activeAudioRef.current;
+    if (!el || !reciterById(reciterRef.current).timelineOnly || !Number.isFinite(seconds)
+      || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    const position = Math.max(0, Math.min(seconds, el.duration));
+    seekAudio(el, position);
+    setTimeline({ position, duration: el.duration });
+    setMediaSessionPosition(position, el.duration, el.playbackRate);
+  }, []);
+
   const getRemainingSeconds = useCallback(() => {
     if (!activeKey) return Infinity;
     const audio = activeAudioRef.current;
@@ -1367,7 +1393,12 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     playbackRate,
     cyclePlaybackRate,
     currentSurah: queueRef.current?.surah ?? null,
-    currentAyah:  queueRef.current?.current ?? null,
+    currentAyah: reciterById(reciter).timelineOnly ? null : queueRef.current?.current ?? null,
+    seek,
+    skipSeconds: (delta: number) => {
+      const el = activeAudioRef.current;
+      if (el && queueRef.current) seek(el.currentTime + delta);
+    },
     currentWordPos,                                          // 1-based word in active ayah
     getRemainingSeconds,
     handlePlay,

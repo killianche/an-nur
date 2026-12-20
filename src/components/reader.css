@@ -28,6 +28,8 @@
 }
 .reader-head[aria-hidden=true] {opacity:0; visibility:hidden}
 .reader-head .reader-pane {pointer-events:auto}
+.reader-head>button.reader-pane,.reader-head .reader-tools button,.reader-bar button {color:var(--brand)}
+.reader-head>button.reader-pane,.reader-head .reader-tools {outline:1px solid var(--brand-edge)}
 .reader-title {flex:1; min-width:0; font:600 20px/1.1 'EB Garamond',serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:opacity .18s}
 .reader-head[data-compact=true] .reader-title {opacity:0}
 .reader-head[data-azkar=true] {color:var(--text-tertiary)}
@@ -69,7 +71,6 @@
 .voice-row button:last-child {flex:1;justify-content:space-between;text-align:left;padding-right:6px;font-size:15px}
 .voice-row .choice {width:23px;height:23px;flex:none;border:1px solid var(--brand-edge);border-radius:50%;display:grid;place-items:center}
 .voice-row [aria-pressed=true] .choice {background:var(--brand);color:var(--surface)}
-.reader-hint {font-size:13px; text-align:center;color:var(--text-secondary);margin:16px 6px 6px}
 .type-controls output {font-weight:700}
 .type-controls label {margin:8px 0;gap:15px;font-size:19px}
 .type-controls label span:last-child {font-size:27px}

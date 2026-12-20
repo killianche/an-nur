@@ -8,6 +8,7 @@ import { search, snippet, type AyahHit } from '../lib/search';
 import { useQuranSources } from '../content/quran-sources-lazy';
 import { Appearance, Search, Close, Bookmark as BookmarkIcon, Person, Play, Pause } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
+import { reciterHasSurah } from '../lib/reciters';
 import { useAudioActions, useAudioState } from '../hooks/AudioProvider';
 import { TAB_BAR_HEIGHT } from '../components/TabBar';
 import type { Theme } from '../hooks/useTheme';
@@ -142,8 +143,10 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onAccount, theme, setT
             <SurahList surahs={sorted} onSelect={onSelectSurah} />
             {!alphabetic && (
               <FastScrubber enabled={FAST_SCROLL.surahList} count={SURAHS.length}
-                left={10} width={44} topInset={72} bottomInset={TAB_BAR_HEIGHT + 24}
-                startAt={сураПодПальцем} onScrub={кСуре} canStart={t => !!t?.closest('[data-surah]')}
+                topInset={72} bottomInset={TAB_BAR_HEIGHT + 24}
+                startAt={сураПодПальцем} onScrub={кСуре} canStart={(t, y) =>
+                  !!t?.closest('[data-surah]') || (!!t?.matches('.reading-home') &&
+                    !!document.elementFromPoint(window.innerWidth / 2, y)?.closest('[data-surah]'))}
                 label={n => ({ big: String(n), small: SURAH_BY_NUMBER[n]?.transliteration })} />
             )}
           </>
@@ -198,9 +201,10 @@ function SurahList({ surahs, onSelect }: {
   surahs: SurahMeta[];
   onSelect: (n: number) => void;
 }) {
-  const { currentSurah, audioState } = useAudioState();
+  const { currentSurah, audioState, reciter } = useAudioState();
   const audio = useAudioActions();
   return surahs.map(meta => {
+    const available = reciterHasSurah(reciter, meta.number);
     const sounding = audioState === 'playing' && currentSurah === meta.number;
     return (
       <div className="home-row" key={meta.number} data-surah={meta.number}>
@@ -214,9 +218,9 @@ function SurahList({ surahs, onSelect }: {
           </span>
           <span className="home-arabic" lang="ar" dir="rtl">{meta.arabic}</span>
         </button>
-        <button className="home-audio" aria-pressed={sounding}
+        <button className="home-audio" disabled={!available} style={{opacity:available ? 1 : .3}} aria-pressed={sounding}
           onClick={() => sounding ? audio.pause() : audio.playSurah(meta.number, meta.ayahs)}
-          aria-label={sounding ? `Пауза: ${meta.transliteration}` : `Слушать суру ${meta.transliteration} целиком`}>
+          aria-label={!available ? "Нет записи у выбранного чтеца" : sounding ? `Пауза: ${meta.transliteration}` : `Слушать суру ${meta.transliteration} целиком`}>
           {sounding ? <Pause size={17} /> : <Play size={17} />}
         </button>
       </div>

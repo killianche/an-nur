@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const nativeControls = registerPlugin<{
-  configure(options: { active: boolean }): Promise<void>;
+  configure(options: { active: boolean; byTime: boolean }): Promise<void>;
 }>('AyahControls');
 
 export type MediaSessionMetadata = {
@@ -21,6 +21,7 @@ export type MediaSessionHandlers = {
   onPause?: () => void;
   onPrev?: () => void;
   onNext?: () => void;
+  onSkip?: (seconds: number) => void;
   onSeekTo?: (positionSec: number) => void;
 };
 
@@ -63,27 +64,48 @@ export function setMediaSessionPlaybackState(
 export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
   if (typeof window === 'undefined') return;
   const ms = navigator.mediaSession;
-  let native = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('AyahControls');
-  const previous = () => h.onPrev?.();
-  const next = () => h.onNext?.();
+  const ios = Capacitor.getPlatform() === 'ios';
+  let native = false;
+  const byTime = !!h.onSkip;
+  const previous = () => h.onSkip ? h.onSkip(-10) : h.onPrev?.();
+  const next = () => h.onSkip ? h.onSkip(10) : h.onNext?.();
 
   function bind(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
-    try { ms?.setActionHandler(action, handler); }
-    catch { /* Поддержка отдельных команд зависит от версии браузера. */ }
+    if (!ms) return false;
+    try { ms.setActionHandler(action, handler); return true; }
+    catch { return false; }
+  }
+
+  // Для записей без разметки предпочитаем системные кнопки перемотки.
+  // Если WebView поддерживает только треки, они выполняют тот же шаг.
+  function bindSteps(enabled: boolean) {
+    const prevHandler = enabled && (byTime || h.onPrev) ? previous : null;
+    const nextHandler = enabled && (byTime || h.onNext) ? next : null;
+    const back = bind('seekbackward', ios || byTime ? prevHandler : null);
+    const forward = bind('seekforward', ios || byTime ? nextHandler : null);
+    if (byTime && back && forward) {
+      bind('previoustrack', null);
+      bind('nexttrack', null);
+      return true;
+    }
+    const prevTrack = bind('previoustrack', prevHandler);
+    const nextTrack = bind('nexttrack', nextHandler);
+    return (prevTrack && nextTrack) || (ios && back && forward);
   }
 
   function bindWebControls() {
     bind('play', h.onPlay ?? null);
     bind('pause', h.onPause ?? null);
-    bind('seekbackward', null);
-    bind('seekforward', null);
-    bind('previoustrack', !native && h.onPrev ? previous : null);
-    bind('nexttrack', !native && h.onNext ? next : null);
     if (h.onSeekTo) bind('seekto', ({ seekTime }) => {
       if (seekTime != null) h.onSeekTo?.(seekTime);
     });
   }
 
+  // Нативный мост нужен только на старых WebView без пары команд.
+  if (!bindSteps(true) && ios && Capacitor.isPluginAvailable('AyahControls')) {
+    native = true;
+    bindSteps(false);
+  }
   window.addEventListener('anNurPreviousAyah', previous);
   window.addEventListener('anNurNextAyah', next);
   bindWebControls();
@@ -92,13 +114,13 @@ export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
   // Обновляем команды после успешного play(), сохраняя их на паузе.
   const configure = (active: boolean) => {
     if (!native) {
-      if (active) bindWebControls();
+      if (active) { bindWebControls(); bindSteps(true); }
       return;
     }
-    void nativeControls.configure({ active }).catch(() => {
+    void nativeControls.configure({ active, byTime }).catch(() => {
       if (controls !== configure || !active) return;
       native = false;
-      bindWebControls();
+      bindSteps(true);
     });
   };
   controls = configure;
@@ -110,8 +132,7 @@ export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
     configure(false);
     bind('play', null);
     bind('pause', null);
-    bind('previoustrack', null);
-    bind('nexttrack', null);
+    bindSteps(false);
     if (h.onSeekTo) bind('seekto', null);
   };
 }

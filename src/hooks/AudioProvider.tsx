@@ -42,7 +42,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useAyahAudio, type AudioFailure, type PlaybackMode, type PlaybackRate } from './useAyahAudio';
-import { DEFAULT_RECITER, RECITERS, type ReciterId } from '../lib/reciters';
+import { DEFAULT_RECITER, RECITERS, reciterById, reciterHasSurah, type ReciterId } from '../lib/reciters';
 import { SURAH_BY_NUMBER } from '../content/surahs';
 import { bindMediaSessionHandlers } from '../lib/mediaSession';
 import { readPref } from '../lib/typography';
@@ -79,6 +79,7 @@ export type AudioActions = {
   pause: () => void;
   /** Продолжить с места паузы. */
   resume: () => void;
+  seek: (seconds: number) => void;
   stopAll: () => void;
   cyclePlaybackRate: () => void;
   dismissFailure: () => void;
@@ -119,13 +120,18 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     if (prevReciter.current === reciter) return;
     prevReciter.current = reciter;
     const a = live.current;
+    if (!a.currentSurah) return;
+    if (a.audioState === 'paused' || !reciterHasSurah(reciter, a.currentSurah)) {
+      a.stopAll();
+      return;
+    }
     if (a.audioState !== 'playing' && a.audioState !== 'loading') return;
-    if (!a.currentSurah || !a.currentAyah) return;
     const meta = SURAH_BY_NUMBER[a.currentSurah];
-    a.playFrom(a.currentSurah, a.currentAyah, meta?.ayahs ?? 9999, a.currentMode());
+    a.playFrom(a.currentSurah, a.currentAyah ?? 1, meta?.ayahs ?? 9999, a.currentMode());
   }, [reciter]);
 
-  // Один набор команд на весь срок жизни провайдера, включая смену экранов.
+  // Кнопки экрана блокировки зависят от наличия разметки аятов.
+  const byTime = !!reciterById(reciter).timelineOnly;
   useEffect(() => {
     return bindMediaSessionHandlers({
       // Продолжаем с места паузы, а не с начала аята: это делает `resume`.
@@ -133,8 +139,9 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       onPause: () => live.current.pause(),
       onPrev: () => live.current.prev(),
       onNext: () => live.current.next(),
+      onSkip: byTime ? seconds => live.current.skipSeconds(seconds) : undefined,
     });
-  }, []);
+  }, [byTime]);
 
   const setReciter = useCallback((id: ReciterId) => {
     setReciterState(id);
@@ -145,6 +152,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     handlePlay: (surah, ayah, lastAyah) => live.current.handlePlay(surah, ayah, lastAyah),
     playFrom: (surah, from, last, mode) => live.current.playFrom(surah, from, last, mode),
     playSurah: (surah, ayahCount) => live.current.playFrom(surah, 1, ayahCount, 'surah'),
+    seek: seconds => live.current.seek(seconds),
     next: () => live.current.next(),
     prev: () => live.current.prev(),
     pause: () => live.current.pause(),

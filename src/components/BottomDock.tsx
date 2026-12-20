@@ -37,7 +37,7 @@ type Props = {
  * progress hairline pinned to the bottom edge of the pill.
  */
 export function BottomDock({
-  audioState, progress = 0, playbackRate = 1,
+  audioState, currentAyah, progress = 0, playbackRate = 1,
   onPlayPause, onPrev, onNext, onCyclePlaybackRate, onClose,
   layout = 'floating', inlineLabel, readerLabel, readerSubtitle,
 }: Props) {
@@ -55,11 +55,11 @@ export function BottomDock({
       <button aria-label="Скорость" onClick={onCyclePlaybackRate}>{playbackRate}×</button>
       <button aria-label="Закрыть плеер" onClick={onClose}><CloseIc size={20}/></button>
     </> : <>
-      <button aria-label="Предыдущий аят" onClick={onPrev}><SkipBack size={20}/></button>
+      <button aria-label={currentAyah ? 'Предыдущий аят' : 'Предыдущая сура'} onClick={onPrev}><SkipBack size={20}/></button>
       <button className="reader-play" aria-label={playing?'Пауза':'Продолжить'} disabled={loading} onClick={onPlayPause}>
         {loading ? <AudioSpinner/> : playing ? <PauseIc size={21}/> : <PlayIc size={21}/>}
       </button>
-      <button aria-label="Следующий аят" onClick={onNext}><SkipForward size={20}/></button>
+      <button aria-label={currentAyah ? 'Следующий аят' : 'Следующая сура'} onClick={onNext}><SkipForward size={20}/></button>
     </>}
     <i aria-hidden style={{transform:`scaleX(${pct})`}}/>
   </div>;

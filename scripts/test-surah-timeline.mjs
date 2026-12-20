@@ -7,7 +7,12 @@ import { formatPlaybackTime, surahTime } from '../src/lib/surahTimeline.ts';
 assert.equal(formatPlaybackTime(300), '5:00');
 assert.equal(formatPlaybackTime(3785.2), '1:03:05');
 let count = 0;
-for (const { id } of RECITERS) {
+for (const { id, timelineOnly } of RECITERS) {
+  if (timelineOnly) {
+    assert.equal(ayahAudioRange(id, 1, 1), null);
+    assert.deepEqual(surahTime(id, 1, 1, true, 31, 63), {position:31, duration:63});
+    continue;
+  }
   for (const { number, ayahs } of SURAHS) {
     const end = ayahAudioRange(id, number, ayahs).endSeconds;
     const duration = end + 0.5;

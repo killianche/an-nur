@@ -37,17 +37,22 @@
  * таймингов в content/quran-segments.ts.
  */
 
+import { TOTAL_SURAHS } from './ayahNumbering';
+
 export type ReciterId =
   | 'alafasy'
   | 'shaatree'
   | 'yasser'
   | 'luhaidan'
-  | 'ajmi';
+  | 'ajmi'
+  | 'merzhoev';
 
 export type Reciter = {
   id: ReciterId;
   label: string;
-  arabic: string;
+  arabic?: string;
+  timelineOnly?: boolean;
+  availableSurahs?: readonly number[];
   /** Битрейт источника — нужен для честной оценки офлайн-загрузки. */
   bitrateKbps: 64 | 128;
   /** islamic.network slug — быстрый путь по сквозному номеру аята. */
@@ -103,7 +108,32 @@ export const RECITERS: Reciter[] = [
     surahAudioBase: 'https://download.quranicaudio.com/quran/ahmed_ibn_3ali_al-3ajamy',
     surahAudioPadded: true,
   },
+  {
+    id: 'merzhoev', label: 'Хьусейн Мержоев', bitrateKbps: 128,
+    surahAudioBase: 'https://quraning-audio.98-159-103-13.sslip.io/audio/merzhoev',
+    surahAudioPadded: true,
+    timelineOnly: true,
+    availableSurahs: [
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 16, 17, 18, 19, 21,
+      22, 25, 31, 32, 33, 36, 37, 43, 45, 47, 49, 50, 51, 53, 55, 56,
+      62, 63, 67, 68, 70, 71, 72, 73, 75, 76, 77, 78, 79, 80, 81, 82,
+      83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98,
+      99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114,
+    ],
+  },
 ];
+
+export function reciterHasSurah(id: ReciterId, n: number): boolean {
+  return Number.isInteger(n) && n >= 1 && n <= TOTAL_SURAHS &&
+    (reciterById(id).availableSurahs?.includes(n) ?? true);
+}
+
+export function adjacentSurah(id: ReciterId, current: number, step: -1 | 1) {
+  for (let n = current + step; n >= 1 && n <= TOTAL_SURAHS; n += step) {
+    if (reciterHasSurah(id, n)) return n;
+  }
+  return null;
+}
 
 /**
  * Чтец по умолчанию.
@@ -184,7 +214,7 @@ export function requiresSurahAudioStream(id: ReciterId): boolean {
 
 export function surahAudioUrl(id: ReciterId, surah: number): string | null {
   const reciter = reciterById(id);
-  if (!reciter.surahAudioBase) return null;
+  if (!reciter.surahAudioBase || !reciterHasSurah(id, surah)) return null;
   const filename = reciter.surahAudioPadded
     ? String(surah).padStart(3, '0')
     : String(surah);

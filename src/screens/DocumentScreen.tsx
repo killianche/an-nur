@@ -62,9 +62,9 @@ export function DocumentScreen({ doc, onBack }: {
           style={{
             width: '42px', height: '42px', flexShrink: 0,
             borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.04)',
-            color: 'var(--text-secondary)', cursor: 'pointer',
+            border: '1px solid var(--brand-edge)',
+            background: 'var(--brand-wash)',
+            color: 'var(--brand)', cursor: 'pointer',
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           }}
         >

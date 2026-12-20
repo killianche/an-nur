@@ -1,0 +1,77 @@
+.night-player {
+  color:white; background:#0c1125; text-align:center;
+  --night-muted:#c4c4d5;
+}
+.night-player ~ .edge-glass {background:transparent}
+.np-stage {
+  box-sizing:border-box; min-height:100dvh; max-width:600px; margin:auto;
+  padding:calc(env(safe-area-inset-top) + 10px) clamp(14px,5vw,26px) calc(env(safe-area-inset-bottom) + 18px);
+  display:flex; flex-direction:column; gap:clamp(12px,2.7dvh,26px);
+  background:linear-gradient(#0c1125 3%,transparent 27%,transparent 39%,#0c1125 57%),
+    url(/arches/evening.svg) center 8% / auto 57% no-repeat;
+}
+.np-stage header,.np-stage footer,.np-controls,.np-wave,.np-times,.np-titles {
+  display:flex; justify-content:space-between; align-items:center;
+}
+.np-stage button {
+  font:600 15px/1.3 Inter,sans-serif; color:inherit; background:none; border:none;
+  min-height:46px; min-width:46px; cursor:pointer; padding:0; border-radius:40px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.np-stage button:disabled {opacity:.32}
+.np-stage button:active:not(:disabled) {opacity:.65}
+.np-stage header {font:600 16px Inter,sans-serif}
+.night-player .np-stage header button {color:#f2cf89;background:rgba(234,186,90,.13);border-color:rgba(246,204,114,.3)}
+.np-stage header button,.np-stage footer button,.np-titles button {
+  background:#ffffff12; border:1px solid #ffffff38; backdrop-filter:blur(16px);
+}
+.np-sky {
+  flex:1; min-height:125px; display:grid; place-items:center;
+  font:600 clamp(36px,12vw,52px)/1.55 'Noto Naskh Arabic SemiBold',serif;
+  text-shadow:0 2px 14px #14162d66;
+}
+.np-titles {gap:8px}
+.np-titles h1 {margin:0 0 5px; font:700 clamp(23px,7.5vw,34px)/1.2 Inter,sans-serif;letter-spacing:-.035em}
+.np-titles span,.np-times {color:var(--night-muted)}
+.np-times {font:13px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.np-times span {width:27%;text-align:left}
+.np-times span:last-child {text-align:right}
+.np-wave {height:44px;margin-bottom:9px}
+.np-wave i {width:min(.78vw,4px);border-radius:3px}
+.np-controls .np-play {background:#ffdc94;color:#10152b;width:clamp(64px,19vw,80px);aspect-ratio:1}
+.np-controls button:first-child,.np-controls::after {width:17%;min-width:46px}
+.np-controls button:first-child {font-size:14px}
+/* Уравновешиваем кнопку скорости, чтобы пауза оставалась по центру. */
+.np-controls::after {content:""}
+.np-stage footer {gap:9px}
+.np-stage footer button {padding:7px 14px;font-size:14px}
+.np-stage footer button:first-child {flex:1}
+.np-stage footer svg {flex:none}
+.np-picker>button,.np-picker label {
+  width:100%; min-height:54px; gap:14px; border-radius:0; border-bottom:1px solid var(--hairline);
+  display:flex; align-items:center; padding:5px 8px;
+}
+.np-picker label {position:sticky;top:0;background:var(--surface);border-radius:16px}
+.np-picker input {font:inherit;border:none;background:none;color:inherit;min-width:0;flex:1}
+.np-picker span {flex:1;text-align:left}
+.np-picker b,.np-picker svg {color:var(--brand)}
+.np-picker em {font:600 21px 'Noto Naskh Arabic SemiBold',serif}
+.reader-sheet:has(.np-picker) {
+  --brand:#ffdc94;
+  --brand-wash:#ffdc941a;
+  --surface:#191e35;
+  --hairline:#ffffff20;
+  color:#fff; background:rgb(16 21 43 / .93);
+  overscroll-behavior:contain; color-scheme:dark;
+}
+.reader-sheet:has(.np-picker) .reader-bar {
+  position:sticky; top:-9px; z-index:2; margin:0 -8px 8px;
+  padding:8px; border-radius:24px; background:#141932;
+}
+.np-picker label {top:51px;z-index:1}
+.np-picker input::placeholder {color:#c4c4d5}
+@media (max-height:660px) {
+  .np-stage {background-position:center,center -18px}
+  .np-titles {text-shadow:0 1px 8px #0c1125}
+  .np-stage footer button {padding:6px 10px;font-size:13px}
+}

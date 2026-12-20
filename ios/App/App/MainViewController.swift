@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import MediaPlayer
+import CoreLocation
 
 /// Подкласс моста Capacitor для нативной настройки WKWebView.
 ///
@@ -22,6 +23,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(AyahControlsPlugin())
+        bridge?.registerPluginInstance(QiblaCompassPlugin())
         bridge?.registerPluginInstance(AppIconsPlugin())
     }
 
@@ -54,7 +56,7 @@ class MainViewController: CAPBridgeViewController {
     }
 }
 
-/// Пока звучит Коран, боковые кнопки системного плеера листают аяты.
+/// Для записей без разметки системные кнопки перематывают по 10 секунд.
 /// Воспроизведением, паузой и ползунком по-прежнему управляет WebKit.
 @objc(AyahControlsPlugin)
 public class AyahControlsPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -66,12 +68,17 @@ public class AyahControlsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var targets: [(MPRemoteCommand, Any)] = []
     private var previousStates: [(MPRemoteCommand, Bool)] = []
+    private var byTime = false
+    private var savedIntervals: [(MPSkipIntervalCommand, [NSNumber])] = []
     private var backgroundObserver: NSObjectProtocol?
 
     @objc public func configure(_ call: CAPPluginCall) {
         let active = call.getBool("active") ?? false
+        let byTime = call.getBool("byTime") ?? false
         DispatchQueue.main.async {
             if active {
+                if self.byTime != byTime { self.reset() }
+                self.byTime = byTime
                 self.enable()
             } else {
                 self.reset()
@@ -88,8 +95,16 @@ public class AyahControlsPlugin: CAPPlugin, CAPBridgedPlugin {
                 center.previousTrackCommand, center.nextTrackCommand
             ]
             previousStates = commands.map { ($0, $0.isEnabled) }
-            bind(center.previousTrackCommand, event: "anNurPreviousAyah")
-            bind(center.nextTrackCommand, event: "anNurNextAyah")
+            if byTime {
+                savedIntervals = [center.skipBackwardCommand, center.skipForwardCommand].map {
+                    ($0, $0.preferredIntervals)
+                }
+                bind(center.skipBackwardCommand, event: "anNurPreviousAyah")
+                bind(center.skipForwardCommand, event: "anNurNextAyah")
+            } else {
+                bind(center.previousTrackCommand, event: "anNurPreviousAyah")
+                bind(center.nextTrackCommand, event: "anNurNextAyah")
+            }
             // При блокировке WebKit может обновить системные команды.
             backgroundObserver = NotificationCenter.default.addObserver(
                 forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
@@ -98,10 +113,14 @@ public class AyahControlsPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.enable()
             }
         }
-        center.skipBackwardCommand.isEnabled = false
-        center.skipForwardCommand.isEnabled = false
-        center.previousTrackCommand.isEnabled = true
-        center.nextTrackCommand.isEnabled = true
+        if byTime {
+            center.skipBackwardCommand.preferredIntervals = [10]
+            center.skipForwardCommand.preferredIntervals = [10]
+        }
+        center.skipBackwardCommand.isEnabled = byTime
+        center.skipForwardCommand.isEnabled = byTime
+        center.previousTrackCommand.isEnabled = !byTime
+        center.nextTrackCommand.isEnabled = !byTime
     }
 
     private func bind(_ command: MPRemoteCommand, event: String) {
@@ -122,6 +141,8 @@ public class AyahControlsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         for (command, target) in targets { command.removeTarget(target) }
         for (command, enabled) in previousStates { command.isEnabled = enabled }
+        for (command, intervals) in savedIntervals { command.preferredIntervals = intervals }
+        savedIntervals.removeAll()
         targets.removeAll()
         previousStates.removeAll()
     }
@@ -177,6 +198,81 @@ public class AppIconsPlugin: CAPPlugin, CAPBridgedPlugin {
                     call.resolve()
                 }
             }
+        }
+    }
+}
+
+/// Только пока открыт компас. Для истинного севера нужны и координаты, и курс.
+@objc(QiblaCompassPlugin)
+public class QiblaCompassPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
+    public let identifier = "QiblaCompassPlugin"
+    public let jsName = "QiblaCompass"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise)
+    ]
+    private var manager: CLLocationManager?
+
+    @objc public func start(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.shutdown()
+            let m = CLLocationManager()
+            self.manager = m
+            m.delegate = self
+            m.desiredAccuracy = kCLLocationAccuracyBest
+            m.distanceFilter = 10
+            m.headingFilter = 1
+            m.headingOrientation = .portrait
+            self.locationManagerDidChangeAuthorization(m)
+            call.resolve()
+        }
+    }
+
+    public func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
+        guard m === manager else { return }
+        switch m.authorizationStatus {
+        case .notDetermined: m.requestWhenInUseAuthorization()
+        case .authorizedAlways, .authorizedWhenInUse:
+            m.startUpdatingLocation()
+            if CLLocationManager.headingAvailable() { m.startUpdatingHeading() }
+            else { notifyListeners("reading", data: ["error": "compass"]) }
+        default:
+            m.stopUpdatingLocation()
+            m.stopUpdatingHeading()
+            notifyListeners("reading", data: ["error": "denied"])
+        }
+    }
+
+    public func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard m === manager, let p = locations.last, p.horizontalAccuracy >= 0,
+              abs(p.timestamp.timeIntervalSinceNow) < 60 else { return }
+        notifyListeners("reading", data: ["lat": p.coordinate.latitude, "lon": p.coordinate.longitude,
+                                          "radius": p.horizontalAccuracy])
+    }
+
+    public func locationManager(_ m: CLLocationManager, didUpdateHeading h: CLHeading) {
+        guard m === manager else { return }
+        notifyListeners("reading", data: ["heading": h.trueHeading, "accuracy": h.headingAccuracy])
+    }
+
+    public func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+        guard m === manager else { return }
+        let code = (error as? CLError)?.code
+        if code == .locationUnknown { return }
+        notifyListeners("reading", data: ["error": code == .denied ? "denied" : "unavailable"])
+    }
+
+    private func shutdown() {
+        manager?.delegate = nil
+        manager?.stopUpdatingLocation()
+        manager?.stopUpdatingHeading()
+        manager = nil
+    }
+
+    @objc public func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.shutdown()
+            call.resolve()
         }
     }
 }

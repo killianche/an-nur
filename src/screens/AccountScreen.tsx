@@ -32,6 +32,7 @@
  */
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import './account.css';
 import appIconLabels from '../lib/appIcons.json';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -54,22 +55,6 @@ import type { DocumentId } from './DocumentScreen';
 
 /** Версия из package.json, подставляется при сборке (см. vite.config.ts). */
 declare const __APP_VERSION__: string;
-
-/**
- * Единственная форма капс-подзаголовка на экране.
- *
- * В шкале нет трекинга для прописных: `--tracking-loose` (0.01em)
- * рассчитан на мелкий СТРОЧНЫЙ текст — им набрана подпись в
- * ScreenHeader.  На капсе 11px такой разряд слипается, поэтому значение
- * задано явно и ровно одно на весь файл.
- */
-const CAP_LABEL: React.CSSProperties = {
-  fontSize: 'var(--font-caption2)',
-  lineHeight: 'var(--leading-caption2)',
-  fontWeight: 'var(--weight-semibold)',
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-};
 
 type Props = {
   theme: Theme;
@@ -95,7 +80,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
   };
 
   return (
-    <div style={{
+    <div className="profile-screen" style={{
       minHeight: '100dvh',
       maxWidth: 'min(100%, 720px)',
       margin: '0 auto',
@@ -112,80 +97,29 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
       )}
 
       {onBack ? <>
-        <ScreenHeader title="Аккаунт" onBack={onBack} actions={[{
+        <ScreenHeader title="Профиль" onBack={onBack} actions={[{
           key: 'theme', label: 'Оформление', icon: <Appearance size={ICON_SIZE.md} />,
           ref: themeBtnRef, active: themeOpen, onClick: () => setThemeOpen(v => !v),
         }]} />
         <div aria-hidden style={{ height: screenHeaderOffset(18) }} />
-      </> : <h1>Аккаунт</h1>}
+      </> : <h1>Профиль</h1>}
 
-      {/* ── Имя ──────────────────────────────────────────────────────── */}
-      <Card>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 'var(--space-cozy)',
-          padding: 'var(--space-margin) var(--space-margin) var(--space-cozy)',
-        }}>
-          <span style={{
-            flexShrink: 0,
-            width: '52px', height: '52px', borderRadius: 'var(--radius-pill)',
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.05)',
-            color: 'var(--text-secondary)',
-          }}>
-            <Person size={ICON_SIZE.lg} />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <label style={{
-              ...CAP_LABEL,
-              display: 'block', marginBottom: 'var(--space-tight)',
-              color: 'var(--text-tertiary)',
-            }}>
-              Имя
-            </label>
-            <input
-              value={name}
-              onChange={e => commitName(e.target.value)}
-              maxLength={MAX_NAME_LENGTH}
-              placeholder="Как к вам обращаться"
-              aria-label="Имя"
-              style={{
-                width: '100%', minHeight: '30px',
-                border: 'none', background: 'transparent',
-                color: 'var(--text-primary)',
-                fontFamily: 'inherit',
-                fontSize: 'var(--font-body)',
-                lineHeight: 'var(--leading-body)',
-                fontWeight: 'var(--weight-regular)',
-                letterSpacing: 'var(--tracking-tight)', padding: 0,
-                outline: 'none',
-              }}
-            />
-          </div>
-        </div>
-        <Hint>
-          Имя хранится только на этом устройстве. Входа и синхронизации в
-          приложении нет: ваши списки, закладки и настройки никуда не
-          отправляются.
-        </Hint>
-      </Card>
-
-      {/* ── Оформление ───────────────────────────────────────────────── */}
+      <AppIconPicker />
       <SectionTitle>Настройки</SectionTitle>
       <Card>
-        <Row
-          label="Оформление"
-          value={THEME_LABELS[theme]}
-          onClick={() => setThemeOpen(true)}
-        />
-        <Hint>
-          Размер текста и шрифты настраиваются там, где читают: в Коране,
-          азкарах и дуа — своей кнопкой в шапке.
-        </Hint>
+        <label className="profile-name">
+          <Person size={ICON_SIZE.md} />
+          <span>Имя</span>
+          <input value={name} onChange={e => commitName(e.target.value)} maxLength={MAX_NAME_LENGTH}
+            placeholder="Введите имя" aria-label="Имя" />
+        </label>
+        <Divider />
+        <Row icon={<Appearance size={ICON_SIZE.md}/>} label="Оформление"
+          value={THEME_LABELS[theme]} onClick={() => setThemeOpen(true)} />
       </Card>
 
       {/* ── Порядок азкаров ──────────────────────────────────────────── */}
-      <SectionTitle>Азкары</SectionTitle>
+      <SectionTitle>Порядок азкаров</SectionTitle>
       <Card>
         <AzkarOrderPicker />
       </Card>
@@ -326,7 +260,6 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
       {/* ── О приложении ─────────────────────────────────────────────── */}
       <SectionTitle>О приложении</SectionTitle>
       <Card>
-        <AppIconPicker />
         <Row label="Версия" value={__APP_VERSION__} />
         <Divider />
         <Row label="Перевод Корана" value="Эльмир Кулиев" />
@@ -344,13 +277,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <p style={{
-      ...CAP_LABEL,
-      margin: 'var(--space-section) var(--space-hair) var(--space-snug)',
-      color: 'var(--text-tertiary)',
-    }}>
-      {children}
-    </p>
+    <h2 className="display-serif">{children}</h2>
   );
 }
 
@@ -397,7 +324,7 @@ function Row({ icon, label, value, onClick, expanded }: {
       {icon && (
         <span style={{
           flexShrink: 0, display: 'inline-flex',
-          color: 'var(--text-tertiary)',
+          color: 'var(--brand)',
         }}>
           {icon}
         </span>
@@ -422,7 +349,7 @@ function Row({ icon, label, value, onClick, expanded }: {
         </span>
       )}
       {onClick && (
-        <span style={{ flexShrink: 0, display: 'inline-flex', color: 'var(--text-tertiary)' }}>
+        <span style={{ flexShrink: 0, display: 'inline-flex', color: 'var(--brand)' }}>
           <ChevronRight size={ICON_SIZE.sm} />
         </span>
       )}
@@ -495,8 +422,8 @@ function AzkarOrderPicker() {
                 gap: '2px',
                 minHeight: '58px', padding: 'var(--space-tight) var(--space-snug)',
                 borderRadius: 'var(--radius-control)',
-                border: `1px solid ${выбран ? 'var(--text-primary)' : 'var(--hairline)'}`,
-                background: выбран ? 'rgb(var(--ink-rgb) / 0.05)' : 'transparent',
+                border: `1px solid ${выбран ? 'var(--brand)' : 'var(--hairline)'}`,
+                background: выбран ? 'var(--brand-wash)' : 'transparent',
                 color: 'var(--text-primary)',
                 textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
                 WebkitTapHighlightColor: 'transparent',
@@ -520,10 +447,7 @@ function AzkarOrderPicker() {
           );
         })}
       </div>
-      <Hint>
-        Меняется только очерёдность карточек в утренних и вечерних азкарах.
-        Сами тексты, перевод и транскрипция остаются прежними.
-      </Hint>
+
     </>
   );
 }
@@ -550,7 +474,6 @@ const appIcons = registerPlugin<{
 // Для каждого одобренного набора X.appiconset используется миниатюра /app-icons/X.png.
 function AppIconPicker() {
   const [icons, setIcons] = useState<AppIconList>();
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -579,39 +502,24 @@ function AppIconPicker() {
     }
   }
 
-  const preview = (name: string, size: number) => (
-    <img src={`/app-icons/${encodeURIComponent(name)}.png`} alt=""
-      width={size} height={size} style={{ borderRadius: '23%' }} />
-  );
-
   return (
-    <>
-      <Row icon={preview(icons.selected, 28)} label="Иконка приложения"
-        onClick={() => setOpen(!open)} expanded={open} />
-      {open && (
-        <div role="group" aria-label="Выбор иконки" style={{
-          display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 8, padding: '8px var(--space-margin) 16px',
-        }}>
-          {choices.map(([name, label]) => (
-            <button key={name} type="button" disabled={busy}
-              aria-pressed={icons.selected === name} onClick={() => void select(name)}
-              style={{
-                display: 'grid', justifyItems: 'center', gap: 7, padding: '10px 0',
-                borderRadius: 16, color: 'var(--text-primary)', background: 'transparent',
-                border: icons.selected === name ? '2px solid currentColor' : '2px solid transparent',
-                fontSize: 'var(--font-footnote)',
-              }}>
-              {preview(name, 52)}
-              {label}
-            </button>
-          ))}
-          {error && <span role="alert" style={{ gridColumn: '1 / -1' }}>
-            Не удалось сменить иконку. Попробуйте ещё раз.
-          </span>}
-        </div>
-      )}
-      <Divider />
-    </>
+    <section className="profile-icons" aria-label="Выбор иконки">
+      <h2 className="display-serif">Иконка приложения</h2>
+      <div className="profile-grid">
+        {choices.map(([name, label]) => (
+          <button key={name} type="button" disabled={busy} aria-label={label}
+            aria-pressed={icons.selected === name} onClick={() => void select(name)}>
+            <span className="profile-art">
+              <img src={`/app-icons/${encodeURIComponent(name)}.png`} alt="" width="68" height="68"/>
+              {icons.selected === name && <svg viewBox="0 0 18 18" aria-hidden="true">
+                <path d="M4.5 9l3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>}
+            </span>
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert">Не удалось сменить иконку. Попробуйте ещё раз.</p>}
+    </section>
   );
 }

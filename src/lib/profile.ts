@@ -70,11 +70,9 @@ export const LOCAL_DATA_KEYS: readonly string[] = [
   'azkar.arabicScale', 'azkar.russianScale', 'azkar.translitScale',
   'azkar.langTab',
   // Дуа
-  'dua.list', 'dua.lastRead', 'dua.hidden.v1',
-  // `dua.hidden` — наследие: скрытие дуа снято, но у тех, кто успел им
-  // воспользоваться, ключ лежит в памяти телефона. Приложение его больше
-  // не читает, а «удалить мои данные» обязано вычистить и его.
-  'dua.hidden',
+  'dua.list', 'dua.lastRead',
+  // Старые ключи нужны только для полной очистки данных на устройстве.
+  'dua.hidden', 'dua.hidden.v1',
   'dua.showArabic', 'dua.showRussian', 'dua.showTranslit',
   'dua.arabicFont', 'dua.russianFont', 'dua.translitFont',
   'dua.arabicScale', 'dua.russianScale', 'dua.translitScale',

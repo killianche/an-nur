@@ -82,7 +82,7 @@ const {
 } = mushafAudioMod;
 const {
   RECITERS, RECITERS_WITH_SEGMENTS, reciterById, supportsAyahOffline,
-  requiresSurahAudioStream, surahAudioUrl, usesWholeAyahHighlight,
+  requiresSurahAudioStream, surahAudioUrl, adjacentSurah, usesWholeAyahHighlight,
 } = recitersMod;
 const { ayahAudioUrl } = quranUtilsMod;
 const { ayahAudioRange } = ayahAudioRangeMod;
@@ -237,9 +237,19 @@ group('Полноэкранный мусхаф: состояние плеера'
 });
 
 group('Каталог чтецов и источники аудио', () => {
-  check('в каталоге пять проверенных чтецов',
+  check('в каталоге шесть чтецов',
     RECITERS.map(reciter => reciter.id),
-    ['alafasy', 'shaatree', 'yasser', 'luhaidan', 'ajmi']);
+    ['alafasy', 'shaatree', 'yasser', 'luhaidan', 'ajmi', 'merzhoev']);
+  check('Мержоев — целые суры без поаятных файлов',
+    [requiresSurahAudioStream('merzhoev'), supportsAyahOffline('merzhoev'), reciterById('merzhoev').timelineOnly],
+    [true, false, true]);
+  check('Мержоев — общий сервер и трёхзначные номера',
+    surahAudioUrl('merzhoev', 9), 'https://quraning-audio.98-159-103-13.sslip.io/audio/merzhoev/009.mp3');
+  check('для отсутствующих записей нет URL', [10,11,0,115].map(n => surahAudioUrl('merzhoev', n)), [null,null,null,null]);
+  check('80 доступных записей', Array.from({length:114}, (_,i) => surahAudioUrl('merzhoev',i+1)).filter(Boolean).length,80);
+  check('пропуски в обе стороны и границы',
+    [adjacentSurah('merzhoev',9,1),adjacentSurah('merzhoev',12,-1),adjacentSurah('merzhoev',1,-1),adjacentSurah('merzhoev',114,1)],
+    [12,9,null,null]);
   check('Ясир Ад-Даусари подписан по-русски и по-арабски',
     [reciterById('yasser').label, reciterById('yasser').arabic],
     ['Ясир Ад-Даусари', 'ياسر الدوسري']);
@@ -311,7 +321,8 @@ group('Каталог чтецов и источники аудио', () => {
 
   let continuousRangeCount = 0;
   let invalidContinuousRanges = 0;
-  for (const reciter of RECITERS) {
+  const timed = RECITERS.filter(r => !r.timelineOnly);
+  for (const reciter of timed) {
     for (let surah = 1; surah <= TOTAL_SURAHS; surah++) {
       for (let ayah = 1; ayah <= ayahsInSurah(surah); ayah++) {
         const range = ayahAudioRange(reciter.id, surah, ayah);
@@ -327,7 +338,7 @@ group('Каталог чтецов и источники аудио', () => {
   }
   check('у всех пяти чтецов есть валидные границы для бесшовных 6236 аятов',
     [continuousRangeCount, invalidContinuousRanges],
-    [TOTAL_AYAHS * RECITERS.length, 0]);
+    [TOTAL_AYAHS * timed.length, 0]);
 });
 
 group('iOS: стабильная подсветка QCF-глифов', () => {
@@ -869,46 +880,19 @@ group('Города намаза', () => {
   check('потолок списка разумный', MAX_CITIES >= 4 && MAX_CITIES <= 20, true);
 });
 
-// ─── Скрытые дуа ──────────────────────────────────────────────────────
-//
-// Раздел дуа переделан 09.09.2026: «мой список» убран совсем, вместо него
-// витрина со скрытием свайпом. Модель обратная прежней — раньше человек
-// собирал подборку и видел пустой экран, теперь видит всё и убирает лишнее.
-//
-// 🔴 Скрытие в этом экране УЖЕ БЫЛО и его снимали: спрятанное дуа исчезало
-// навсегда, вернуть было нечем. Поэтому главное свойство здесь — обратимость,
-// и оно проверяется тестом, а не обещанием.
-const скрытыеМод = await import(pathToFileURL(resolve(ROOT, 'src/lib/duaHidden.ts')).href);
-const { readHiddenDua, hideDua, unhideDua, isDuaHidden } = скрытыеМод;
+const { readFavorites, toggleDuaFavorite } = await import(pathToFileURL(resolve(ROOT, 'src/lib/duaFavorites.ts')).href);
 
-group('Скрытые дуа', () => {
-  localStorage.removeItem('dua.hidden.v1');
-  check('на старте не скрыто ничего', readHiddenDua(), []);
-
-  hideDua('dua-002');
-  check('скрытие запоминается', readHiddenDua(), ['dua-002']);
-  check('принадлежность проверяется',
-    [isDuaHidden('dua-002'), isDuaHidden('dua-001')], [true, false]);
-
-  hideDua('dua-002');
-  check('повторное скрытие не плодит дубль', readHiddenDua(), ['dua-002']);
-
-  // Главное свойство: скрытое возвращается.
-  unhideDua('dua-002');
-  check('возврат работает', readHiddenDua(), []);
-  unhideDua('dua-002');
-  check('возврат несуществующего безвреден', readHiddenDua(), []);
-
-  // Старый ключ НЕ читается: у того, кто прятал дуа до снятия фичи, они не
-  // должны молча исчезнуть снова спустя месяц.
-  localStorage.setItem('dua.hidden', '["dua-777"]');
-  check('прежний ключ не подхватывается', readHiddenDua(), []);
-
-  // Битое хранилище не роняет экран.
-  localStorage.setItem('dua.hidden.v1', 'не json');
-  check('битое хранилище даёт пустой список', readHiddenDua(), []);
-  localStorage.setItem('dua.hidden.v1', '["a", 5, null, "b"]');
-  check('мусор отбрасывается', readHiddenDua(), ['a', 'b']);
+group('Мой список дуа', () => {
+  localStorage.removeItem('dua.list');
+  check('по умолчанию список пуст', readFavorites(), []);
+  localStorage.setItem('dua.hidden.v1', '["a"]');
+  localStorage.setItem('dua.list', '["a", 5, null, "b"]');
+  check('старые скрытия не влияют на избранное', readFavorites(), ['a', 'b']);
+  check('сердце добавляет дуа', toggleDuaFavorite(readFavorites(), 'c'), ['a', 'b', 'c']);
+  check('повторное нажатие убирает только это дуа', toggleDuaFavorite(readFavorites(), 'a'), ['b']);
+  localStorage.setItem('dua.list', 'не json');
+  check('повреждённый список не мешает открыть сборник', readFavorites(), []);
+  localStorage.removeItem('dua.list');
   localStorage.removeItem('dua.hidden.v1');
 });
 
@@ -1878,11 +1862,21 @@ await groupAsync('Мусхаф: лента страниц на нативной 
     /\b(?:transition|animation)(?:[A-Z][A-Za-z]*)?\s*:/.test(слойJsx), false);
 });
 
+await groupAsync('Указатель киблы', async () => {
+  const { turnToQibla, usableHeading } = await import(pathToFileURL(resolve(ROOT, 'src/lib/qiblaDirection.ts')).href);
+  check('поворот вправо, прямо, влево', [160,192,224].map(h=>turnToQibla(192,h)), [32,0,-32]);
+  check('через север по короткой дуге', [turnToQibla(1,359),turnToQibla(359,1)], [2,-2]);
+  check('поворот экрана', [90,270].map(a=>turnToQibla(192,192-a,a)), [0,0]);
+  check('недостоверные показания', [usableHeading(-1,5),usableHeading(90,-1),usableHeading(90,45),usableHeading(90,2)], [false,false,false,true]);
+});
 await groupAsync('Быстрая прокрутка: палец → номер', async () => {
   const mod = await import(
     pathToFileURL(resolve(ROOT, 'src/lib/fastScroll.ts')).href
   );
-  const { scrubIndex, FAST_SCROLL } = mod;
+  const { scrubIndex, FAST_SCROLL, atLeftEdge } = mod;
+  check('полоса слева от 0 до 64 px, правый край свободен',
+    [-1, 0, 22, 64, 65, 392].map(atLeftEdge),
+    [false, true, true, true, false, false]);
   const дорожка = { top: 100, bottom: 700, count: 114 };
 
   // 🔴 Главное: в момент включения под пальцем та же позиция, на которой

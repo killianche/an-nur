@@ -305,7 +305,7 @@ export default function App() {
   useEffect(() => { applyHighlightVars(theme); }, [theme]);
 
   // Нативный статус-бар (iOS + Android) под тему.  В вебе no-op.
-  useEffect(() => { syncStatusBarToTheme(theme); }, [theme]);
+  useEffect(() => { syncStatusBarToTheme(screen.name === 'player' ? 'dark' : theme); }, [theme, screen.name]);
 
   // Снять нативный сплэш после первого отрисованного кадра.  Конфиг
   // держит заставку до явного вызова (launchAutoHide: false), поэтому

@@ -25,7 +25,7 @@ import {
 // в reciters.ts — тот же sync-чек, ноль bundle-overhead.
 import { RECITERS_WITH_SEGMENTS, usesWholeAyahHighlight } from '../lib/reciters';
 import { Microphone, Close, ICON_SIZE } from './icons';
-import { surahAudioUrl } from '../lib/reciters';
+import { reciterHasSurah, reciterById, surahAudioUrl } from '../lib/reciters';
 import { ChevronLeft, ChevronRight, ChevronDown, Check, Pause, Play } from './icons';
 import { AudioSpinner } from './BottomDock';
 import {
@@ -72,7 +72,7 @@ function useNarrowViewport(): boolean {
 }
 
 export function SettingsSheet({
-  onClose: dismiss, reader, onPrevious,
+  onClose: dismiss, reader, onPrevious, readerHeader,
   children,
   title,
   placement = 'bottom-sheet',
@@ -81,6 +81,7 @@ export function SettingsSheet({
   onClose: () => void;
   children: ReactNode;
   reader?: boolean;
+  readerHeader?: (close: () => void) => ReactNode;
   onPrevious?: () => void;
   /** Заголовок панели.  Раньше попап открывался вовсе без подписи, и
    *  единственным способом его закрыть был тап по невидимой подложке
@@ -393,7 +394,7 @@ export function SettingsSheet({
         aria-hidden
         style={{
           position: 'fixed', inset: 0, zIndex: 39,
-          background: reader ? 'transparent' : 'rgba(0,0,0,0.18)',
+          background: reader && !readerHeader ? 'transparent' : 'rgba(0,0,0,0.18)',
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
           opacity: open ? Math.max(0, 1 - dragY / 240) : 0,
@@ -455,7 +456,8 @@ export function SettingsSheet({
           </div>
         )}
 
-        {reader && <div className="reader-bar">
+        {readerHeader?.(onClose)}
+        {reader && !readerHeader && <div className="reader-bar">
           {onPrevious && <button aria-label="К выбору языка" onClick={onPrevious}><ChevronLeft size={19}/></button>}
           <strong>{title}</strong><button onClick={onClose}>Готово</button>
         </div>}
@@ -527,10 +529,8 @@ function SheetCloseButton({ onClose }: { onClose: () => void }) {
           width: '34px', height: '34px',
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           borderRadius: '9999px',
-          background: pressed
-            ? 'rgb(var(--ink-rgb) / 0.16)'
-            : 'rgb(var(--ink-rgb) / 0.08)',
-          color: pressed ? 'var(--text-primary)' : 'var(--text-secondary)',
+          background: pressed ? 'var(--brand-edge)' : 'var(--brand-wash)',
+          color: 'var(--brand)',
           transform: pressed ? 'scale(0.92)' : 'scale(1)',
           transition: 'background 140ms ease, transform 140ms ease, color 140ms ease',
         }}
@@ -1027,22 +1027,22 @@ function ReciterList({reciter, setReciter, pause, surahNumber = 1}: TypographyPr
     void node.play().catch(() => finish(true));
   }
   return <>
-    <button className="reader-box auto-row" role="switch" aria-checked={auto} onClick={() => {
+    {!reciterById(reciter).timelineOnly && <button className="reader-box auto-row" role="switch" aria-checked={auto} onClick={() => {
       setAutoScrollPref(!auto); setAuto(!auto);
     }}>
       <span className="sample"><ChevronDown size={17}/></span>
       <span><strong>Автопрокрутка</strong><small>Следовать за чтением</small></span>
       <span className="reader-switch" />
-    </button>
+    </button>}
     <strong className="reader-caption">Чтец</strong>
     <div className="reader-box">
       {[...RECITERS].sort((a,b) => Number(b.id==='yasser') - Number(a.id==='yasser')).map(r =>
         <div className="voice-row" key={r.id}>
-          <button aria-label={`${playing===r.id?'Остановить':'Послушать'} · ${r.label}`} onClick={() => preview(r.id)}>
+          <button disabled={!reciterHasSurah(r.id, surahNumber)} aria-label={`${playing===r.id?'Остановить':'Послушать'} · ${r.label}`} onClick={() => preview(r.id)}>
             <span className="sample">{playing===r.id ? <Pause size={16}/> : <Play size={16}/>}</span>
           </button>
           <button aria-pressed={reciter===r.id} onClick={() => {stop(); setPlaying(undefined); setError(false); setReciter(r.id);}}>
-            {r.label}<span className="choice">{reciter===r.id && <Check size={16}/>}</span>
+            <span>{r.label}{r.timelineOnly && <small>{reciterHasSurah(r.id, surahNumber) ? 'Сура целиком' : 'Нет записи этой суры'}</small>}</span><span className="choice">{reciter===r.id && <Check size={16}/>}</span>
           </button>
         </div>)}
     </div>
@@ -1060,7 +1060,7 @@ export function TypographySettings(p: TypographyProps) {
   const select = (next?: LangTab) => { setLang(next); setAll(false); };
   const labels = {arabic:'Арабский текст', russian:'Русский перевод'};
   return <SettingsSheet onClose={p.onClose} title={title} reader onPrevious={lang ? () => select() : undefined}>
-    {p.listen ? <ReciterList {...p}/> : !lang ? <>
+    {p.listen ? <ReciterList {...p}/> : !lang ? (
       <div className="reader-box">
         {(['arabic','russian'] as const).map(l => {
           const arabic = l === 'arabic';
@@ -1072,8 +1072,7 @@ export function TypographySettings(p: TypographyProps) {
           </button>;
         })}
       </div>
-      <p className="reader-hint">Настройте каждый язык отдельно. Изменения сразу видны в тексте суры.</p>
-    </> : <div key={lang} className="type-controls">
+    ) : <div key={lang} className="type-controls">
       <div><strong>Размер текста</strong><output>{size} пт</output></div>
       <label><span>{ar?'ع':'А'}</span>
         <input aria-label="Размер текста" type="range" min={ar?23:12} max={ar?88:42} step="1" value={size}

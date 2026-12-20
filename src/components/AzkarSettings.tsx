@@ -75,14 +75,14 @@ export type AzkarTypographyProps = {
    *  своими настройками, и подпись обязана называть то, на что он
    *  реально влияет. */
   title?: string;
+  inline?: boolean;
 };
 
 export function AzkarTypographySettings(p: AzkarTypographyProps) {
   const [tab, setTabS] = useState<AzkarLangTab>(readLangTab);
   const setTab = (v: AzkarLangTab) => { setTabS(v); writeLangTab(v); };
 
-  return (
-    <SettingsSheet onClose={p.onClose} title={p.title ?? 'Текст азкара'} placement="top-popover" anchorEl={p.anchorEl}>
+  const body = (
       <section style={settingCard}>
         <p style={cardTitle}>Текст и шрифты</p>
 
@@ -185,6 +185,11 @@ export function AzkarTypographySettings(p: AzkarTypographyProps) {
           />
         )}
       </section>
+  );
+  if (p.inline) return body;
+  return (
+    <SettingsSheet onClose={p.onClose} title={p.title ?? 'Текст азкара'} placement="top-popover" anchorEl={p.anchorEl}>
+      {body}
     </SettingsSheet>
   );
 }
