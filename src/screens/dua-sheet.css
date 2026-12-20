@@ -3,7 +3,6 @@
   display:flex;align-items:center;justify-content:space-between;color:var(--brand)
 }
 .dua-meta {text-align:center;font:600 15px/1.4 Inter,sans-serif;gap:5px}
-.dua-meta button:last-child {background:var(--brand-wash)}
 .dua-page {text-align:center;text-wrap:balance}
 .dua-page h2 {font:600 27px/1.1 'EB Garamond',serif;margin:16px 0 24px}
 .dua-page [lang=ar],.dua-page p {letter-spacing:normal;white-space:pre-line;overflow-wrap:anywhere}

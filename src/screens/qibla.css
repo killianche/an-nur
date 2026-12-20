@@ -19,12 +19,12 @@
   font:inherit;cursor:pointer;color:inherit;min-height:46px;border-radius:30px;
   border:1px solid #ae956640;background:rgb(var(--ink-rgb) / .04);display:grid;place-items:center
 }
-.q-screen header button {width:46px;color:var(--brand);background:var(--brand-wash);border-color:var(--brand-edge)}
+.q-screen header button {width:46px}
 .q-screen header button:first-child {margin-right:auto}
 .q-main {display:grid;place-items:center;padding:8px 0}
 .q-dial {width:min(100%,450px,58dvh);overflow:visible;filter:drop-shadow(0 7px 16px #9565270d)}
 .q-actions {display:grid;align-self:center;justify-items:center;gap:12px;font-size:15px}
-.q-screen .q-start {background:var(--q-accent);color:var(--q-base);min-height:50px;padding:0 28px;font-weight:600}
+.q-screen .q-start {min-height:50px;padding:0 28px;font-weight:600}
 .q-cities {display:grid;gap:6px;max-height:55dvh;overflow:auto;color:var(--text-primary)}
 @media (orientation:landscape) and (max-height:540px) {
   .q-screen {grid-template-rows:auto 1fr auto}

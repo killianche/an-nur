@@ -156,7 +156,6 @@ export function ScreenHeader({
             // Ведущая кнопка на ступень крупнее минимальных 44×44:
             // «назад» жмут вслепую, у самого края экрана.
             width: '48px', height: '48px', flexShrink: 0,
-            color: 'var(--brand)',
           }}
         >
           <ChevronLeft size={24} />
@@ -208,7 +207,6 @@ export function ScreenHeader({
                 data-active={a.active}
                 style={{
                   width: 'var(--hit-min)', height: 'var(--hit-min)', flexShrink: 0,
-                  color: 'var(--brand)',
                 }}
               >
                 {a.icon}

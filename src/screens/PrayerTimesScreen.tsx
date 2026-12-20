@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import { useSheetExit } from '../hooks/useSheetExit';
 /**
  * PrayerTimesScreen — готовые расписания Назрани или расчёт для одного города.
@@ -182,10 +183,10 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
       )}
 
       <header className="home-header">
-        {onBack && <button className="home-tool" onClick={onBack} aria-label="Назад"><ChevronLeft size={19} /></button>}
+        {onBack && <button className="home-tool" style={GLASS_BLUR} onClick={onBack} aria-label="Назад"><ChevronLeft size={19} /></button>}
         <h1>Намаз</h1>
-        <button className="home-tool" onClick={onOpenQibla} aria-label="Кибла"><Compass size={19} /></button>
-        <button className="home-tool" ref={themeBtnRef} onClick={() => setThemeOpen(v => !v)} aria-label="Оформление">
+        <button className="home-tool" style={GLASS_BLUR} onClick={onOpenQibla} aria-label="Кибла"><Compass size={19} /></button>
+        <button className="home-tool" style={GLASS_BLUR} ref={themeBtnRef} onClick={() => setThemeOpen(v => !v)} aria-label="Оформление">
           <Appearance size={19} />
         </button>
       </header>
@@ -636,13 +637,9 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose: dismiss }: {
           <button
             onClick={() => (adding ? setAdding(false) : onClose())}
             aria-label="Закрыть"
-            className="icon-btn"
+            className="icon-btn glass-control"
             style={{
-              position: 'relative',
-              width: '34px', height: '34px', flexShrink: 0,
-              borderRadius: 'var(--radius-pill)',
-              border: '1px solid var(--hairline)', background: 'transparent',
-              color: 'var(--text-secondary)',
+              ...GLASS_BLUR, position: 'relative', width: 44, height: 44, flexShrink: 0,
             }}
           >
             <Close size={ICON_SIZE.sm} />

@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '../hooks/useTheme';
 import { Appearance, ChevronRight } from '../components/icons';
@@ -59,7 +60,7 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih }: P
       )}
       <header className="home-header">
         <h1>Азкары</h1>
-        <button className="home-tool" ref={themeBtnRef} aria-label="Оформление"
+        <button className="home-tool" style={GLASS_BLUR} ref={themeBtnRef} aria-label="Оформление"
           onClick={() => setThemeOpen(v => !v)}>
           <Appearance size={19} />
         </button>

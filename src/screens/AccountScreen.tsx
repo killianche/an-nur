@@ -36,9 +36,9 @@ import './account.css';
 import appIconLabels from '../lib/appIcons.json';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Appearance, ChevronRight, Document, ICON_SIZE, Person, Trash,
+  Appearance, ChevronLeft, ChevronRight, Document, Download, ICON_SIZE, TabAzkar, Trash, Check,
 } from '../components/icons';
-import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
+import { GLASS_BLUR } from '../lib/glass';
 import { ThemeSettings } from '../components/ReadingSettings';
 import { FullQuranAudioManager } from '../components/OfflineAudioCard';
 import {
@@ -70,6 +70,8 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
   const [wipeArmed, setWipeArmed] = useState(false);
   const [wiped, setWiped] = useState<number | null>(null);
   const [stored, setStored] = useState(countLocalData);
+  const [order, setOrder] = useState<AzkarOrder>(readAzkarOrder);
+  const [editing, setEditing] = useState(false);
   const themeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => onProfileChange(() => setStored(countLocalData())), []);
@@ -96,58 +98,72 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
         />
       )}
 
-      {onBack ? <>
-        <ScreenHeader title="Профиль" onBack={onBack} actions={[{
-          key: 'theme', label: 'Оформление', icon: <Appearance size={ICON_SIZE.md} />,
-          ref: themeBtnRef, active: themeOpen, onClick: () => setThemeOpen(v => !v),
-        }]} />
-        <div aria-hidden style={{ height: screenHeaderOffset(18) }} />
-      </> : <h1>Профиль</h1>}
+      <div className="profile-cover">
+        <Skyline />
+        <header>
+          {onBack && <button className="glass-control" style={GLASS_BLUR} aria-label="Назад" onClick={onBack}>
+            <ChevronLeft size={22}/>
+          </button>}
+          {(editing || name.trim()) && <h1>Профиль</h1>}
+          <button className="glass-control" style={GLASS_BLUR} aria-label="Изменить имя"
+            onClick={() => setEditing(true)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+              <path d="m4 16 12.5-12.5a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/>
+            </svg>
+          </button>
+        </header>
+        <div className="profile-identity">
+          {editing ? <form onSubmit={e => { e.preventDefault(); setEditing(false); }}>
+            <input autoFocus value={name} onChange={e => commitName(e.target.value)}
+              maxLength={MAX_NAME_LENGTH} placeholder="Ваше имя" aria-label="Имя"
+              onBlur={() => setEditing(false)} />
+            <button aria-label="Готово" className="glass-control" style={GLASS_BLUR}
+              onMouseDown={e => e.preventDefault()}><Check /></button>
+          </form> : name.trim() ? <button onClick={() => setEditing(true)}>{name.trim()}</button> :
+            <div><h1>Профиль</h1><button onClick={() => setEditing(true)}>Указать имя</button></div>}
+        </div>
+        <AppIconPicker />
+      </div>
 
-      <AppIconPicker />
       <SectionTitle>Настройки</SectionTitle>
       <Card>
-        <label className="profile-name">
-          <Person size={ICON_SIZE.md} />
-          <span>Имя</span>
-          <input value={name} onChange={e => commitName(e.target.value)} maxLength={MAX_NAME_LENGTH}
-            placeholder="Введите имя" aria-label="Имя" />
-        </label>
-        <Divider />
-        <Row icon={<Appearance size={ICON_SIZE.md}/>} label="Оформление"
-          value={THEME_LABELS[theme]} onClick={() => setThemeOpen(true)} />
+        <button ref={themeBtnRef} className="profile-row" onClick={() => setThemeOpen(true)}>
+          <Appearance/><span>Оформление</span><small>{THEME_LABELS[theme]}</small><ChevronRight size={16}/>
+        </button>
+        <details>
+          <summary className="profile-row">
+            <TabAzkar size={21}/><span>Порядок азкаров</span>
+            <small>{order === 'app' ? 'Привычный' : 'По номерам'}</small><ChevronRight size={16}/>
+          </summary>
+          <div className="profile-order">
+            {AZKAR_ORDERS.map(value => <button key={value} className="profile-row"
+              aria-pressed={order === value} onClick={() => { writeAzkarOrder(value); setOrder(value); }}>
+              <span>{value === 'app' ? 'Как в приложении Azkar' : 'По номерам книги'}</span>
+              {order === value && <Check size={18}/>}
+            </button>)}
+          </div>
+        </details>
+        <details>
+          <summary className="profile-row"><Download/><span>Офлайн-аудио</span><ChevronRight size={16}/></summary>
+          <FullQuranAudioManager />
+        </details>
       </Card>
 
-      {/* ── Порядок азкаров ──────────────────────────────────────────── */}
-      <SectionTitle>Порядок азкаров</SectionTitle>
+      <SectionTitle>Об an-Nur</SectionTitle>
       <Card>
-        <AzkarOrderPicker />
+        <button className="profile-row" onClick={() => onOpenDocument('privacy')}>
+          <Document/><span>Политика конфиденциальности</span><ChevronRight size={16}/>
+        </button>
+        <button className="profile-row" onClick={() => onOpenDocument('terms')}>
+          <Document/><span>Условия использования</span><ChevronRight size={16}/>
+        </button>
+        <details>
+          <summary className="profile-row"><span>О приложении</span><small>Версия {__APP_VERSION__}</small><ChevronRight size={16}/></summary>
+          <p>Перевод Корана — Эльмир Кулиев. Арабский текст — Мусхаф Медины, QCF.</p>
+          <p>Текст, перевод и расчёт времени намаза доступны без интернета.</p>
+        </details>
       </Card>
 
-      {/* ── Полные записи чтецов ─────────────────────────────────────── */}
-      <SectionTitle>Офлайн-аудио</SectionTitle>
-      <Card>
-        <FullQuranAudioManager />
-      </Card>
-
-      {/* ── Документы ────────────────────────────────────────────────── */}
-      <SectionTitle>Документы</SectionTitle>
-      <Card>
-        <Row
-          icon={<Document size={ICON_SIZE.md} />}
-          label="Политика конфиденциальности"
-          onClick={() => onOpenDocument('privacy')}
-        />
-        <Divider />
-        <Row
-          icon={<Document size={ICON_SIZE.md} />}
-          label="Условия использования"
-          onClick={() => onOpenDocument('terms')}
-        />
-        <Hint>Открываются без интернета — документы лежат в приложении.</Hint>
-      </Card>
-
-      {/* ── Данные ───────────────────────────────────────────────────── */}
       <SectionTitle>Мои данные</SectionTitle>
       <Card>
         {wiped === null ? (
@@ -194,7 +210,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
                   lineHeight: 'var(--leading-footnote)',
                   color: 'var(--text-secondary)',
                 }}>
-                  Удалятся имя, закладки, история чтения, список и скрытые
+                  Удалятся имя, закладки, история чтения, список избранных
                   дуа, города намаза и все настройки текста. Отменить будет
                   нельзя. Скачанное аудио останется — его можно удалить в
                   разделе «Офлайн-аудио» выше.
@@ -257,212 +273,36 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
         )}
       </Card>
 
-      {/* ── О приложении ─────────────────────────────────────────────── */}
-      <SectionTitle>О приложении</SectionTitle>
-      <Card>
-        <Row label="Версия" value={__APP_VERSION__} />
-        <Divider />
-        <Row label="Перевод Корана" value="Эльмир Кулиев" />
-        <Divider />
-        <Row label="Арабский текст" value="Мусхаф Медины, QCF" />
-        <Hint>
-          Работает без интернета: текст, перевод и расчёт времени намаза
-          лежат в приложении. Сеть нужна только для аудио и определения
-          места.
-        </Hint>
-      </Card>
+      <p className="profile-local">Имя и настройки хранятся только на этом устройстве.</p>
     </div>
   );
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="display-serif">{children}</h2>
-  );
+  return <h2>{children}</h2>;
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return (
-    <section style={{
-      borderRadius: 'var(--radius-card)',
-      border: '1px solid var(--hairline)',
-      background: `
-        radial-gradient(120% 130% at 100% 0%,
-          rgb(var(--ink-rgb) / 0.04) 0%,
-          transparent 58%),
-        var(--surface)
-      `,
-      overflow: 'hidden',
-    }}>
-      {children}
-    </section>
-  );
+  return <section className="profile-group">{children}</section>;
 }
 
-function Divider() {
-  return (
-    <div
-      aria-hidden
-      style={{
-        height: '1px', marginLeft: 'var(--space-margin)',
-        background: 'rgb(var(--ink-rgb) / 0.08)',
-      }}
-    />
-  );
-}
-
-/** Строка списка.  Без onClick — просто значение, не кнопка. */
-function Row({ icon, label, value, onClick, expanded }: {
-  icon?: React.ReactNode;
-  label: string;
-  value?: string;
-  onClick?: () => void;
-  expanded?: boolean;
-}) {
-  const content = (
-    <>
-      {icon && (
-        <span style={{
-          flexShrink: 0, display: 'inline-flex',
-          color: 'var(--brand)',
-        }}>
-          {icon}
-        </span>
-      )}
-      <span style={{
-        flex: 1, minWidth: 0,
-        fontSize: 'var(--font-subhead)',
-        lineHeight: 'var(--leading-subhead)',
-        color: 'var(--text-primary)',
-        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-      }}>
-        {label}
-      </span>
-      {value && (
-        <span style={{
-          flexShrink: 0,
-          fontSize: 'var(--font-footnote)',
-          lineHeight: 'var(--leading-footnote)',
-          color: 'var(--text-tertiary)',
-        }}>
-          {value}
-        </span>
-      )}
-      {onClick && (
-        <span style={{ flexShrink: 0, display: 'inline-flex', color: 'var(--brand)' }}>
-          <ChevronRight size={ICON_SIZE.sm} />
-        </span>
-      )}
-    </>
-  );
-
-  const style: React.CSSProperties = {
-    display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-    width: '100%', minHeight: '50px',
-    padding: 'var(--space-snug) var(--space-margin)',
-    fontFamily: 'inherit', textAlign: 'left',
-  };
-
-  if (!onClick) return <div style={style}>{content}</div>;
-
-  return (
-    <button
-      onClick={onClick}
-      aria-expanded={expanded}
-      style={{ ...style, border: 'none', background: 'transparent', cursor: 'pointer' }}
-    >
-      {content}
-    </button>
-  );
-}
-
-/**
- * Порядок азкаров — два варианта.
- *
- * 🔴 Почему их ровно два и откуда они взялись.
- *
- * Владелец помнил, что «изначально последовательность была другая», и
- * 07.09.2026 передал образец — приложение Jawziyya Azkar. Его порядок теперь
- * основной; прежняя сортировка по номеру осталась вторым вариантом, как он и
- * просил. Откуда взят образец и как сопоставлен с нашими записями —
- * `src/content/azkarAppOrder.ts`.
- *
- * Поэтому здесь не «сортировка» в общем смысле, а выбор одного из двух
- * порядков, которые уже есть в данных. Ни один текст азкара при переключении
- * не меняется — меняется только очерёдность карточек.
- */
-function AzkarOrderPicker() {
-  const [order, setOrder] = useState<AzkarOrder>(readAzkarOrder);
-
-  const ОПИСАНИЕ: Record<AzkarOrder, { название: string; пояснение: string }> = {
-    app:  { название: 'Привычный', пояснение: 'как в приложении Azkar' },
-    book: { название: 'По номерам', пояснение: '1, 2, 3 … по нумерации книги' },
-  };
-
-  return (
-    <>
-      <div
-        role="radiogroup"
-        aria-label="Порядок азкаров"
-        style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-tight)',
-          padding: 'var(--space-cozy) var(--space-margin)',
-        }}
-      >
-        {AZKAR_ORDERS.map(вариант => {
-          const выбран = order === вариант;
-          return (
-            <button
-              key={вариант}
-              role="radio"
-              aria-checked={выбран}
-              onClick={() => { setOrder(вариант); writeAzkarOrder(вариант); }}
-              style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
-                gap: '2px',
-                minHeight: '58px', padding: 'var(--space-tight) var(--space-snug)',
-                borderRadius: 'var(--radius-control)',
-                border: `1px solid ${выбран ? 'var(--brand)' : 'var(--hairline)'}`,
-                background: выбран ? 'var(--brand-wash)' : 'transparent',
-                color: 'var(--text-primary)',
-                textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-            >
-              <span style={{
-                fontSize: 'var(--font-subhead)',
-                lineHeight: 'var(--leading-subhead)',
-                fontWeight: выбран ? 'var(--weight-semibold)' : 'var(--weight-regular)',
-              }}>
-                {ОПИСАНИЕ[вариант].название}
-              </span>
-              <span style={{
-                fontSize: 'var(--font-caption2)',
-                lineHeight: 'var(--leading-caption2)',
-                color: 'var(--text-tertiary)',
-              }}>
-                {ОПИСАНИЕ[вариант].пояснение}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-    </>
-  );
-}
-
-function Hint({ children }: { children: React.ReactNode }) {
-  return (
-    <p style={{
-      margin: 0, padding: '0 var(--space-margin) var(--space-cozy)',
-      fontSize: 'var(--font-caption1)',
-      lineHeight: 'var(--leading-caption1)',
-      color: 'var(--text-tertiary)',
-    }}>
-      {children}
-    </p>
-  );
+function Skyline() {
+  return <svg className="profile-sky" aria-hidden="true" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">
+    <circle className="profile-sun" cx="285" cy="116" r="34" fill="#fffbe9"/>
+    <path className="profile-moon" fill="#fffbe9" d="M298 86a29 29 0 1 0 21 40 27 27 0 0 1-21-40Z"/>
+    <g fill="currentColor">
+      <path opacity=".17" d="M0 130Q57 141 111 173T238 165T335 145L400 116V310H0Z"/>
+      <path opacity=".23" d="M400 154Q350 137 263 177T75 169L0 146V310H400Z"/>
+      <path opacity=".3" d="M0 163Q70 147 166 192T319 176L400 164V310H0Z"/>
+      <g opacity=".75">
+        <path d="M298 197v-26h7c0-18 22-21 26-32 4 11 26 14 26 32h9v26zM330 144v-11h2v11z"/>
+        {[267,374].map(x=><path key={x} transform={`translate(${x} 0)`}
+          d="M-4 196l1-56-3-5h3v-12l3-18 3 18v12h3l-3 5 1 56z"/>)}
+        <path d="M0 200Q63 164 137 198T280 185Q337 171 400 177V310H0Z"/>
+      </g>
+    </g>
+    <path transform="translate(-8 -18)" d="M209 105q5-1 8 3 2-5 8-6m-24 17q4 0 6 2 1-3 5-4m28-31q3 0 5 2 1-3 5-4" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+  </svg>;
 }
 
 type AppIconList = { names: string[]; selected: string };
@@ -503,8 +343,8 @@ function AppIconPicker() {
   }
 
   return (
-    <section className="profile-icons" aria-label="Выбор иконки">
-      <h2 className="display-serif">Иконка приложения</h2>
+    <section className="profile-icons" style={GLASS_BLUR} aria-label="Выбор иконки">
+      <h2>Иконка приложения <small>{choices.find(([id]) => id === icons.selected)?.[1]}</small></h2>
       <div className="profile-grid">
         {choices.map(([name, label]) => (
           <button key={name} type="button" disabled={busy} aria-label={label}
@@ -515,7 +355,7 @@ function AppIconPicker() {
                 <path d="M4.5 9l3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>}
             </span>
-            <span>{label}</span>
+
           </button>
         ))}
       </div>

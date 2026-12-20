@@ -21,7 +21,6 @@
 .np-stage button:disabled {opacity:.32}
 .np-stage button:active:not(:disabled) {opacity:.65}
 .np-stage header {font:600 16px Inter,sans-serif}
-.night-player .np-stage header button {color:#f2cf89;background:rgba(234,186,90,.13);border-color:rgba(246,204,114,.3)}
 .np-stage header button,.np-stage footer button,.np-titles button {
   background:#ffffff12; border:1px solid #ffffff38; backdrop-filter:blur(16px);
 }

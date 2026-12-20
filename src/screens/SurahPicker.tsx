@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import { useState, useMemo, useRef, useDeferredValue } from 'react';
 import { FastScrubber } from '../components/FastScrubber';
 import { FAST_SCROLL } from '../lib/fastScroll';
@@ -168,7 +169,7 @@ function IconAction({ label, onClick, children, active, btnRef }: {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="home-tool"
+      className="home-tool" style={GLASS_BLUR}
       data-active={active}
     >
       {children}

@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import {
   type ReactNode, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -130,11 +131,11 @@ export function DuaScreen({ theme, setTheme }: Props) {
 
       <header className="home-header">
         <h1>Дуа</h1>
-        <button className="home-tool" ref={typographyBtnRef} aria-label="Текст и шрифты"
+        <button className="home-tool" style={GLASS_BLUR} ref={typographyBtnRef} aria-label="Текст и шрифты"
           onClick={() => { setTypographyOpen(v => !v); setThemeOpen(false); }}>
           <Typography size={19} />
         </button>
-        <button className="home-tool" ref={themeBtnRef} aria-label="Оформление"
+        <button className="home-tool" style={GLASS_BLUR} ref={themeBtnRef} aria-label="Оформление"
           onClick={() => { setThemeOpen(v => !v); setTypographyOpen(false); }}>
           <Appearance size={19} />
         </button>
@@ -292,13 +293,13 @@ function DuaCard({ entry, favorite, onFavorite, onClose, settings, prefs, count,
 
   return <SettingsSheet reader title={entry.title_ru} onClose={onClose}
     readerHeader={close => editing ? <div className="reader-bar">
-      <strong>Текст дуа</strong><button onClick={() => setEditing(false)}>Готово</button>
+      <strong>Текст дуа</strong><button style={GLASS_BLUR} onClick={() => setEditing(false)}>Готово</button>
     </div> : <div className="dua-meta">
       <button aria-pressed={favorite} aria-label={favorite ? 'Убрать из моего списка' : 'Добавить в мой список'} onClick={onFavorite}>
         <TabDua size={22} isFilled={favorite}/>
       </button>
       <span>{source}</span>
-      <button aria-label="Закрыть" onClick={close}><Close size={18}/></button>
+      <button style={GLASS_BLUR} aria-label="Закрыть" onClick={close}><Close size={18}/></button>
     </div>}>
     {editing ? settings : <article className="dua-page">
       <h2>{entry.title_ru}</h2>

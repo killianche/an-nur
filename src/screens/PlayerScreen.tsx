@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import { useEffect, useRef, useState } from 'react';
 import { SettingsSheet } from '../components/ReadingSettings';
 import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, ChevronDown, Check, Microphone, Search } from '../components/icons';
@@ -45,9 +46,9 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
   return <main className="night-player">
     <div className="np-stage">
       <header>
-        <button aria-label="Свернуть плеер" onClick={onBack}><ChevronDown /></button>
+        <button className="glass-control" style={GLASS_BLUR} aria-label="Свернуть плеер" onClick={onBack}><ChevronDown /></button>
         Слушать
-        <button aria-label="Начать суру заново" disabled={!available} onClick={() => surah && playSurah(surah)}>
+        <button className="glass-control" style={GLASS_BLUR} aria-label="Начать суру заново" disabled={!available} onClick={() => surah && playSurah(surah)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>
           </svg>

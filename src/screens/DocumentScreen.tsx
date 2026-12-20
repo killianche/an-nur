@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 /**
  * DocumentScreen — юридический документ внутри приложения.
  *
@@ -58,13 +59,9 @@ export function DocumentScreen({ doc, onBack }: {
         <button
           onClick={onBack}
           aria-label="Назад"
-          className="icon-btn"
+          className="icon-btn glass-control"
           style={{
-            width: '42px', height: '42px', flexShrink: 0,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--brand-edge)',
-            background: 'var(--brand-wash)',
-            color: 'var(--brand)', cursor: 'pointer',
+            ...GLASS_BLUR, width: '44px', height: '44px', flexShrink: 0,
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           }}
         >

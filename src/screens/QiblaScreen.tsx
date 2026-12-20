@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import { useEffect, useRef, useState } from 'react';
 import * as adhan from 'adhan';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
@@ -71,13 +72,13 @@ export function QiblaScreen({ theme, setTheme, onBack }: Props) {
   return <main className="q-screen" aria-label="Кибла" data-aligned={aligned}>
     {themeOpen && <ThemeSettings theme={theme} setTheme={setTheme} onClose={() => setThemeOpen(false)} anchorEl={themeBtnRef.current}/>}
     <header>
-      <button aria-label="Назад" onClick={onBack}><ChevronLeft size={21}/></button>
-      <button aria-label="Местоположение" onClick={() => setPicking(true)}>
+      <button className="glass-control" style={GLASS_BLUR} aria-label="Назад" onClick={onBack}><ChevronLeft size={21}/></button>
+      <button className="glass-control" style={GLASS_BLUR} aria-label="Местоположение" onClick={() => setPicking(true)}>
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
         </svg>
       </button>
-      <button aria-label="Оформление" ref={themeBtnRef} onClick={() => setThemeOpen(true)}><Appearance size={19}/></button>
+      <button className="glass-control" style={GLASS_BLUR} aria-label="Оформление" ref={themeBtnRef} onClick={() => setThemeOpen(true)}><Appearance size={19}/></button>
     </header>
     <div className="q-main" role="img" aria-label={status}>
       <Dial heading={turn === null ? 0 : heading} turn={turn}/>
@@ -85,7 +86,7 @@ export function QiblaScreen({ theme, setTheme, onBack }: Props) {
     {turn === null && <div className="q-actions">
       {warning && <div role="status">{warning}</div>}
       {!sensor.active && !near && <div>{city.name} · {Math.round(bearing)%360}° от севера</div>}
-      <button className="q-start" onClick={start}>
+      <button className="q-start glass-control" style={GLASS_BLUR} onClick={start}>
         {sensor.active ? (warning ? 'Повторить' : 'Определяем курс…') : 'Включить компас'}
       </button>
     </div>}

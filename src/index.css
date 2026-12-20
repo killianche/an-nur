@@ -982,10 +982,10 @@ body {
 }
 /* Нижняя навигация an-Nur. Плашка остаётся в DOM между экранами. */
 .app-tabs {
-  --tab-accent: var(--gold-soft);
-  --tab-icon: #98721d;
-  --tab-soft: linear-gradient(155deg, #f9f0db, #efdfbb);
-  --tab-muted: #6c6357;
+  --tab-accent: var(--nav-ink);
+  --tab-icon: var(--nav-ink);
+  --tab-soft: var(--nav-selection);
+  --tab-muted: #52555a;
   position: fixed;
   z-index: 40;
   left: max(16px, env(safe-area-inset-left));
@@ -996,10 +996,7 @@ body {
   border-radius: 36px;
 }
 :is([data-theme="dark"], [data-theme="aurora2"], [data-theme="cosmos"]) .app-tabs {
-  --tab-accent: #edd196;
-  --tab-icon: #efc46e;
-  --tab-soft: linear-gradient(155deg, #42331e, #302518);
-  --tab-muted: #c2b9aa;
+  --tab-muted: #d1d4da;
 }
 .tab-track {
   position: relative;
@@ -1021,7 +1018,7 @@ body {
   margin: auto;
   border-radius: 99px;
   background: var(--tab-soft);
-  box-shadow: inset 0 0 0 1px rgb(var(--gold-rgb) / 0.22);
+  box-shadow: inset 0 1px 1px var(--nav-glint);
 }
 .ios-tab-item {
   position: relative;
@@ -1540,31 +1537,57 @@ body {
   --brand: #865c1c;
   --brand-wash: rgba(196,143,42,.11);
   --brand-edge: rgba(171,119,32,.25);
-  --chrome-fill: rgba(255,253,248,.67);
-  --chrome-light: rgba(255,255,255,.88);
 }
 :is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"]) {
   --brand: #f2cf89;
   --brand-wash: rgba(234,186,90,.13);
   --brand-edge: rgba(246,204,114,.3);
-  --chrome-fill: rgba(27,24,21,.72);
-  --chrome-light: rgba(255,243,208,.16);
 }
-.screen-header.liquid-glass, .app-tabs.liquid-glass {
-  --blur-chrome: 22px;
-  --saturate-chrome: 155%;
-  background: linear-gradient(118deg,rgba(255,255,255,.13),transparent 48%), var(--chrome-fill);
-  border: 1px solid var(--brand-edge);
-  box-shadow: inset 0 1px 0 var(--chrome-light), inset 0 -1px 1px rgba(143,95,24,.07),
-              0 5px 20px rgba(55,35,8,.09);
+/* Floating navigation has its own neutral palette, independent of content accents. */
+:root {
+  --nav-ink:#16191e;
+  --nav-fill:rgba(255,255,255,.63);
+  --nav-edge:#1c293616;
+  --nav-glint:#ffffffeb;
+  --nav-selection:#17213112;
+  --nav-solid:#fff;
+}
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"]), .night-player {
+  --nav-ink:#fafbff;
+  --nav-fill:rgba(42,46,55,.65);
+  --nav-edge:#ffffff29;
+  --nav-glint:#ffffff40;
+  --nav-selection:#ffffff24;
+  --nav-solid:#25282f;
+}
+:is(.screen-header,.app-tabs).liquid-glass, .reader-head .reader-pane,
+.reading-home button.home-tool, .q-screen .glass-control, .np-stage header .glass-control,
+.icon-btn.glass-control, .glass-control, .reader-sheet .reader-bar button,
+.reader-sheet .dua-meta button:last-child {
+  --blur-chrome:20px;
+  --saturate-chrome:155%;
+  color:var(--nav-ink);
+  background:linear-gradient(146deg,#ffffff26,transparent 50%,#ffffff0a),var(--nav-fill);
+  border:1px solid var(--nav-edge);
+  box-shadow:inset 0 1px 1px var(--nav-glint),inset 0 -1px 1px #00000006,
+    0 2px 5px #0b142109,0 6px 20px #0b142111;
+}
+.glass-control, .screen-header .ios-header-back, .screen-header .ios-header-actions {
+  border-radius:99px;
 }
 .screen-header .ios-header-back, .screen-header .ios-header-actions {
-  background: var(--brand-wash);
-  border-color: var(--brand-edge);
-  border-radius: 32px;
+  background:var(--nav-selection);
+  border-color:transparent;
 }
-.screen-header .ios-header-button:active { background: var(--brand-wash); }
-.reading-home .home-tool { color: var(--brand); border-color: var(--brand-edge); }
+.screen-header .ios-header-button, .reader-head .reader-tools button {color:var(--nav-ink)}
+.screen-header .ios-header-button:is(:active,[data-active=true]),
+.reader-head .reader-tools button:is(:active,[aria-pressed=true]),
+.reading-home .home-tool[data-active=true] {background:var(--nav-selection)}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass, .glass-control, .reading-home .home-tool, .reader-head .reader-pane {
+    background:var(--nav-solid) !important;
+  }
+}
 .azkar-carousel details, .dua-item details {
   border-color: var(--brand-edge) !important;
   background: var(--brand-wash) !important;
@@ -1595,7 +1618,7 @@ body {
 }
 .edge-glass.dock { height: calc(90px + env(safe-area-inset-bottom,0px)); }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .edge-glass { background: var(--chrome-fill); }
+  .edge-glass { background: var(--nav-fill); }
 }
 @keyframes route-in { from { transform: translate3d(100%,0,0); } }
 @keyframes route-behind { to { transform: translate3d(-18%,0,0); opacity: .72; } }
@@ -1625,8 +1648,8 @@ body {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .liquid-glass, .edge-glass {
-    background: var(--surface) !important;
+  .glass-control, .reading-home .home-tool, .reader-head .reader-pane, .reader-sheet .reader-bar button, .reader-sheet .dua-meta button:last-child, .liquid-glass, .edge-glass {
+    background: var(--nav-solid) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }

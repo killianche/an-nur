@@ -458,8 +458,8 @@ export function SettingsSheet({
 
         {readerHeader?.(onClose)}
         {reader && !readerHeader && <div className="reader-bar">
-          {onPrevious && <button aria-label="К выбору языка" onClick={onPrevious}><ChevronLeft size={19}/></button>}
-          <strong>{title}</strong><button onClick={onClose}>Готово</button>
+          {onPrevious && <button style={GLASS_BLUR} aria-label="К выбору языка" onClick={onPrevious}><ChevronLeft size={19}/></button>}
+          <strong>{title}</strong><button style={GLASS_BLUR} onClick={onClose}>Готово</button>
         </div>}
         {!reader && title && (
           <div style={{
@@ -524,13 +524,12 @@ function SheetCloseButton({ onClose }: { onClose: () => void }) {
       }}
     >
       <span
-        aria-hidden
+        aria-hidden className="glass-control"
         style={{
           width: '34px', height: '34px',
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           borderRadius: '9999px',
-          background: pressed ? 'var(--brand-edge)' : 'var(--brand-wash)',
-          color: 'var(--brand)',
+          ...GLASS_BLUR,
           transform: pressed ? 'scale(0.92)' : 'scale(1)',
           transition: 'background 140ms ease, transform 140ms ease, color 140ms ease',
         }}
