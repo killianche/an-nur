@@ -107,7 +107,7 @@ button.az-mark {position:fixed;bottom:max(30px, calc(env(safe-area-inset-bottom)
     0 -2px 7px -2px rgb(42 32 19 / .055),
     0 0 0 .6px rgb(94 77 45 / .13), inset 0 1px 1px #ffffff73;
 }
-:is([data-theme="dark"],[data-theme="cosmos"],[data-theme="aurora2"]) [data-reading-sheet] {
+:is([data-theme="dark"],[data-theme="cosmos"],[data-theme="aurora2"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) [data-reading-sheet] {
   --sheet-shadow: 0 -8px 28px rgb(0 0 0 / .26),
     0 0 0 .6px #ffffff24, inset 0 1px 1px #ffffff14;
 }

@@ -72,7 +72,7 @@ function useNarrowViewport(): boolean {
 }
 
 export function SettingsSheet({
-  onClose: dismiss, reader, onPrevious, readerHeader,
+  onClose: dismiss, reader, onPrevious, readerHeader, gallery,
   children,
   title,
   placement = 'bottom-sheet',
@@ -81,6 +81,7 @@ export function SettingsSheet({
   onClose: () => void;
   children: ReactNode;
   reader?: boolean;
+  gallery?: boolean;
   readerHeader?: (close: () => void) => ReactNode;
   onPrevious?: () => void;
   /** Заголовок панели.  Раньше попап открывался вовсе без подписи, и
@@ -393,7 +394,7 @@ export function SettingsSheet({
         onClick={onClose}
         aria-hidden
         style={{
-          position: 'fixed', inset: 0, zIndex: 39,
+          position: 'fixed', inset: 0, zIndex: gallery ? 101 : 39,
           background: reader && !readerHeader ? 'transparent' : 'rgba(0,0,0,0.18)',
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
@@ -405,6 +406,7 @@ export function SettingsSheet({
       <div
         ref={sheetRef}
         data-reading-sheet=""
+        data-gallery={gallery || undefined}
         role="dialog" aria-modal="true" aria-label={title}
         className={reader ? 'reader-sheet reader-pane' : 'liquid-glass'}
         onClick={e => e.stopPropagation()}
@@ -429,6 +431,14 @@ export function SettingsSheet({
             ? 'none'
             : 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease',
           ...positionStyles,
+          ...(gallery ? {
+            width: 'min(480px, calc(100vw - 18px))',
+            bottom: 'max(10px, env(safe-area-inset-bottom))',
+            maxHeight: 'min(86dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px))',
+            padding: '7px 16px 22px', borderRadius: 35,
+            border: '1px solid var(--nav-glint)', boxShadow: 'var(--sheet-shadow)',
+            opacity: open ? 1 : 0, zIndex: 102,
+          } : {}),
           ...(reader ? { width:'min(480px, calc(100vw - 18px))', bottom:'max(12px, env(safe-area-inset-bottom))',
             maxHeight:'min(82vh, calc(100% - env(safe-area-inset-top) - 60px))',
             padding:'9px 16px 18px', borderRadius:34, border:0, boxShadow:'var(--sheet-shadow)',
@@ -468,10 +478,10 @@ export function SettingsSheet({
           }}>
             <span style={{
               flex: 1, minWidth: 0,
-              fontSize: isBottom ? '17px' : '13px',
+              fontSize: gallery ? '22px' : isBottom ? '17px' : '13px',
               fontWeight: 'var(--weight-semibold)',
               color: 'var(--text-primary)',
-              letterSpacing: isBottom ? '-0.01em' : '0.005em',
+              letterSpacing: gallery ? '-0.035em' : isBottom ? '-0.01em' : '0.005em',
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             }}>
               {title}
@@ -566,7 +576,7 @@ type ThemeProps = {
 
 export function ThemeSettings(p: ThemeProps) {
   return (
-    <SettingsSheet onClose={p.onClose} title="Оформление" placement="top-popover" anchorEl={p.anchorEl}>
+    <SettingsSheet onClose={p.onClose} title="Оформление" gallery>
       <div style={{ display: 'grid', gap: '10px' }}>
         {/* Шрифт страницы переехал в поповер «Чтение» под кнопкой «Аа»:
             там же теперь и выбор чтеца, а здесь остался только вид. */}
@@ -800,168 +810,21 @@ function AuroraColourCard({ variant }: { variant: AuroraVariant }) {
   );
 }
 
-/**
- * Превью темы на карточке.
- *
- * Карточка не подписана цветом, а показывает уменьшённую сцену: канва
- * темы, строка «текста» её цветом чернил и характерный фон.
- * Пользователь выбирает глазами,
- * а не читает ярлык.
- *
- * В QuranIng тут был грид из одиннадцати пресетов на четыре ряда с
- * отдельной функцией-диорамой на каждый; теперь тем три, и превью
- * описывается одной таблицей.
- */
-const THEME_PREVIEW: Record<Theme,
-  { canvas: string; ink: string; glow?: string; glowSize?: string }> = {
-  light:  { canvas: '#ffffff', ink: '#111111' },
-  mushaf: {
-    canvas: '#ffffff',
-    ink: '#000000',
-    // Превью показывает ту же фотографию бумаги, что и сама тема, —
-    // иначе на карточке ровная заливка, а на экране фактура, и выбор
-    // делается вслепую.  Виньетка сверху усилена: на 96×64 еле
-    // заметная тень по краям не читалась бы совсем.
-    glow:
-      'radial-gradient(120% 100% at 50% 50%, transparent 45%, rgba(60,60,58,0.20) 100%),' +
-      ' url(/textures/paper-mushaf.webp)',
-    // Без cover картинка 1240×1860 легла бы в карточку 96×64 своим
-    // натуральным размером — вместо бумаги был бы её случайный угол.
-    glowSize: 'auto, cover',
-  },
-  dark:   { canvas: '#000000', ink: '#ececec' },
-  aurora: {
-    canvas: '#f7f4ec',
-    ink: '#1f1b17',
-    glow: 'radial-gradient(circle, rgba(116,106,92,0.20) 1.15px, transparent 1.4px)',
-    glowSize: '20px 20px',
-  },
-  cosmos: {
-    canvas: '#000000',
-    ink: '#f4f4f5',
-    // Звёзды разной величины: на карточке 96×64 движение не показать, а
-    // «россыпь на чёрном» отличает эту тему от «Тёмной» и от «Авроры 2»
-    // с одного взгляда.
-    glow:
-      'radial-gradient(circle, rgba(255,255,255,0.90) 1.1px, transparent 1.4px),'
-      + ' radial-gradient(circle, rgba(255,255,255,0.55) 0.7px, transparent 1.0px),'
-      + ' radial-gradient(circle, rgba(190,215,255,0.70) 0.9px, transparent 1.2px)',
-    glowSize: '37px 29px, 19px 23px, 53px 41px',
-  },
-  aurora2: {
-    canvas: '#000000',
-    ink: '#f4f4f5',
-    // Занавес снизу вверх, а не сияние сверху: превью должно показывать
-    // именно то, чем эта тема отличается от первой «Авроры».  Два луча
-    // разной высоты плюс общий подъём — на карточке 96×64 больше не
-    // помещается, а суть передаётся.
-    glow:
-      'radial-gradient(ellipse 30% 95% at 32% 100%, rgba(90,210,150,0.50) 0%, transparent 68%),' +
-      ' radial-gradient(ellipse 26% 75% at 70% 100%, rgba(150,225,175,0.42) 0%, transparent 68%),' +
-      ' linear-gradient(to top, rgba(90,210,150,0.34) 0%, rgba(90,210,150,0.10) 40%, transparent 92%)',
-  },
-};
-
-function ThemePicker({ theme, setTheme }: {
-  theme: Theme;
-  setTheme: (t: Theme) => void;
-}) {
+function ThemePicker({ theme, setTheme }: Pick<ThemeProps, 'theme' | 'setTheme'>) {
   return (
-    <section>
-      <p style={sectionTitle}>Оформление</p>
-      {/* Две колонки, а не пять в ряд: на 380-px попапе колонка
-          шириной 70 px превращает превью в марку, и отличить белую
-          бумагу от белой с фактурой становится невозможно.  Пятая
-          тема просто уходит на третий ряд в одиночку — это честнее,
-          чем ужимать все ради симметрии. */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: '10px',
-      }}>
-        {ALL_THEMES.map(id => {
-          const preview = THEME_PREVIEW[id];
-          const active = theme === id;
-          return (
-            <button
-              key={id}
-              onClick={() => setTheme(id)}
-              aria-pressed={active}
-              aria-label={THEME_LABELS[id]}
-              style={{
-                display: 'grid',
-                gap: '6px',
-                padding: 0,
-                border: 'none',
-                background: 'transparent',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-              }}
-            >
-              {/* Сцена-превью */}
-              <span
-                aria-hidden
-                style={{
-                  position: 'relative',
-                  display: 'block',
-                  height: '64px',
-                  borderRadius: '10px',
-                  overflow: 'hidden',
-                  background: preview.canvas,
-                  // Активная карточка обводится чернилами темы попапа, а
-                  // не темы превью — иначе на белой карточке в тёмном
-                  // интерфейсе обводка исчезает.
-                  boxShadow: active
-                    ? 'inset 0 0 0 2px var(--text-primary), 0 0 0 3px rgb(var(--ink-rgb) / 0.12)'
-                    : 'inset 0 0 0 1px var(--hairline-strong)',
-                  transition: 'box-shadow 140ms ease',
-                }}
-              >
-                {preview.glow && (
-                  <span style={{
-                    position: 'absolute', inset: 0,
-                    background: preview.glow,
-                    backgroundSize: preview.glowSize,
-                    backgroundPosition: 'center',
-                  }} />
-                )}
-                {/* Три «строки текста» — дают почувствовать контраст
-                    чернил на канве ещё до применения темы. */}
-                <span style={{
-                  position: 'absolute',
-                  left: '10px', right: '10px', bottom: '12px',
-                  display: 'grid', gap: '4px',
-                }}>
-                  {[100, 84, 62].map(w => (
-                    <span key={w} style={{
-                      display: 'block',
-                      height: '3px',
-                      width: `${w}%`,
-                      borderRadius: '2px',
-                      background: preview.ink,
-                      opacity: w === 100 ? 0.85 : 0.45,
-                    }} />
-                  ))}
-                </span>
-              </span>
-
-              <span style={{
-                fontSize: 'var(--font-caption2)',
-                fontWeight: active ? 600 : 500,
-                color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                letterSpacing: '0.005em',
-                lineHeight: 1,
-              }}>
-                {THEME_LABELS[id]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    <div className="theme-tiles" role="group" aria-label="Темы">
+      {ALL_THEMES.map(id => (
+        <button key={id} type="button" aria-pressed={theme === id}
+          onClick={() => setTheme(id)}>
+          <span aria-hidden className={`theme-tile tile-${id}`}>
+            {theme === id && <span className="theme-tick"><Check size={14} /></span>}
+          </span>
+          {THEME_LABELS[id]}
+        </button>
+      ))}
+    </div>
   );
 }
-
 
 // ─── TypographySettings — `[A]` button ────────────────────────────────────
 //

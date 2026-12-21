@@ -173,7 +173,7 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
     : 0;
 
   return (
-    <ReadingHome>
+    <ReadingHome prayer>
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
@@ -182,6 +182,7 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
         />
       )}
 
+      <div className="prayer-hero">
       <header className="home-header">
         {onBack && <button className="home-tool" style={GLASS_BLUR} onClick={onBack} aria-label="Назад"><ChevronLeft size={19} /></button>}
         <h1>Намаз</h1>
@@ -216,6 +217,7 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
 
       </div>}
       <NextPrayerCard next={next} now={now} progress={progress} />
+      </div>
       <section aria-label="Расписание намаза">
         <div className="schedule-title">
           <h2>{preview ? day.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Сегодня'}</h2>

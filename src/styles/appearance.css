@@ -1,0 +1,288 @@
+/* Shared across the gallery, prayer hero and reading covers. */
+:root {
+  --noor-art:url('/themes/noor.webp');
+  --pixels-art:url('/themes/pixels.webp');
+  --minaret-art:url('/themes/minaret.webp');
+  --velvet-art:url('/themes/velvet.webp');
+  --mist-art:url('/themes/mist.webp');
+  --medina-art:url('/themes/medina.webp');
+  --lapis-art:url('/themes/lapis.webp');
+}
+[data-theme="noor"] {
+  --scene:var(--noor-art); --sky:#faeedd;
+  --canvas:#fffbf4; --canvas-soft:#f6efe4; --surface:#fffbf4; --surface-rgb:255 251 244;
+  --surface-strong:#f6eee2; --ink:#231b15; --ink-rgb:35 27 21;
+  --ink-soft:#443627; --ink-soft-rgb:68 54 39; --body:#4a3821; --muted:#70604e;
+  --hairline:#e5d7be; --hairline-soft:#f4ebdc; --hairline-strong:#b08a4a;
+  --gold:#835914; --gold-soft:#835914; --gold-rgb:131 89 20;
+}
+[data-theme="pixels"] {
+  --scene:var(--pixels-art); --sky:#120430;
+  --canvas:#150b2b; --canvas-soft:#1c1039; --surface:#150b2b; --surface-rgb:21 11 43;
+  --surface-strong:#30214a; --ink:#fffbef; --ink-rgb:255 251 239;
+  --ink-soft:#ffd271; --ink-soft-rgb:255 210 113; --body:#ece1ff; --muted:#c0afd9;
+  --hairline:#513575; --hairline-soft:#311c54; --hairline-strong:#ae89de;
+  --gold:#ffd271; --gold-rgb:255 210 113; --gold-soft:#ffd271; --qcf-active:#91f7d4;
+}
+[data-theme="minaret"] {
+  --scene:var(--minaret-art); --sky:#0505ca;
+  --canvas:#080d32; --canvas-soft:#111945; --surface:#080d32; --surface-rgb:8 13 50;
+  --surface-strong:#202757; --ink:#fff; --ink-rgb:255 255 255;
+  --ink-soft:#ffb384; --ink-soft-rgb:255 179 132; --body:#efefff; --muted:#c2c8ea;
+  --hairline:#394170; --hairline-soft:#1e286b; --hairline-strong:#879eff;
+  --gold:#ffa470; --gold-rgb:255 164 112; --gold-soft:#ffa470; --qcf-active:#9de7ff;
+}
+[data-theme="velvet"] {
+  --scene:var(--velvet-art); --sky:#2b020a;
+  --canvas:#250710; --canvas-soft:#320c17; --surface:#250710; --surface-rgb:37 7 16;
+  --surface-strong:#47172b; --ink:#fff4e2; --ink-rgb:255 244 226;
+  --ink-soft:#f5ceac; --ink-soft-rgb:245 206 172; --body:#f2e1db; --muted:#d9bcb8;
+  --hairline:#693843; --hairline-soft:#501528; --hairline-strong:#c5917d;
+  --gold:#f5ceac; --gold-rgb:245 206 172; --gold-soft:#f5ceac; --qcf-active:#9bedd3;
+}
+[data-theme="mist"] {
+  --scene:var(--mist-art); --sky:#c2e1dd;
+  --canvas:#f2f8f5; --canvas-soft:#eaf3ee; --surface:#f2f8f5; --surface-rgb:242 248 245;
+  --surface-strong:#e2f0e9; --ink:#102f29; --ink-rgb:16 47 41;
+  --ink-soft:#205f51; --ink-soft-rgb:32 95 81; --body:#294c42; --muted:#41675c;
+  --hairline:#c5dcd5; --hairline-soft:#d4e9df; --hairline-strong:#82b4a5;
+  --gold:#205f51; --gold-soft:#205f51; --gold-rgb:32 95 81;
+}
+[data-theme="medina"] {
+  --scene:var(--medina-art); --sky:#050b27;
+  --canvas:#061924; --canvas-soft:#0c222f; --surface:#061924; --surface-rgb:6 25 36;
+  --surface-strong:#13303c; --ink:#f7f7ee; --ink-rgb:247 247 238;
+  --ink-soft:#f6d596; --ink-soft-rgb:246 213 150; --body:#dae5e1; --muted:#becacb;
+  --hairline:#b9a67252; --hairline-soft:#134035; --hairline-strong:#ab9a70;
+  --gold:#f6d596; --gold-rgb:246 213 150; --gold-soft:#f6d596; --qcf-active:#71efb4;
+}
+[data-theme="lapis"] {
+  --scene:var(--lapis-art); --sky:#aed6fc;
+  --canvas:#f2f7ff; --canvas-soft:#eaf2ff; --surface:#f2f7ff; --surface-rgb:242 247 255;
+  --surface-strong:#e3ecff; --ink:#102752; --ink-rgb:16 39 82;
+  --ink-soft:#123f9c; --ink-soft-rgb:18 63 156; --body:#184176; --muted:#48617c;
+  --hairline:#c4d5ef; --hairline-soft:#e3ecff; --hairline-strong:#82a0c4;
+  --gold:#123f9c; --gold-soft:#123f9c; --gold-rgb:18 63 156; --qcf-active:#184db6;
+}
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) {
+  --brand:var(--gold); --brand-wash:var(--hairline-soft); --brand-edge:var(--hairline);
+}
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .reading-home {
+  --home-gold:var(--gold); --home-muted:var(--muted); --home-edge:var(--hairline);
+  --home-line:var(--hairline); --home-frame:var(--hairline-strong);
+  --home-paper:var(--surface); --home-soft:var(--hairline-soft);
+}
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .app-tabs {
+  --tab-accent:var(--gold); --tab-icon:var(--gold); --tab-muted:var(--muted);
+  --tab-soft:var(--hairline-soft);
+}
+html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .app-tabs.liquid-glass {
+  background:rgb(var(--surface-rgb)/.93);border-color:#ffffff24;box-shadow:inset 0 1px 1px #ffffff26,0 4px 24px #0003;
+}
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .home-arch:not(.home-arch-tasbih) {
+  background:var(--scene) 75% center/cover;
+}
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .home-arch:not(.home-arch-tasbih) img {visibility:hidden}
+
+/* One gallery, including on tablets. Text stays outside the previews. */
+[data-gallery].liquid-glass {
+  --blur-chrome:26px;
+  background:linear-gradient(152deg,#ffffffd6,#f6f7fa9e),#f6f8fa55;
+  color:var(--text-primary);overscroll-behavior:contain;
+}
+html:is([data-theme=dark],[data-theme=aurora2],[data-theme=cosmos]) [data-gallery].liquid-glass {
+  background:linear-gradient(140deg,#1a1c23eb,#191b21d9);
+}
+html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) [data-gallery].liquid-glass {background:linear-gradient(140deg,#ffffff10,transparent),rgb(var(--surface-rgb)/.9)}
+.theme-tiles {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px;
+  padding:4px 0 0;
+}
+.theme-tiles button {
+  display:grid;gap:8px;border:none;background:transparent;padding:0;cursor:pointer;
+  color:inherit;font:500 clamp(11px,3.1vw,13px)/1.22 Inter,system-ui,sans-serif;letter-spacing:-.3px;
+}
+.theme-tile {
+  position:relative;height:clamp(46px,min(18vw,8.8dvh),88px);
+  border-radius:clamp(13px,4.9vw,20px);box-shadow:inset 0 0 0 1px rgb(var(--ink-rgb)/.10),0 3px 7px #142f4808;
+}
+.theme-tiles button:active .theme-tile {transform:scale(.96)}
+.theme-tiles button[aria-pressed=true] {font-weight:650}
+.theme-tiles button[aria-pressed=true] .theme-tile {outline:1.5px solid;outline-offset:2px}
+.theme-tick {
+  display:grid;place-items:center;position:absolute;right:5px;top:5px;border-radius:50%;
+  background:var(--nav-ink);color:var(--surface);width:20px;height:20px;box-shadow:0 0 0 1.5px var(--surface);
+}
+.tile-light {background:linear-gradient(145deg,#fff 30%,#f8f9fb)}
+.tile-mushaf {background:linear-gradient(100deg,#86714f2b,transparent 14%,#fff4 68%,#82684111),url(/textures/paper-mushaf.webp) center/225px,#efeadb;background-blend-mode:normal,multiply}
+.tile-aurora {background:radial-gradient(#b9976455 1px,transparent 1.1px) 0 0/11px 11px,#f6eede}
+.tile-dark {background:linear-gradient(140deg,#25262b,#090b0f)}
+.tile-aurora2 {background:radial-gradient(ellipse 90% 60% at 64% 100%,#36daaa,transparent),linear-gradient(152deg,#010510 30%,#16816c 63%,#032523)}
+.tile-cosmos {background:radial-gradient(white .7px,transparent 1px) 0 5px/34px 39px,radial-gradient(#fffc .6px,transparent .9px) 12px 5px/26px 18px,radial-gradient(white .9px,transparent 1.2px) 35px -8px/49px 34px,radial-gradient(ellipse at 80% 110%,#35285c,#0b1028 55%,#020414)}
+.tile-noor {background:var(--noor-art) right center/cover}
+.tile-pixels {background:var(--pixels-art) right center/cover}
+.tile-minaret {background:var(--minaret-art) right center/cover}
+.tile-velvet {background:var(--velvet-art) 95% center/cover}
+.theme-tiles button:last-child {grid-column:1/-1}
+.tile-mist {background:var(--mist-art) center 72%/100% 240%}
+.tile-medina {background:var(--medina-art) 97% 75%/cover}
+.tile-lapis {background:var(--lapis-art) 82% 55%/cover}
+
+/* Anchor the illustration to the countdown, including when the time wraps.
+   Keep the settings form on a flat surface when it is expanded. */
+:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-hero {
+  position:relative;isolation:isolate;
+}
+:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-hero:not(:has(.schedule-options))::before {
+  content:'';position:absolute;inset:calc(-10px - env(safe-area-inset-top)) -18px 0;
+  z-index:-1;background:linear-gradient(var(--sky) calc(100% - 240px),transparent calc(100% - 190px)),var(--scene) center bottom/100% 240px no-repeat,var(--sky);
+}
+html[data-theme=mist] .prayer-hero:not(:has(.schedule-options))::before {
+  background:linear-gradient(transparent calc(100% - 66px),var(--surface)),
+    radial-gradient(ellipse 65% 92px at 4% calc(100% - 128px),#f2f7eaed 8%,#f2f7ead9 55%,transparent 100%),
+    var(--scene) center bottom/100% 337px no-repeat,var(--sky);
+}
+html[data-theme=mist] .prayer-countdown {min-height:184px;border:0;padding-bottom:30px}
+html[data-theme=mist] .prayer-home .home-ring {background:#f4fff6b5;border-radius:50%}
+html[data-theme=mist] .prayer-home .home-ring circle:first-child {stroke:#fff9}
+html[data-theme=mist] .prayer-countdown .home-secondary {color:var(--body)}
+html[data-theme=mist] .prayer-time {min-height:51px;font-size:15px}
+html[data-theme=mist] .prayer-time button {color:var(--home-gold)}
+:is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home {
+  & .home-header {margin-bottom:2px}
+  & .prayer-place {align-items:start;flex-direction:column;justify-content:center;padding:0 0 0 2px;gap:2px}
+  & .prayer-place span {color:var(--body);font-size:12px}
+  & .schedule-source {font-size:15px;min-height:25px}
+  & .home-ring {display:none}
+  & .prayer-countdown {align-items:start;min-height:174px;padding:18px 0 0 2px;border:0}
+  & .prayer-countdown .home-copy {gap:4px;max-width:58%}
+  & .prayer-countdown .home-secondary {color:var(--body);font-size:13px}
+  & .prayer-countdown .home-heading {font-size:clamp(25px,8.5vw,34px)}
+  & .schedule-title h2 {font-size:26px}
+  & .prayer-line:before,& .prayer-dot {display:none}
+  & .prayer-time {min-height:52px;gap:14px;padding:0 12px;border-radius:18px;font-size:16px}
+  & .prayer-time button {color:var(--muted)}
+  & .prayer-time[data-next=true] {background:var(--hairline-soft);box-shadow:inset 0 0 0 .8px var(--hairline);font-weight:600}
+  & .prayer-time[data-next=true] button {color:var(--gold)}
+}
+:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home .qibla-link {margin-top:6px;min-height:49px;padding:0 10px}
+html[data-theme=medina] .prayer-home .prayer-time[data-next=true] {background:linear-gradient(110deg,#11463e,#0c302c);box-shadow:inset 0 0 0 .8px #f5d9a365}
+html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] {background:linear-gradient(100deg,#052766aa,#04347977 50%,#051f5ac0),var(--scene) center 89%/cover;color:white;text-shadow:0 1px 2px #0006}
+html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] :is(svg,button) {color:white}
+@media (min-width:520px) {
+  :is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home .prayer-countdown {min-height:250px}
+  :is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home .prayer-hero:not(:has(.schedule-options))::before {
+    background:linear-gradient(var(--sky) calc(100% - 320px),transparent calc(100% - 255px)),var(--scene) center bottom/100% 320px no-repeat,var(--sky);
+  }
+}
+@media (prefers-reduced-transparency:reduce) {
+  html [data-gallery].liquid-glass {background:var(--surface)!important}
+}
+
+/* Theme signatures. Keep the same touch targets and text metrics. */
+[data-theme=noor] {
+  --tile-edge:14px; --arch:50% 50% 8px 8px; --play-accent:#ffda86; --stage:#191710;
+  --mark:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  --ornament:linear-gradient(115deg,#9a681b,#f6ce6e,#8b5312);
+}
+[data-theme=pixels] {
+  --tile-edge:6px; --arch:8px; --play-accent:#ffc866; --stage:#150b2b;
+  --mark:polygon(30% 0,70% 0,70% 30%,100% 30%,100% 70%,70% 70%,70% 100%,30% 100%,30% 70%,0 70%,0 30%,30% 30%);
+  --ornament:repeating-linear-gradient(90deg,#fbaf3a 0 5px,#ffdf94 5px 9px,transparent 9px 12px);
+}
+[data-theme=minaret] {
+  --tile-edge:12px 3px; --arch:60px 60px 0 0; --play-accent:#ff9f66; --stage:#080d32;
+  --mark:circle(48%); --ornament:linear-gradient(90deg,#ff5205 66%,#818cff 66%);
+}
+[data-theme=velvet] {
+  --tile-edge:24px; --arch:60% 40% 50% 50% / 60% 60% 40% 40%; --play-accent:#f5ceac; --stage:#250710;
+  --mark:polygon(50% 0,66% 37%,100% 50%,66% 63%,50% 100%,34% 63%,0 50%,34% 37%);
+  --ornament:linear-gradient(120deg,#bd7f65,#fff0cb,#c9857c);
+}
+[data-theme=medina] {
+  --tile-edge:18px; --arch:50% 50% 8px 8px / 44% 44% 8px 8px; --play-accent:#f6d596; --stage:#061924;
+  --mark:polygon(50% 0,65% 15%,85% 15%,85% 35%,100% 50%,85% 65%,85% 85%,65% 85%,50% 100%,35% 85%,15% 85%,15% 65%,0 50%,15% 35%,15% 15%,35% 15%);
+  --ornament:linear-gradient(90deg,#258975,#f6d596,#258975);
+}
+[data-theme=lapis] {
+  --tile-edge:19px 6px; --arch:60px 20px 60px 20px; --play-accent:#b4ddff; --stage:#091f49;
+  --mark:polygon(50% 0,100% 30%,83% 82%,50% 100%,17% 82%,0 30%);
+  --ornament:linear-gradient(130deg,#0c47b2 40%,#ddae3f 42% 48%,#4777d3 50%);
+}
+[data-theme=mist] {
+  --tile-edge:28px; --arch:52% 48% 40% 54% / 62% 55% 46% 36%; --play-accent:#a7e4cb; --stage:#0b2a26;
+  --mark:polygon(0 90%,45% 12%,63% 44%,75% 24%,100% 90%);
+  --ornament:linear-gradient(90deg,#255c57,#78af9f);
+}
+html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=medina],[data-theme=lapis],[data-theme=mist]) {
+  --radius-card:var(--tile-edge);
+  & .home-arch {border-radius:var(--arch)}
+  & .home-number {font-size:17px;display:grid;place-items:center;width:31px;height:32px;border-radius:var(--tile-edge);background:var(--home-soft);font-variant-numeric:tabular-nums}
+  & .home-number-long {font-size:14px}
+  & .home-arrow,& .home-search,& .dua-tabs,& .dua-tabs button,
+  & .tab-indicator::before,& .verse-meta>span:first-child,& .prayer-home .prayer-time,
+  & .az-mark span,& .home-audio[aria-pressed=true] {border-radius:var(--tile-edge)}
+  & .home-sort button[aria-pressed=true]::after,& .home-meter span,& .reader-player i {background:var(--ornament);height:3px}
+  & .az-ornament::after,& .az-ornament::before {background:var(--ornament)}
+  & .schedule-title h2::after,& .profile-screen>h2::before,& .screen-header h1::before {
+    content:"";display:inline-block;background:var(--ornament);width:12px;height:12px;clip-path:var(--mark);margin:0 8px;vertical-align:middle;
+  }
+  & .profile-screen>h2::before {margin-left:0}
+  & .profile-screen {--paper:var(--canvas);--panel:var(--surface-strong);--muted:var(--text-secondary);color:var(--ink)}
+  & .profile-group {border-radius:var(--tile-edge)}
+  & .profile-row>svg:first-child {color:var(--gold)}
+  & .profile-sky {display:none}
+  & .profile-cover {background:linear-gradient(var(--sky),transparent 28%),var(--scene) 75% center/cover}
+  & .profile-cover::after {background:linear-gradient(90deg,var(--sky) 0%,transparent 68%),linear-gradient(transparent 53%,var(--canvas) 99%)}
+  & .profile-icons {background:rgb(var(--surface-rgb)/.85)}
+  & .profile-art svg {background:var(--gold);color:var(--surface)}
+  & .tasbih {--jade:var(--gold);background:radial-gradient(ellipse at center,var(--brand-wash),transparent 69%)}
+  & .fast-scroll {--accent-scroll:var(--brand)}
+  & .q-screen {
+    --q-base:var(--canvas);--q-text:var(--ink);--q-accent:var(--gold);
+    background:radial-gradient(ellipse at center,var(--brand-wash),transparent 66%),var(--canvas);
+  }
+  & .q-screen:not([data-aligned=true]) {--q-gold:var(--gold)}
+  & .q-dial {filter:drop-shadow(0 2px 8px rgb(var(--gold-rgb)/.12))}
+  & .night-player {background:var(--stage)}
+  & .np-stage {
+    background:linear-gradient(var(--stage) 3%,transparent 22%,transparent 32%,var(--stage) 54%),
+      linear-gradient(#02061770,#02061770),var(--scene) 75% 10%/auto 46% no-repeat,var(--stage);
+  }
+  & .np-sky {text-shadow:0 2px 6px #000c,0 1px 24px #000}
+  & .np-stage footer button,& .np-titles button {border-radius:var(--tile-edge)}
+  & .reader-sheet:has(.np-picker) {--brand:var(--play-accent);background:var(--stage)}
+  & .profile-row:active,& .home-row:active,& .home-category:active {background:var(--brand-wash)}
+}
+html[data-theme=pixels] {
+  & .home-number,& .schedule-title h2,& .prayer-time time,& .tasbih-number {
+    font-family:ui-monospace,Menlo,monospace;font-weight:700;
+  }
+  & .home-number-long {font-size:13px}
+  & .home-arch,& .prayer-time[data-next=true],& .np-play {
+    clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px));
+    border-radius:0;
+  }
+  & .prayer-time[data-next=true] {border-left:4px solid var(--gold)}
+  & .home-row {border-bottom-style:dashed}
+}
+html[data-theme=minaret] {
+  & .home-header h1,& .home-heading {font-family:Inter,system-ui,sans-serif;font-weight:750;letter-spacing:-1.1px}
+  & .prayer-home .prayer-countdown .home-heading {font-size:clamp(22px,6.7vw,30px)}
+  & .prayer-home .home-label {color:white}
+  & .prayer-time[data-next=true] {border-left:4px solid #ff5800}
+  & .tab-indicator::before {box-shadow:inset 0 -2px #ff5800}
+}
+html[data-theme=velvet] {
+  & .home-name,& .prayer-name {font:600 19px/1.1 'EB Garamond',serif}
+  & .home-name small {font-family:Inter,sans-serif}
+  & .prayer-time[data-next=true],& .tab-indicator::before {background:linear-gradient(105deg,#641631,#3c101f,#651e30);box-shadow:inset 0 0 0 1px #edc59c5e}
+}
+html[data-theme=noor] .prayer-home .prayer-time[data-next=true] {border-left:3px solid #ae802d}
+html[data-theme=mist] .prayer-time[data-next=true] .prayer-dot {box-shadow:0 0 0 5px #cfe7df,0 0 0 9px #dff1e966}
+@media (prefers-reduced-motion:no-preference) {
+  .theme-tick {animation:theme-check .2s ease-out}
+  .home-sort button[aria-pressed=true]::after {animation:theme-line .2s ease-out}
+}
+@keyframes theme-check {from {transform:scale(.6);opacity:.4}}
+@keyframes theme-line {from {transform:scaleX(.55)}}

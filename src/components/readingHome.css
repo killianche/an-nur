@@ -15,7 +15,7 @@
   font: 14px/1.25 Inter, system-ui, sans-serif;
 }
 [data-theme="aurora"] .reading-home { color: #30291f; background: #fffdf7; --home-paper: #fffdf7; }
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"]) .reading-home {
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) .reading-home {
   --home-gold: #edca83;
   --home-edge: #6b583c;
   --home-line: #423d36;

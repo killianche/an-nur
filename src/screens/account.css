@@ -9,7 +9,7 @@
   background:var(--paper);
   font:500 16px/1.35 Inter,system-ui,sans-serif;
 }
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"]) .profile-screen {
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) .profile-screen {
   --paper:#10141c;
   --sky:#172643;
   --horizon:#516581;
@@ -29,8 +29,8 @@
   background:linear-gradient(transparent 56%,var(--paper) 99%);
 }
 .profile-moon {display:none}
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"]) .profile-moon {display:block}
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"]) .profile-sun {display:none}
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) .profile-moon {display:block}
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) .profile-sun {display:none}
 .profile-screen :is(button,summary) {cursor:pointer}
 .profile-cover header {
   display:grid;align-items:center;grid-template-columns:44px 1fr 44px;

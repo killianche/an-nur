@@ -109,9 +109,9 @@ function SurahProgress({ status, whole }: { status: string; whole?: boolean }) {
   return <section className="np-time">
     {whole ? <input aria-label="Позиция записи" type="range" min={0} max={timeline.duration}
       step="any" value={timeline.position} disabled={!timeline.duration}
-      style={{width:'100%', height:44, margin:0, accentColor:'#ffdc94'}}
+      style={{width:'100%', height:44, margin:0, accentColor:'var(--play-accent, #ffdc94)'}}
       onChange={e => seek(e.currentTarget.valueAsNumber)}/> : <div className="np-wave"  role="progressbar" aria-label="Прослушано" aria-valuenow={percentage}>
-      {bars.map((height, index) => <i key={index} style={{height, background: index < progress * bars.length ? '#ffdc94' : '#ffffff50'}}/>)}
+      {bars.map((height, index) => <i key={index} style={{height, background: index < progress * bars.length ? 'var(--play-accent, #ffdc94)' : '#ffffff50'}}/>)}
     </div>}
     <div className="np-times"><span>{formatPlaybackTime(timeline.position)}</span>{status}
       <span>{timeline.duration ? formatPlaybackTime(timeline.duration) : '—'}</span></div>

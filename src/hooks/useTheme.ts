@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 /**
- * Пять тем.
+ * Темы хранятся по стабильным идентификаторам.
  *
  *   light   — белая бумага, чёрные чернила
  *   mushaf  — та же белая, но с фактурой настоящей бумаги («Бумага»)
@@ -19,9 +19,10 @@ import { useState, useEffect } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'cosmic';
 
-export type Theme = 'light' | 'mushaf' | 'dark' | 'aurora' | 'aurora2' | 'cosmos';
+export type Theme = 'light' | 'mushaf' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'mist' | 'medina' | 'lapis'
+  | 'noor' | 'pixels' | 'minaret' | 'velvet';
 
-export const ALL_THEMES: Theme[] = ['light', 'mushaf', 'aurora', 'dark', 'aurora2', 'cosmos'];
+export const ALL_THEMES: Theme[] = ['light', 'mushaf', 'aurora', 'dark', 'aurora2', 'cosmos', 'noor', 'pixels', 'minaret', 'velvet', 'medina', 'lapis', 'mist'];
 
 export const THEME_LABELS: Record<Theme, string> = {
   light:  'Светлая',
@@ -42,6 +43,13 @@ export const THEME_LABELS: Record<Theme, string> = {
   // темой, чтобы у тех, кто выбрал «Тёмную» ради спокойного фона, ничего не
   // изменилось само.
   cosmos: 'Космос',
+  noor: 'Нур',
+  pixels: 'Пиксели',
+  minaret: 'Минарет',
+  velvet: 'Бархат',
+  mist: 'Туман',
+  medina: 'Медина',
+  lapis: 'Лазурит',
 };
 
 export const FIRST_RUN_DEFAULT: Theme = 'light';
@@ -72,12 +80,13 @@ function migrateLegacy(v: string): Theme | null {
 
 export function themeMode(t: Theme): ThemeMode {
   if (t === 'aurora2' || t === 'cosmos') return 'cosmic';
-  if (t === 'mushaf' || t === 'aurora') return 'light';
+  if (t === 'medina' || t === 'pixels' || t === 'velvet' || t === 'minaret') return 'dark';
+  if (t === 'mushaf' || t === 'aurora' || t === 'mist' || t === 'lapis' || t === 'noor') return 'light';
   return t;
 }
 
 /** Светлая ли тема по существу.  Отдельная функция, потому что
- *  светлых тем теперь три и сравнение `t === 'light'` то и дело
+ *  светлых тем несколько и сравнение `t === 'light'` то и дело
  *  оказывалось бы неполным — именно так и появлялись бы баги вида
  *  «на Мусхафе подсветка ведёт себя как на тёмной». */
 export function isLightTheme(t: Theme): boolean {

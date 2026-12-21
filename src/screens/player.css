@@ -37,7 +37,7 @@
 .np-times span:last-child {text-align:right}
 .np-wave {height:44px;margin-bottom:9px}
 .np-wave i {width:min(.78vw,4px);border-radius:3px}
-.np-controls .np-play {background:#ffdc94;color:#10152b;width:clamp(64px,19vw,80px);aspect-ratio:1}
+.np-controls .np-play {background:var(--play-accent,#ffdc94);color:#10152b;width:clamp(64px,19vw,80px);aspect-ratio:1}
 .np-controls button:first-child,.np-controls::after {width:17%;min-width:46px}
 .np-controls button:first-child {font-size:14px}
 /* Уравновешиваем кнопку скорости, чтобы пауза оставалась по центру. */

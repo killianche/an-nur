@@ -3,9 +3,9 @@ import { ChevronRight } from './icons';
 import { TAB_BAR_HEIGHT } from './TabBar';
 import './readingHome.css';
 
-export function ReadingHome({ children }: { children: ReactNode }) {
+export function ReadingHome({ children, prayer = false }: { children: ReactNode; prayer?: boolean }) {
   return (
-    <div className="reading-home" style={{
+    <div className={prayer ? 'reading-home prayer-home' : 'reading-home'} style={{
       paddingBottom: `calc(${TAB_BAR_HEIGHT}px + 24px + var(--mini-player-space, 0px) + env(safe-area-inset-bottom))`,
     }}>
       {children}
