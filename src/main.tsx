@@ -12,6 +12,10 @@ import { armAutoDownload } from './lib/audioAutoDownload';
 import { Capacitor } from '@capacitor/core';
 import { lockReaderOrientation } from './lib/screenOrientation';
 
+import { showLaunchScreen } from './lib/nativeSplash';
+
+showLaunchScreen();
+
 // Отметка «мы внутри нативной обёртки» на <html>.
 //
 // Нужна, чтобы правила, придуманные для приложения, не портили жизнь

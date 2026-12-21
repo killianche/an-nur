@@ -21,7 +21,6 @@ import { TabBar, type TabId } from './components/TabBar';
 import { applyHighlightVars } from './lib/audioPrefs';
 import { applyPaletteToDocument } from './lib/tajweedPalette';
 import { syncStatusBarToTheme } from './lib/nativeStatusBar';
-import { hideSplashAfterFirstPaint } from './lib/nativeSplash';
 import { wireAndroidBackButton } from './lib/androidBack';
 import { warmQuranSources } from './content/quran-sources-lazy';
 import { readActiveId, readCities } from './lib/prayerCities';
@@ -299,12 +298,6 @@ export default function App() {
 
   // Нативный статус-бар (iOS + Android) под тему.  В вебе no-op.
   useEffect(() => { syncStatusBarToTheme(theme); }, [theme, screen.name]);
-
-  // Снять нативный сплэш после первого отрисованного кадра.  Конфиг
-  // держит заставку до явного вызова (launchAutoHide: false), поэтому
-  // без этого эффекта приложение зависло бы на ней — ровно та ошибка,
-  // что осталась незамеченной в QuranIng.
-  useEffect(() => { hideSplashAfterFirstPaint(); }, []);
 
   // Переводы Корана лежат отдельным чанком, чтобы не задерживать первый
   // кадр. Прогреваем их в простое сразу после него: к моменту, когда

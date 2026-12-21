@@ -1,0 +1,66 @@
+/* Start with the theme already restored in index.html. Only the selected
+   scene and app icon are fetched. All artwork ships inside the app. */
+#app-launch {
+  --mark: url('/app-icons/AppIcon.png');
+  --art: var(--scene, var(--dawn));
+  --paper: var(--edge-top);
+  --foil: var(--dock-light);
+  --size: clamp(78px, 25vmin, 128px);
+  position:fixed; inset:0; z-index:2147483646; overflow:hidden; isolation:isolate;
+  background:var(--paper); color:var(--dock-active);
+  display:grid; place-items:center; touch-action:none;
+  transition:opacity 180ms ease-in-out;
+}
+#app-launch::before, #app-launch::after {
+  position:absolute; content:''; inset:0; z-index:-1;
+}
+#app-launch::before {
+  background:var(--art) center bottom/cover no-repeat;
+  mask-image:linear-gradient(transparent 8%,#0002 35%,#0003 51%,#000 88%);
+  -webkit-mask-image:linear-gradient(transparent 8%,#0002 35%,#0003 51%,#000 88%);
+}
+#app-launch::after {
+  background:radial-gradient(ellipse 70% 36% at 50% 42%,var(--paper) 10%,transparent 98%),
+    linear-gradient(180deg,var(--edge-top),transparent 35%,transparent 92%,#0001);
+}
+#app-launch.leaving {opacity:0}
+.launch-mark {
+  display:grid; justify-items:center; position:relative; margin-top:-15dvh;
+  font:600 clamp(36px,10vmin,52px)/1.1 'EB Garamond',Georgia,serif;
+  letter-spacing:-.035em;
+}
+.launch-mark::before {
+  content:''; width:var(--size); aspect-ratio:1; border-radius:24%;
+  background:var(--mark) center/cover no-repeat; margin-bottom:24px;
+  box-shadow:0 12px 26px -8px #08091a36,0 2px 5px #19122a14,
+    inset 0 0 0 1px #ffffff40,0 0 0 1px color-mix(in srgb,var(--foil) 40%,transparent);
+}
+.launch-mark::after {
+  content:''; margin-top:18px; width:7px; height:7px; transform:rotate(45deg);
+  background:var(--foil);box-shadow:-7px 7px 0 -2px var(--foil),7px -7px 0 -2px var(--foil);
+}
+[data-theme=light] #app-launch {--foil:#b58a38}
+[data-theme=mushaf] #app-launch {--paper:#fff9eb}
+[data-theme=aurora] #app-launch {--paper:#ffe9bf}
+[data-theme=dark] #app-launch {--art:var(--dusk);--paper:#141721}
+[data-theme=aurora2] #app-launch {--art:var(--dusk);--paper:#052320}
+[data-theme=cosmos] #app-launch {--art:var(--dusk);--paper:#100e27}
+[data-theme=mist] #app-launch {--paper:#def1ec}
+[data-theme=noor] #app-launch {--paper:#fff2db}
+[data-theme=minaret] #app-launch {--mark:url('/app-icons/Minaret.png');--paper:#090e8e}
+[data-theme=medina] #app-launch {--mark:url('/app-icons/Medina.png');--paper:#061531}
+[data-theme=lapis] #app-launch {--mark:url('/app-icons/Azure.png');--paper:#d8edff}
+[data-theme=velvet] #app-launch {--mark:url('/app-icons/Velvet.png');--paper:#390215}
+[data-theme=pixels] #app-launch {--mark:url('/app-icons/Pixels.png');--paper:#220c3b}
+[data-theme=pixels] .launch-mark::before {border-radius:12%;image-rendering:pixelated}
+@media (prefers-reduced-motion:no-preference) {
+  .launch-mark {animation:launch-in .32s cubic-bezier(.2,.72,.26,1) both}
+}
+@keyframes launch-in {from {opacity:.4; transform:translateY(6px) scale(.97)}}
+@media (orientation:landscape) and (max-height:520px) {
+  .launch-mark {margin-top:0}
+}
+[data-theme=minaret] #app-launch::before,
+[data-theme=pixels] #app-launch::before,
+[data-theme=medina] #app-launch::before,
+[data-theme=velvet] #app-launch::before {background-position:76% bottom}

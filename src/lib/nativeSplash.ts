@@ -1,52 +1,40 @@
-/**
- * Скрытие нативного сплэш-экрана.
- *
- * В capacitor.config.ts стоит `launchAutoHide: false` — сплэш держится
- * до явного вызова hide().  Смысл в том, чтобы пользователь не увидел
- * пустую канву в промежутке между «сплэш убрали» и «React отрисовал
- * первый кадр»: сначала монтируем дерево, потом снимаем заставку.
- *
- * ⚠️ В QuranIng этот флаг был выставлен, а вызова hide() в коде не
- * существовало — комментарий в конфиге утверждал, что «App.tsx делает
- * SplashScreen.hide() после первого rAF», но grep по src/ не находил
- * ни одного упоминания.  Нативное приложение зависло бы на заставке
- * навсегда.  Здесь вызов есть; страховка по таймауту ниже — на случай,
- * если первый кадр по какой-то причине не наступит.
- *
- * Импорт ленивый: в вебе пакет не нужен и не должен попадать в
- * главный чанк.
- */
+import { Capacitor } from '@capacitor/core';
+import { SplashScreen } from '@capacitor/splash-screen';
+import '../styles/launch.css';
 
-/** Через сколько снять сплэш принудительно, даже если рендер завис. */
-const FAILSAFE_MS = 4000;
+// One clock for the whole themed screen, including the exit. The system
+// launch screen is only a bridge until the first local frame is ready.
+const DURATION = 1000;
+const EXIT = 180;
+let started = false;
 
-let done = false;
+export function showLaunchScreen() {
+  const native = Capacitor.isNativePlatform();
+  const standalone = matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone;
+  if (started || !(native || standalone)) return;
+  started = true;
 
-async function hideNow(): Promise<void> {
-  if (done) return;
-  done = true;
-  try {
-    const { SplashScreen } = await import('@capacitor/splash-screen');
-    await SplashScreen.hide();
-  } catch {
-    // Не нативная платформа — плагина нет, и скрывать нечего.
-  }
-}
+  const cover = document.createElement('div');
+  cover.id = 'app-launch';
+  cover.setAttribute('aria-hidden', 'true');
+  const mark = document.createElement('div');
+  mark.className = 'launch-mark';
+  mark.textContent = 'an-Nur';
+  cover.append(mark);
+  document.body.append(cover);
 
-/**
- * Снять сплэш после первого отрисованного кадра.
- *
- * Двойной requestAnimationFrame: первый колбэк выполняется перед
- * отрисовкой, второй — уже после того, как кадр ушёл на экран.  Один
- * rAF снял бы заставку на кадр раньше готовой картинки.
- */
-export function hideSplashAfterFirstPaint(): void {
-  if (typeof window === 'undefined') return;
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => { void hideNow(); });
-  });
-  // Страховка: если рендер упал в ErrorBoundary до первого кадра или
-  // застрял, приложение всё равно должно показать хоть что-то, а не
-  // остаться заставкой.
-  window.setTimeout(() => { void hideNow(); }, FAILSAFE_MS);
+  const remove = () => cover.remove();
+  // Also let an error boundary be seen if the web view never paints.
+  const backup = window.setTimeout(remove, 4000);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!cover.isConnected) return;
+    window.clearTimeout(backup);
+    if (native) void SplashScreen.hide({ fadeOutDuration: 0 }).catch(() => {});
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) {
+      window.setTimeout(() => cover.classList.add('leaving'), DURATION - EXIT);
+    }
+    window.setTimeout(remove, DURATION);
+  }));
 }
