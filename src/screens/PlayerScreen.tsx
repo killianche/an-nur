@@ -1,3 +1,4 @@
+import { SkipTime } from '../components/SkipTime';
 import { GLASS_BLUR } from '../lib/glass';
 import { useEffect, useRef, useState } from 'react';
 import { SettingsSheet } from '../components/ReadingSettings';
@@ -43,10 +44,12 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
     String(s.number).startsWith(term) ||
     [s.transliteration, s.russian, s.arabic].some(t => t.toLowerCase().includes(term)))) : [];
 
-  return <main className="night-player">
+  return <>
+    <SettingsSheet reader title="Слушать" onClose={onBack} readerHeader={closePlayer =>
+      <div className="night-player">
     <div className="np-stage">
       <header>
-        <button className="glass-control" style={GLASS_BLUR} aria-label="Свернуть плеер" onClick={onBack}><ChevronDown /></button>
+        <button className="glass-control" style={GLASS_BLUR} aria-label="Свернуть плеер" onClick={closePlayer}><ChevronDown /></button>
         Слушать
         <button className="glass-control" style={GLASS_BLUR} aria-label="Начать суру заново" disabled={!available} onClick={() => surah && playSurah(surah)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -65,13 +68,15 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
         <SurahProgress whole={whole} status={loading ? 'Загрузка…' : !currentSurah ? 'Сура дочитана' : whole ? `Сура ${surah}` : `Аят ${ayah} из ${total}`} />
         <section className="np-controls" aria-label="Воспроизведение">
           <button aria-label={`Скорость ${playbackRate}×`} onClick={audio.cyclePlaybackRate}>{playbackRate}×</button>
-          {!whole && <button aria-label="Предыдущий аят" disabled={!currentSurah || ayah <= 1} onClick={audio.prev}><SkipBack size={28}/></button>}
+          {whole ? <button aria-label="Назад на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(-10)}><SkipTime size={35}/></button>
+            : <button aria-label="Предыдущий аят" disabled={!currentSurah || ayah <= 1} onClick={audio.prev}><SkipBack size={28}/></button>}
           <button className="np-play" disabled={loading}
             aria-label={loading ? 'Загрузка' : playing ? 'Пауза' : 'Воспроизвести'}
             onClick={() => playing ? audio.pause() : currentSurah ? audio.resume() : playSurah(surah)}>
             {playing ? <Pause size={31}/> : <Play size={31}/>}
           </button>
-          {!whole && <button aria-label="Следующий аят" disabled={!currentSurah || ayah >= total} onClick={audio.next}><SkipForward size={28}/></button>}
+          {whole ? <button aria-label="Вперёд на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(10)}><SkipTime forward size={35}/></button>
+            : <button aria-label="Следующий аят" disabled={!currentSurah || ayah >= total} onClick={audio.next}><SkipForward size={28}/></button>}
         </section>
         </>}
       </>}
@@ -81,10 +86,11 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
         <button onClick={() => setSheet('surahs')}>Суры <ChevronDown size={16}/></button>
       </footer>
     </div>
-    {sheet && <SettingsSheet reader title={sheets[sheet]} onClose={close}>
+    </div>} />
+    {sheet && <SettingsSheet reader title={sheets[sheet]} onClose={close}>{closePicker =>
       <div className="np-picker">
         {sheet === 'reciters' && RECITERS.map(r =>
-          <button key={r.id} aria-pressed={r.id === reciter} onClick={() => { audio.setReciter(r.id); close(); }}>
+          <button key={r.id} aria-pressed={r.id === reciter} onClick={() => { audio.setReciter(r.id); closePicker(); }}>
             <Microphone size={19}/><span>{r.label}{r.timelineOnly && <small style={{color:'var(--night-muted)'}}>Целиком · {r.availableSurahs?.length} сур</small>}</span>{r.id === reciter && <Check/>}
           </button>)}
         {sheet === 'surahs' && <>
@@ -92,14 +98,14 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
             value={query} onChange={e => setQuery(e.target.value)}/></label>
           {!results.length && <p>Сура не найдена</p>}
           {results.map(s => <button key={s.number} aria-pressed={s.number === surah}
-            onClick={() => { playSurah(s.number); close(); }}>
+            onClick={() => { playSurah(s.number); closePicker(); }}>
             <b>{s.number}</b><span>{s.transliteration}</span>{s.number === surah && <Check/>}
             <em dir="rtl" lang="ar">{s.arabic}</em>
           </button>)}
         </>}
-      </div>
+      </div>}
     </SettingsSheet>}
-  </main>;
+  </>;
 }
 
 function SurahProgress({ status, whole }: { status: string; whole?: boolean }) {

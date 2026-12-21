@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, ChevronLeft, More } from './icons';
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BookOpen, ChevronLeft, More, Typography } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
 import './reader.css';
 
@@ -8,6 +8,7 @@ type Props = {
   subtitle?: string;
   visible?: boolean;
   onBack: () => void;
+  bookLabel?: string;
   onBook?: () => void;
   onText: () => void;
   onListen?: () => void;
@@ -15,11 +16,11 @@ type Props = {
   menu: ReactNode;
 };
 
-export function ReaderHeader({title, subtitle, visible = true, onBack, onBook, onText, onListen, active, menu}: Props) {
+export function ReaderHeader({title, subtitle, visible = true, onBack, onBook, bookLabel, onText, onListen, active, menu}: Props) {
   const [more, setMore] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scroll = (e?: Event) => {
       const target = e?.target;
       if (target instanceof HTMLElement && !target.matches('[data-azkar-card][aria-current]')) return;
@@ -45,7 +46,7 @@ export function ReaderHeader({title, subtitle, visible = true, onBack, onBook, o
     <button className="reader-pane" style={GLASS_BLUR} aria-label="Назад" onClick={onBack}><ChevronLeft size={21}/></button>
     <div className="reader-title">{title}{subtitle && <small>{subtitle}</small>}</div>
     <div className="reader-tools reader-pane" style={GLASS_BLUR}>
-      {onBook && <button aria-label="Читать страницами мусхафа" onClick={onBook}><BookOpen size={21}/></button>}
+      {onBook && <button aria-label={bookLabel ?? 'Читать страницами мусхафа'} onClick={onBook}><BookOpen size={21}/></button>}
       {onListen && <>
         <button aria-label="Текст и шрифты" aria-pressed={active==='text'} onClick={onText}>Аа</button>
         <button aria-label="Прослушивание" aria-pressed={active==='listen'} onClick={onListen}>
@@ -54,9 +55,9 @@ export function ReaderHeader({title, subtitle, visible = true, onBack, onBook, o
       </>}
       <button aria-label="Ещё" aria-expanded={more} onClick={e => {e.stopPropagation();setMore(!more);}}><More size={22} style={{fill:"currentColor"}}/></button>
     </div>
-    {more && <div role="group" aria-label="Дополнительно" className="reader-menu reader-pane" style={GLASS_BLUR}>
-      {!onListen && <button onClick={onText}>Настройки текста</button>}
+    <div aria-hidden={!more} role="group" aria-label="Дополнительно" className="reader-menu reader-pane" style={GLASS_BLUR}>
+      {!onListen && <button onClick={onText}><Typography size={18}/>Настройки текста</button>}
       {menu}
-    </div>}
+    </div>
   </header>;
 }

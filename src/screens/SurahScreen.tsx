@@ -12,13 +12,12 @@
  *   │                                          │
  *   │   ﴿ 1 ﴾  بِسْمِ ٱللَّهِ … ﴾١﴿              │  ← QcfAyahLine
  *   │   Во имя Аллаха, Милостивого…           │  ← Russian
- *   │   [1:1] [bookmark] [play]                │  ← action row
  *   │   ─────────────────────────────          │
  *   │                                          │
  *   │   ﴿ 2 ﴾  ٱلْحَمْدُ لِلَّهِ … ﴾٢﴿              │
  *   │   …                                      │
  *   └──────────────────────────────────────────┘
- *   [BottomDock — audio controls]                (fixed, when playing)
+ *   [MiniPlayer — audio controls]                (fixed, when playing)
  *
  * ── Как приезжает текст ───────────────────────────────────────────────
  *
@@ -66,16 +65,15 @@ import { loadArabicEditions } from '../lib/arabicEditions';
 import { ReaderHeader } from '../components/ReaderHeader';
 import { OfflineAudioCard } from '../components/OfflineAudioCard';
 import { ThemeSettings, TypographySettings, SettingsSheet } from '../components/ReadingSettings';
-import { AudioSpinner, BottomDock } from '../components/BottomDock';
+import { AudioSpinner } from '../components/BottomDock';
 import {
-  Bookmark as BookmarkIcon, Play, Pause, ICON_SIZE } from '../components/icons';
+  Appearance, Download, Search, EyeOff, Eye, Play, Pause, ICON_SIZE } from '../components/icons';
 import { screenHeaderOffset } from '../components/ScreenHeader';
 import { type Theme } from '../hooks/useTheme';
 import { getAutoScroll, subscribeAudioPrefs } from '../lib/audioPrefs';
 import { pushRecent, updateRecentAyah, readRecents } from '../lib/recents';
 import { pageOfAyah } from '../lib/mushafPages';
 import { mushafEdition, readMushafFont } from '../lib/mushafFont';
-import { isBookmarked, toggleBookmark } from '../lib/bookmarks';
 import {
   readPref, readNumber,
   latinStack, latinWeight, latinIsSerif, ARABIC_FONT_IDS,
@@ -455,16 +453,14 @@ export function SurahScreen({
   // useLayoutEffect выполняется до показа кадра; точную позицию аята
   // восстановит эффект ниже, когда его DOM-якорь будет готов.
   useLayoutEffect(() => {
-    const prior = readRecents().find(r => r.surah === surahNumber);
-    priorAyahToRestoreRef.current = initialAyah ?? prior?.ayah ?? null;
+    priorAyahToRestoreRef.current = eagerAnchor;
     window.scrollTo(0, 0);
-  }, [surahNumber, initialAyah]);
+  }, [surahNumber, eagerAnchor]);
 
   useEffect(() => {
-    const target = priorAyahToRestoreRef.current;
-    pushRecent(surahNumber, target ?? 1);
+    pushRecent(surahNumber, eagerAnchor);
     closeAll();
-  }, [surahNumber, initialAyah]);
+  }, [surahNumber, eagerAnchor]);
 
   // ── Restore scroll to the last-read ayah once the feed is in the DOM ──────
   // App.tsx fires `window.scrollTo(0, 0)` on screen change.  Effects run
@@ -932,26 +928,6 @@ export function SurahScreen({
     ? `${audio.currentSurah}:${audio.currentAyah}`
     : null;
 
-  // ── Play/pause helper for the dock ─────────────────────────────────────────
-  const handlePlayPause = () => {
-    if (audio.audioState === 'playing') {
-      audio.pause();
-    } else if (audio.currentSurah) {
-      // Возобновление идёт через `resume`, и это важно дважды. Оно
-      // сохраняет режим (прервали непрерывное чтение — продолжаем им же,
-      // иначе вернулись бы швы между аятами) и берёт границы у ЗВУЧАЩЕЙ
-      // суры, а не у открытой: звук общий на приложение, и в ленте суры 1
-      // может звучать сура 18. Прежний расчёт брал длину открытой суры,
-      // очередь считала, что сура кончилась, и чтение обрывалось.
-      audio.resume();
-    } else {
-      // Запуск с начала суры — это намерение слушать её целиком, значит
-      // непрерывная запись: склейка из поаятных даёт паузу на каждой границе.
-      audio.playFrom(surahNumber, 1, meta?.ayahs ?? 9999, 'surah');
-    }
-  };
-
-  // ─────────────────────────────────────────────────────────────────────────
   return (
     <div style={{ background: 'transparent', minHeight: '100dvh', position: 'relative' }}>
       <ReaderHeader visible={headerVisible} title={meta?.transliteration ?? `Сура ${surahNumber}`}
@@ -963,11 +939,11 @@ export function SurahScreen({
         onText={() => setTypographyOpen(true)}
         onListen={() => setListenOpen(true)}
         menu={<>
-          <button onClick={()=>setThemeOpen(true)}>Оформление</button>
-          <button onClick={()=>setJumpOpen(true)}>К аяту</button>
-          <button onClick={()=>setOfflineOpen(true)}>Аудио без интернета</button>
-          <button aria-pressed={showArabic} disabled={!showRu} onClick={()=>setShowArabic(!showArabic)}>{showArabic?'Скрыть':'Показать'} арабский текст</button>
-          <button aria-pressed={showRu} disabled={!showArabic} onClick={()=>setShowRu(!showRu)}>{showRu?'Скрыть':'Показать'} перевод</button>
+          <button onClick={()=>setThemeOpen(true)}><Appearance size={19}/>Оформление</button>
+          <button onClick={()=>setJumpOpen(true)}><Search size={19}/>К аяту</button>
+          <button onClick={()=>setOfflineOpen(true)}><Download size={19}/>Аудио без интернета</button>
+          <button aria-pressed={showArabic} disabled={!showRu} onClick={()=>setShowArabic(!showArabic)}>{showArabic ? <EyeOff size={19}/> : <Eye size={19}/>}{showArabic?'Скрыть':'Показать'} арабский текст</button>
+          <button aria-pressed={showRu} disabled={!showArabic} onClick={()=>setShowRu(!showRu)}>{showRu ? <EyeOff size={19}/> : <Eye size={19}/>}{showRu?'Скрыть':'Показать'} перевод</button>
         </>}
       />
       {offlineOpen && <SettingsSheet title="Аудио без интернета" onClose={()=>setOfflineOpen(false)}>
@@ -991,6 +967,10 @@ export function SurahScreen({
         <TypographySettings
           reciter={reciter} setReciter={setReciter}
           surahNumber={surahNumber}
+          playWhole={whole && reciterHasSurah(reciter,surahNumber) ? () => {
+            audio.playSurah(surahNumber, meta?.ayahs ?? 1);
+            closeAll();
+          } : undefined}
           pause={() => { if(audio.audioState === 'playing') audio.pause(); }} listen={listenOpen}
           arabicSize={arabicSize} setArabicSize={setArabicSize}
           ruSize={ruSize} setRuSize={setRuSize}
@@ -1036,14 +1016,6 @@ export function SurahScreen({
           position: 'relative', zIndex: 1,
         }}
       >
-        {whole && <div style={{textAlign:'center'}}>
-          <button className="home-tool" style={{width:'auto',padding:'0 16px',minHeight:44}}
-            onClick={() => !reciterHasSurah(reciter, surahNumber) ? setListenOpen(true)
-              : audio.currentSurah === surahNumber ? handlePlayPause() : audio.playSurah(surahNumber, meta?.ayahs ?? 1)}>
-            {!reciterHasSurah(reciter, surahNumber) ? 'Нет записи · Сменить чтеца'
-              : audio.currentSurah === surahNumber && audio.audioState === 'playing' ? 'Пауза' : 'Слушать суру целиком'}
-          </button>
-        </div>}
         {/* Surah header — Arabic surah_header glyph from QCF (real mushaf header) */}
         {meta && (
           <SurahTitleBlock meta={meta} decor={feed?.decor ?? null} />
@@ -1082,15 +1054,17 @@ export function SurahScreen({
             гарантия, что scroll-to-anchor + word-highlight найдут
             DOM-ноду. */}
         {!feedLoading && quranSources && feed && feed.ayahs.length > 0 && (() => {
-          const targetAyah = initialAyah ?? null;
-          const activeAyahNum = activeVerseKey
+          // Render enough text below the saved verse to align it at the top
+          // before the first frame, even when the chapter is still mounting.
+          const targetAyah = eagerAnchor + 5;
+          const activeAyahNum = audio.currentSurah === surahNumber && activeVerseKey
             ? parseInt(activeVerseKey.split(':')[1] ?? '0', 10) || null
             : null;
           // Цель прыжка тоже поднимает границу: без неё аят, до которого
           // не дошёл постепенный монтаж, никогда не появится в DOM, и
           // прыжок будет ждать вечно.
           const forceTarget = Math.max(
-            targetAyah ?? 0, activeAyahNum ?? 0, pendingJump ?? 0,
+            targetAyah, activeAyahNum ?? 0, pendingJump ? pendingJump + 5 : 0,
           );
           return (
           <AyahFeedList
@@ -1132,22 +1106,7 @@ export function SurahScreen({
         })()}
       </div>
 
-      {/* ── BottomDock ────────────────────────────────────────────────────── */}
-      {!typographyOpen && !listenOpen && audio.currentSurah && (
-        <BottomDock
-          readerLabel={reciterById(reciter).label}
-          readerSubtitle={`${SURAH_BY_NUMBER[audio.currentSurah]?.transliteration}${audio.currentAyah ? ` · Аят ${audio.currentAyah}` : ''}`}
-          audioState={audio.audioState}
-          currentAyah={audio.currentAyah}
-          progress={tick.progress}
-          playbackRate={audio.playbackRate}
-          onPlayPause={handlePlayPause}
-          onPrev={audio.prev}
-          onNext={audio.next}
-          onCyclePlaybackRate={audio.cyclePlaybackRate}
-          onClose={audio.stopAll}
-        />
-      )}
+
     </div>
   );
 }
@@ -1264,7 +1223,7 @@ function AyahFeedList({
     // Шесть покрывают первый экран при любом кегле, остальные подъезжают
     // батчами в простое — человек этого уже не замечает.
     initial: 6,
-    batch: 30,
+    batch: 12,
     forceUpTo,
     resetKey,
   });
@@ -1408,19 +1367,6 @@ const AyahRow = memo(function AyahRow({
       className={`ayah-row${isActive ? ' active' : ''}`}
       style={{ scrollMarginTop: screenHeaderOffset(12) }}
     >
-      <div className="verse-meta" style={{
-        display: 'flex', alignItems: 'center',
-        gap: '8px', marginBottom: '4px',
-      }}>
-        <span title={`Страница ${entry.pageNum}`}>{entry.surah}:{entry.ayah}</span>
-        <BookmarkBtn surah={entry.surah} ayah={entry.ayah} />
-
-        {onPlay && <PlayBtn
-          isActive={isActive}
-          audioState={audioState}
-          onPlay={() => onPlay(entry.surah, entry.ayah)}
-        />}
-      </div>
       {/* Arabic — QCF V4 default; ArabicAyahRouter switches to V1 or
           Uthmani rendering based on the reader's font preference. */}
       {showArabic && (
@@ -1460,13 +1406,25 @@ const AyahRow = memo(function AyahRow({
         </p>
       )}
 
+      <div className="verse-meta" style={{
+        display: 'flex', alignItems: 'center',
+        gap: '8px', marginTop: '4px',
+      }}>
+        <span title={`Страница ${entry.pageNum}`}>{entry.surah}:{entry.ayah}</span>
+
+        {onPlay && <PlayBtn
+          isActive={isActive}
+          audioState={audioState}
+          onPlay={() => onPlay(entry.surah, entry.ayah)}
+        />}
+      </div>
     </article>
   );
 });
 
 function AyahFeedSkeleton() {
   return (
-    <div>
+    <div data-ayah-placeholder="">
       {Array.from({ length: 4 }).map((_, i) => (
         <div
           key={i}
@@ -1491,25 +1449,6 @@ function AyahFeedSkeleton() {
         </div>
       ))}
     </div>
-  );
-}
-
-/** Bookmark button — manages its own local state */
-function BookmarkBtn({ surah, ayah }: { surah: number; ayah: number }) {
-  const [marked, setMarked] = useState(() => isBookmarked(surah, ayah));
-  return (
-    <button
-      aria-label={marked ? 'Убрать из закладок' : 'В закладки'}
-      onClick={e => { e.stopPropagation(); setMarked(toggleBookmark(surah, ayah)); }}
-      className="icon-btn"
-      data-active={marked}
-      style={{
-        width: '40px', height: '40px', marginInlineStart: 'auto',
-        color: marked ? 'var(--text-primary)' : 'var(--text-tertiary)',
-      }}
-    >
-      <BookmarkIcon isFilled={marked} />
-    </button>
   );
 }
 

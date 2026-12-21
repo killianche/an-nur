@@ -1,6 +1,6 @@
 import { GLASS_BLUR } from '../lib/glass';
 import { useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { ALL_THEMES, THEME_LABELS, isLightTheme, type Theme } from '../hooks/useTheme';
 import {
   AURORA_COLOURS, readAuroraPalette, writeAuroraPalette,
@@ -79,7 +79,7 @@ export function SettingsSheet({
   anchorEl,
 }: {
   onClose: () => void;
-  children: ReactNode;
+  children?: ReactNode | ((close: () => void) => ReactNode);
   reader?: boolean;
   gallery?: boolean;
   readerHeader?: (close: () => void) => ReactNode;
@@ -104,6 +104,13 @@ export function SettingsSheet({
 }) {
   // Both placements share the same React-state-driven entrance animation;
   // bottom-sheet additionally supports swipe-down dismissal.
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const [level] = useState(() => document.querySelectorAll('[data-reading-sheet]').length);
+  const layer = 110 + level * 2;
+  const onTop = () => {
+    const stack = document.querySelectorAll('[data-reading-sheet]');
+    return stack[stack.length - 1] === sheetRef.current;
+  };
   const closing = useRef<number | null>(null);
   const onClose = () => {
     if (closing.current !== null) return;
@@ -113,6 +120,7 @@ export function SettingsSheet({
   const [open, setOpen]         = useState(false);
   const [dragging, setDragging] = useState(false);
   const [dragY, setDragY]       = useState(0);
+  const dragStartX = useRef(0);
   const dragStartY              = useRef<number | null>(null);
 
   // На телефоне «привязанная к кнопке карточка» вырождается: панель
@@ -128,7 +136,9 @@ export function SettingsSheet({
     // rAF so the first paint commits the offscreen position before we
     // flip to `open`, otherwise React batches and the slide animation
     // never plays.
-    const id = requestAnimationFrame(() => { if (closing.current === null) setOpen(true); });
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => { if (closing.current === null) setOpen(true); });
+    });
     return () => {
       cancelAnimationFrame(id);
       if (closing.current !== null) window.clearTimeout(closing.current);
@@ -151,10 +161,15 @@ export function SettingsSheet({
     let pushed = false;
     queueMicrotask(() => {
       if (!mounted) return;
-      history.pushState({ ...history.state, sheet: true }, '');
+      history.pushState({ ...history.state, sheet: true, readingSheetDepth: level + 1 }, '');
       pushed = true;
     });
-    const onPop = () => { closedByPop.current = true; onClose(); };
+    const onPop = (e: PopStateEvent) => {
+      // Closing a child by its own button pops back to this very sheet.
+      if ((e.state?.readingSheetDepth ?? 0) >= level + 1 || !onTop()) return;
+      closedByPop.current = true;
+      onClose();
+    };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
@@ -166,7 +181,7 @@ export function SettingsSheet({
 
   // Esc — для десктопа и внешней клавиатуры.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && onTop()) onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,15 +193,19 @@ export function SettingsSheet({
   const lastMove = useRef<{ y: number; t: number } | null>(null);
   const velocity = useRef(0);
 
-  const sheetRef = useRef<HTMLDivElement>(null);
   // dragY нужен и в обработчике конца жеста, и в нативном touchmove —
   // держим копию в ref, чтобы не пересоздавать слушатель на каждый кадр.
   const dragYRef = useRef(0);
 
+  const edge = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isBottom) return;
+    edge.current = null;
+    if (!isBottom || !onTop() || e.touches.length !== 1) return;
+    const { clientX: x, clientY: startY } = e.touches[0];
+    if (x <= 24 && !(e.target as Element).closest('input')) edge.current = { x, y: startY };
     if (e.currentTarget.scrollTop > 0 || (e.target as Element).closest('input')) return;
     const y = e.touches[0].clientY;
+    dragStartX.current = e.touches[0].clientX;
     dragStartY.current = y;
     lastMove.current = { y, t: e.timeStamp };
     velocity.current = 0;
@@ -215,6 +234,11 @@ export function SettingsSheet({
       const y = e.touches[0].clientY;
       const dy = y - dragStartY.current;
 
+      if (!dragYRef.current && (Math.abs(e.touches[0].clientX - dragStartX.current) > Math.abs(dy) || e.defaultPrevented)) {
+        dragStartY.current = null;
+        setDragging(false);
+        return;
+      }
       if (dy <= 0) {
         // Палец пошёл вверх — отдаём жест прокрутке и забываем drag.
         if (dragYRef.current === 0) {
@@ -262,7 +286,13 @@ export function SettingsSheet({
     document.addEventListener('click', swallow, { capture: true, once: true });
   };
 
-  const onTouchEnd = () => {
+  const onTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = edge.current;
+    edge.current = null;
+    if (start && onTop() && !dragYRef.current) {
+      const { clientX: x, clientY: y } = e.changedTouches[0];
+      if (x - start.x > Math.max(56, Math.abs(y - start.y) * 1.5)) onClose();
+    }
     if (!isBottom || dragStartY.current == null) return;
     const dy = dragYRef.current;
     if (dy > 6) swallowNextClick();
@@ -392,9 +422,12 @@ export function SettingsSheet({
           смена шрифта видна, но панель теперь явно «поверх». */}
       <div
         onClick={onClose}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={() => { edge.current = null; dragStartY.current = null; }}
         aria-hidden
         style={{
-          position: 'fixed', inset: 0, zIndex: gallery ? 101 : 39,
+          position: 'fixed', inset: 0, zIndex: layer, touchAction: 'none',
           background: reader && !readerHeader ? 'transparent' : 'rgba(0,0,0,0.18)',
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
@@ -413,6 +446,7 @@ export function SettingsSheet({
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onTouchCancel={() => {
+          edge.current = null;
           dragYRef.current = 0;
           dragStartY.current = lastMove.current = null;
           setDragY(0);
@@ -420,14 +454,14 @@ export function SettingsSheet({
         }}
         style={{
           position: 'fixed',
-          zIndex: 40,
+          zIndex: layer + 1, overscrollBehavior: 'contain',
           // Материал, грань, блик и тени приходят классом `.liquid-glass`;
           // размытие — инлайном оттуда же, где и у остальных панелей: из CSS
           // его съедает минификатор (см. `src/lib/glass.ts`).
           ...GLASS_BLUR,
           overflowY: 'auto',
           touchAction: 'pan-y',
-          transition: dragging
+          transition: dragging || matchMedia('(prefers-reduced-motion: reduce)').matches
             ? 'none'
             : 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease',
           ...positionStyles,
@@ -437,7 +471,7 @@ export function SettingsSheet({
             maxHeight: 'min(86dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px))',
             padding: '7px 16px 22px', borderRadius: 35,
             border: '1px solid var(--nav-glint)', boxShadow: 'var(--sheet-shadow)',
-            opacity: open ? 1 : 0, zIndex: 102,
+            opacity: open ? 1 : 0,
           } : {}),
           ...(reader ? { width:'min(480px, calc(100vw - 18px))', bottom:'max(12px, env(safe-area-inset-bottom))',
             maxHeight:'min(82vh, calc(100% - env(safe-area-inset-top) - 60px))',
@@ -489,7 +523,7 @@ export function SettingsSheet({
             <SheetCloseButton onClose={onClose} />
           </div>
         )}
-        {children}
+        {typeof children === 'function' ? children(onClose) : children}
       </div>
     </>,
     document.body,
@@ -665,39 +699,7 @@ export function ReciterCard({ reciter, onPick }: {
   );
 }
 
-/**
- * MushafReadingSettings — поповер кнопки «Аа» в полноэкранном мусхафе.
- *
- * Здесь живёт всё, что относится к ЧТЕНИЮ страницы: каким начертанием она
- * набрана и чьим голосом читается. Оформление (тема, сияние, подсветка
- * слова) осталось за соседней кнопкой — так у каждой кнопки одна тема, и
- * не приходится гадать, в какой из двух искать нужное.
- *
- * Прежде «Аа» просто перебирала шрифты по кругу, а выбор шрифта заодно
- * лежал в поповере оформления. Выбор чтеца в полноэкранном режиме был
- * недоступен вовсе — за ним приходилось выходить в ленту.
- */
-export function MushafReadingSettings({
-  font, setFont, reciter, setReciter, onClose, anchorEl,
-}: {
-  font: MushafFontId;
-  setFont: (font: MushafFontId) => void;
-  reciter: ReciterId;
-  setReciter: (id: ReciterId) => void;
-  onClose: () => void;
-  anchorEl?: HTMLElement | null;
-}) {
-  return (
-    <SettingsSheet onClose={onClose} title="Чтение" placement="top-popover" anchorEl={anchorEl}>
-      <div style={{ display: 'grid', gap: '10px' }}>
-        <MushafFontCard font={font} onPick={setFont} />
-        <ReciterCard reciter={reciter} onPick={setReciter} />
-      </div>
-    </SettingsSheet>
-  );
-}
-
-function MushafFontCard({ font, onPick }: {
+export function MushafFontCard({ font, onPick }: {
   font: MushafFontId;
   onPick: (font: MushafFontId) => void;
 }) {
@@ -815,7 +817,12 @@ function ThemePicker({ theme, setTheme }: Pick<ThemeProps, 'theme' | 'setTheme'>
     <div className="theme-tiles" role="group" aria-label="Темы">
       {ALL_THEMES.map(id => (
         <button key={id} type="button" aria-pressed={theme === id}
-          onClick={() => setTheme(id)}>
+          onClick={() => {
+            if (id === theme) return;
+            if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              document.startViewTransition(() => flushSync(() => setTheme(id)));
+            } else setTheme(id);
+          }}>
           <span aria-hidden className={`theme-tile tile-${id}`}>
             {theme === id && <span className="theme-tick"><Check size={14} /></span>}
           </span>
@@ -837,6 +844,7 @@ type TypographyProps = {
   surahNumber: number;
   pause: () => void;
   listen: boolean;
+  playWhole?: () => void;
   arabicSize: number;
   setArabicSize: (value: number) => void;
   ruSize: number;
@@ -851,7 +859,7 @@ type TypographyProps = {
 
 type LangTab = 'arabic' | 'russian';
 
-function ReciterList({reciter, setReciter, pause, surahNumber = 1}: TypographyProps) {
+export function ReciterList({reciter, setReciter, pause, surahNumber, playWhole}: Pick<TypographyProps,'reciter'|'setReciter'|'pause'|'surahNumber'|'playWhole'>) {
   const [auto, setAuto] = useState(getAutoScroll);
   const [playing, setPlaying] = useState<ReciterId>();
   const [error, setError] = useState(false);
@@ -889,6 +897,9 @@ function ReciterList({reciter, setReciter, pause, surahNumber = 1}: TypographyPr
     void node.play().catch(() => finish(true));
   }
   return <>
+    {playWhole && <button className="reader-box auto-row" onClick={() => {stop(); playWhole();}}>
+      <Play size={18}/>Воспроизвести с начала
+    </button>}
     {!reciterById(reciter).timelineOnly && <button className="reader-box auto-row" role="switch" aria-checked={auto} onClick={() => {
       setAutoScrollPref(!auto); setAuto(!auto);
     }}>

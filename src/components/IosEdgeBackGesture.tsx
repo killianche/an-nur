@@ -13,16 +13,27 @@ type Drag = { move: (dx: number) => void; reset: () => void; commit: () => void 
 function bindSwipe(el: HTMLElement, edge: boolean, begin: (sign: number) => Drag | null) {
   let start: Touch | null = null;
   let drag: Drag | null = null;
+  let settling = false;
   let sign = 0, last = 0, time = 0, speed = 0, timer = 0;
   function cancel() {
+    settling = false;
+    el.removeEventListener('transitionend', settled);
     clearTimeout(timer);
     timer = 0;
     start = null;
     drag?.reset();
     drag = null;
   }
+  function settled(e?: TransitionEvent) {
+    if (e && (e.target !== el || e.propertyName !== 'transform')) return;
+    clearTimeout(timer);
+    timer = 0;
+    el.removeEventListener('transitionend', settled);
+    if (settling) drag?.commit();
+    else cancel();
+  }
   function down(e: TouchEvent) {
-    if (timer) return;
+    if (timer || settling) return;
     cancel();
     const target = e.target;
     if (!(target instanceof Element) || e.touches.length !== 1 || history.state?.sheet ||
@@ -70,11 +81,10 @@ function bindSwipe(el: HTMLElement, edge: boolean, begin: (sign: number) => Drag
     const ms = reduced() ? 0 : commit && !edge ? 0 : 175;
     el.style.transition = 'transform ' + ms + 'ms ' + easing + ', opacity ' + ms + 'ms ease';
     if (ms) drag.move(commit ? innerWidth : 0);
-    timer = window.setTimeout(() => {
-      timer = 0;
-      if (commit) drag?.commit();
-      else cancel();
-    }, ms);
+    settling = commit;
+    if (!ms) return settled();
+    el.addEventListener('transitionend', settled);
+    timer = window.setTimeout(settled, ms + 60);
   }
   el.addEventListener('touchstart', down, { passive: true });
   el.addEventListener('touchmove', move, { passive: false });
@@ -137,6 +147,8 @@ export function IosEdgeBackGesture({ currentScreenRef, preview, onBack }: {
       behind.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;background:var(--surface);z-index:0;transform:translateZ(0)';
       const content = el.querySelector<HTMLElement>('.screen-content')!;
       const savedY = window.scrollY;
+      const extent = Math.max(0, el.offsetHeight - innerHeight);
+      const width = innerWidth;
       let mounted = false;
       return {
         move(dx) {
@@ -147,13 +159,13 @@ export function IosEdgeBackGesture({ currentScreenRef, preview, onBack }: {
             el.before(behind);
             // Keep fixed chrome viewport-sized when the transformed route
             // becomes its containing block. Preserve document scroll extent.
-            el.style.marginBottom = Math.max(0, el.offsetHeight - innerHeight) + 'px';
+            el.style.marginBottom = extent + 'px';
             el.style.height = innerHeight + 'px';
             content.style.top = -savedY + 'px';
             el.style.boxShadow = '-6px 0 22px #24170220';
           }
           behind.style.transition = el.style.transition;
-          behind.style.transform = 'translate3d(' + (dx - innerWidth) * .2 + 'px,0,0)';
+          behind.style.transform = 'translate3d(' + (dx - width) * .2 + 'px,0,0)';
           el.style.transform = 'translate3d(' + dx + 'px,' + savedY + 'px,0)';
         },
         reset() {

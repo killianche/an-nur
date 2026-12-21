@@ -12,3 +12,15 @@
 .dua-tabs button {flex:1;font:600 clamp(12px,3.5vw,15px) Inter,sans-serif;color:var(--text-secondary)}
 .dua-tabs button[aria-pressed=true] {background:var(--surface);color:var(--text-primary);box-shadow:0 1px 5px #0001}
 .dua-page footer {margin:14px 8px 0}
+.dua-page {touch-action:pan-y pinch-zoom}
+.dua-meta {position:sticky;top:-9px;background:var(--surface);padding:6px 0;z-index:2}
+.dua-meta>span {flex:1;font-size:clamp(12px,3.6vw,15px)}
+.dua-meta .reader-tools {gap:0;color:var(--nav-ink);background:var(--nav-fill)}
+.reader-sheet .dua-meta .reader-tools button {box-shadow:none;background:none;border:0}
+.dua-copy {display:grid;align-items:start}
+.dua-copy p {grid-area:1/1;min-width:0}
+.dua-copy p[aria-hidden=true] {visibility:hidden;opacity:0;pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference) {
+  .dua-copy p {transition:opacity .17s ease,visibility .17s}
+  .dua-copy p[aria-hidden=false] {transition:opacity .17s ease}
+}

@@ -1,6 +1,7 @@
+import { usePageSwipe, revealPage } from '../hooks/usePageSwipe';
 import { GLASS_BLUR } from '../lib/glass';
 import {
-  type ReactNode, useEffect, useMemo, useRef, useState,
+  useLayoutEffect, useEffect, useMemo, useRef, useState,
 } from 'react';
 import '../components/reader.css';
 import './dua-sheet.css';
@@ -90,9 +91,11 @@ export function DuaScreen({ theme, setTheme }: Props) {
     try { localStorage.setItem('dua.list', JSON.stringify(ids)); } catch { /* До закрытия вкладки. */ }
   }
 
+  const index = filtered.findIndex(e => e.id === openId);
+  const selected = filtered[index];
   const typography = (
         <AzkarTypographySettings
-          inline={!!openId} title="Текст дуа"
+          dua
           showArabic={prefs.showArabic}
           setShowArabic={v => { writeDuaPref('showArabic', v); reloadPrefs(); }}
           showRussian={prefs.showRussian}
@@ -112,7 +115,6 @@ export function DuaScreen({ theme, setTheme }: Props) {
           translitFont={prefs.translitFont}
           setTranslitFont={(v: LatinFontId) => { writeDuaLatinFont('translitFont', v); reloadPrefs(); }}
           onClose={() => setTypographyOpen(false)}
-          anchorEl={typographyBtnRef.current}
         />
   );
 
@@ -126,7 +128,7 @@ export function DuaScreen({ theme, setTheme }: Props) {
         />
       )}
 
-      {typographyOpen && !openId && typography}
+      {typographyOpen && typography}
 
 
       <header className="home-header">
@@ -190,16 +192,17 @@ export function DuaScreen({ theme, setTheme }: Props) {
                     <TabDua size={22} isFilled={favorite} />
                   </button>
                 </div>
-                {active && (
-                  <DuaCard entry={e} favorite={favorite} onFavorite={() => toggleFavorite(e.id)}
-                    onClose={() => setOpenId(null)} settings={typography} prefs={prefs} count={counts[e.id] ?? 0}
-                    onCount={() => inc(e.id)} onResetCount={() => reset(e.id)} />
-                )}
               </div>
             );
           })}
         </>
       )}
+      {selected && <DuaCard entry={selected} favorite={favorites.includes(selected.id)}
+        onFavorite={() => toggleFavorite(selected.id)} onClose={() => setOpenId(null)}
+        onText={() => setTypographyOpen(true)} onTheme={() => setThemeOpen(true)}
+        onStep={step => { if (filtered[index + step]) open(filtered[index + step]); }}
+        prefs={prefs} count={counts[selected.id] ?? 0} onCount={() => inc(selected.id)}
+        onResetCount={() => reset(selected.id)} />}
     </ReadingHome>
   );
 }
@@ -254,18 +257,30 @@ function CategoryChips({ data, value, onChange }: {
   );
 }
 
-function DuaCard({ entry, favorite, onFavorite, onClose, settings, prefs, count, onCount, onResetCount }: {
+function DuaCard({ entry, favorite, onFavorite, onClose, onText, onTheme, onStep, prefs, count, onCount, onResetCount }: {
   entry: DuaEntry;
   favorite: boolean;
   onFavorite: () => void;
   onClose: () => void;
-  settings: ReactNode;
+  onText: () => void;
+  onTheme: () => void;
+  onStep: (step: -1 | 1) => void;
   prefs: DuaPrefs;
   count: number;
   onCount: () => void;
   onResetCount: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const article = useRef<HTMLElement>(null);
+  const direction = useRef(0);
+  const swipe = usePageSwipe(step => { direction.current = step; onStep(step); });
+  useLayoutEffect(() => {
+    const node = article.current;
+    if (!node || !direction.current) return;
+    node.closest('[data-reading-sheet]')?.scrollTo({top:0,behavior:'instant'});
+    revealPage(node, direction.current);
+    direction.current = 0;
+    setNotice('');
+  }, [entry.id]);
   const [translit, setTranslit] = useState(false);
   const [notice, setNotice] = useState('');
   const font = azkarFontConfig(prefs.arabicFont);
@@ -273,8 +288,7 @@ function DuaCard({ entry, favorite, onFavorite, onClose, settings, prefs, count,
   const russian = prefs.showRussian && entry.russian;
   const pronunciation = prefs.showTranslit && entry.translit_ru;
   const showPronunciation = pronunciation && (translit || !russian);
-  const face = showPronunciation ? prefs.translitFont : prefs.russianFont;
-  const scale = showPronunciation ? prefs.translitScale : prefs.russianScale;
+
   const source = entry.refs?.join(' · ');
   const text = [entry.title_ru, entry.arabic, entry.russian, entry.translit_ru, source].filter(Boolean).join('\n\n');
 
@@ -292,40 +306,48 @@ function DuaCard({ entry, favorite, onFavorite, onClose, settings, prefs, count,
   }
 
   return <SettingsSheet reader title={entry.title_ru} onClose={onClose}
-    readerHeader={close => editing ? <div className="reader-bar">
-      <strong>Текст дуа</strong><button style={GLASS_BLUR} onClick={() => setEditing(false)}>Готово</button>
-    </div> : <div className="dua-meta">
+    readerHeader={close => <div className="dua-meta">
       <button aria-pressed={favorite} aria-label={favorite ? 'Убрать из моего списка' : 'Добавить в мой список'} onClick={onFavorite}>
         <TabDua size={22} isFilled={favorite}/>
       </button>
       <span>{source}</span>
+      <div className="reader-tools reader-pane" style={GLASS_BLUR}>
+        <button aria-label="Текст и шрифты" onClick={onText}>Аа</button>
+        <button aria-label="Оформление" onClick={onTheme}><Appearance size={19}/></button>
+      </div>
       <button style={GLASS_BLUR} aria-label="Закрыть" onClick={close}><Close size={18}/></button>
     </div>}>
-    {editing ? settings : <article className="dua-page">
+    <article className="dua-page" ref={article} {...swipe}>
       <h2>{entry.title_ru}</h2>
       {prefs.showArabic && <div lang="ar" dir="rtl" style={{
         fontFamily:font.stack, fontSize:30 * font.sizeMul * prefs.arabicScale, lineHeight:Math.max(font.lineHeight, 1.95)
       }}>{entry.arabic}</div>}
       {repeat && <TasbihPill current={count} target={repeat} onTap={onCount} onReset={onResetCount}/>}
       {russian && pronunciation && <div className="dua-tabs">
-        <button aria-pressed={!translit} onClick={() => setTranslit(false)}>Перевод</button>
-        <button aria-pressed={translit} onClick={() => setTranslit(true)}>Транскрипция</button>
+        <button aria-pressed={!showPronunciation} onClick={() => setTranslit(false)}>Перевод</button>
+        <button aria-pressed={!!showPronunciation} onClick={() => setTranslit(true)}>Транскрипция</button>
       </div>}
-      {(russian || pronunciation) && <p style={{
-        fontFamily:latinStack(face), fontWeight:latinWeight(face),
-        fontSize:18 * scale + latinSizeBump(face),
-      }}>{showPronunciation ? pronunciation : russian}</p>}
+      <div className="dua-copy">
+        {([['russian',russian,!!showPronunciation],['translit',pronunciation,!showPronunciation]] as const)
+          .map(([lang,body,hidden]) => {
+            if (!body) return null;
+            const face = prefs[`${lang}Font`];
+            return <p key={lang} aria-hidden={hidden} style={{
+              fontFamily:latinStack(face), fontWeight:latinWeight(face),
+              fontSize:18 * prefs[`${lang}Scale`] + latinSizeBump(face),
+            }}>{body}</p>;
+          })}
+      </div>
       {notice && <small role="status">{notice}</small>}
       <footer>
         <button aria-label="Копировать" onClick={() => send(false)}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M8 8h13v13H8zM4 16H3V3h13v1"/></svg>
         </button>
-        <button aria-label="Настроить текст" onClick={() => setEditing(true)}><Typography/></button>
         <button aria-label="Поделиться" onClick={() => send(true)}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/></svg>
         </button>
       </footer>
-    </article>}
+    </article>
   </SettingsSheet>;
 }
 

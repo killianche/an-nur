@@ -2,10 +2,21 @@
   color:white; background:#0c1125; text-align:center;
   --night-muted:#c4c4d5;
 }
-.night-player ~ .edge-glass {background:transparent}
+.reader-sheet:has(.night-player) {
+  background:var(--stage,#0c1125);
+  color:white;
+  --hairline-strong:#ffffff60;
+}
+.reader-sheet .night-player {margin:0 -16px -18px}
+.reader-sheet .np-stage {padding:0 18px 18px; min-height:min(68dvh,610px); gap:clamp(10px,2dvh,22px)}
+.reader-sheet .np-sky {min-height:clamp(68px,17dvh,170px)}
+.reader-sheet .np-stage footer span {overflow-wrap:anywhere}
+@media(max-width:355px) {
+  .reader-sheet .np-stage {padding-inline:9px}
+  .reader-sheet .np-stage footer button {font-size:12px;padding-inline:6px}
+}
 .np-stage {
-  box-sizing:border-box; min-height:100dvh; max-width:600px; margin:auto;
-  padding:calc(env(safe-area-inset-top) + 10px) clamp(14px,5vw,26px) calc(env(safe-area-inset-bottom) + 18px);
+  box-sizing:border-box; max-width:600px; margin:auto;
   display:flex; flex-direction:column; gap:clamp(12px,2.7dvh,26px);
   background:linear-gradient(#0c1125 3%,transparent 27%,transparent 39%,#0c1125 57%),
     url(/arches/evening.svg) center 8% / auto 57% no-repeat;

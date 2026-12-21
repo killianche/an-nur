@@ -45,7 +45,7 @@
   margin: auto;
   max-width: 720px;
   height: calc(99px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, var(--home-paper, var(--surface)) 72%);
+  background: linear-gradient(transparent, var(--edge-bottom, var(--surface)) 72%);
   pointer-events: none;
 }
 .home-header {

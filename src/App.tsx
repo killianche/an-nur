@@ -11,7 +11,7 @@ import { CosmicLayer } from './components/CosmicLayer';
 import { PaperLayer } from './components/PaperLayer';
 import { StatusBarScrim } from './components/StatusBarScrim';
 import { AudioErrorPlate } from './components/AudioErrorPlate';
-import { MiniPlayer } from './components/MiniPlayer';
+import { PlaybackPanel } from './components/MiniPlayer';
 import {
   IosEdgeBackGesture, TabPage,
   type IosBackPreview,
@@ -31,13 +31,12 @@ import { reconcile, stepsToQuranHome } from './lib/screenStack';
 
 // Keep frequent navigation destinations synchronous so a loading
 // placeholder never becomes the incoming animation frame.
-const SurahScreen = lazy(() => import('./screens/SurahScreen').then(m => ({ default: m.SurahScreen })));
+import { SurahScreen } from './screens/SurahScreen';
 const MushafScreen = lazy(() => import('./screens/MushafScreen').then(m => ({ default: m.MushafScreen })));
 const TasbihScreen = lazy(() => import('./screens/TasbihScreen'));
 import { AzkarScreen } from './screens/AzkarScreen';
 import { DuaScreen } from './screens/DuaScreen';
 import { AzkarCategoryScreen } from './screens/AzkarCategoryScreen';
-const PlayerScreen = lazy(() => import('./screens/PlayerScreen').then(m => ({ default: m.PlayerScreen })));
 const BookmarksScreen = lazy(() => import('./screens/BookmarksScreen').then(m => ({ default: m.BookmarksScreen })));
 const PrayerTimesScreen = lazy(() => import('./screens/PrayerTimesScreen').then(m => ({ default: m.PrayerTimesScreen })));
 const QiblaScreen = lazy(() => import('./screens/QiblaScreen').then(m => ({ default: m.QiblaScreen })));
@@ -71,11 +70,6 @@ type Screen =
   // Кибла ушла из вкладок: открывается с экрана намаза и имеет свою
   // запись в истории, поэтому системная «назад» возвращает к намазу.
   | { name: 'qibla' }
-  // Плеер — отдельный экран, а не лист поверх: слушают Коран иначе, чем
-  // читают, и у слушания своя запись в истории. Что именно звучит, экран
-  // не хранит — это состояние общего аудио, иначе оно разошлось бы с
-  // полоской на вкладках.
-  | { name: 'player' }
   // Юридические документы — вложенный экран, а не ссылка наружу: они
   // лежат в пакете и обязаны открываться без интернета.
   | { name: 'document'; doc: DocumentId };
@@ -116,6 +110,7 @@ export default function App() {
    * реагировать на собственный переход» не нужны — главный источник ошибок
    * в таких схемах снимается дизайном.
    */
+  const surahSearch = useRef('');
   const [stack, setStack] = useState<Screen[]>([INITIAL_SCREEN]);
   const screen = stack[stack.length - 1];
   /**
@@ -129,7 +124,6 @@ export default function App() {
   const stackRef = useRef<Screen[]>([INITIAL_SCREEN]);
   const previews = useRef(new WeakMap<Screen, IosBackPreview>());
   const backPreview = previews.current.get(screen);
-  const positions = useRef(new WeakMap<Screen, number>());
   const pendingBack = useRef(false);
   const quranHomePreviewRef = useRef<IosBackPreview | null>(null);
   const isCosmic = themeMode(theme) === 'cosmic';
@@ -160,7 +154,6 @@ export default function App() {
    */
   const navigate = (next: Screen) => {
     if (pendingBack.current || screen !== stackRef.current[stackRef.current.length - 1]) return;
-    positions.current.set(screen, window.scrollY);
     // Позицию уходящей вкладки снимаем ЗДЕСЬ, а не в эффекте: к моменту
     // эффекта новый экран уже мог сбросить скролл (SurahScreen делает
     // это, когда восстанавливать нечего), и мы записали бы ноль.
@@ -305,7 +298,7 @@ export default function App() {
   useEffect(() => { applyHighlightVars(theme); }, [theme]);
 
   // Нативный статус-бар (iOS + Android) под тему.  В вебе no-op.
-  useEffect(() => { syncStatusBarToTheme(screen.name === 'player' ? 'dark' : theme); }, [theme, screen.name]);
+  useEffect(() => { syncStatusBarToTheme(theme); }, [theme, screen.name]);
 
   // Снять нативный сплэш после первого отрисованного кадра.  Конфиг
   // держит заставку до явного вызова (launchAutoHide: false), поэтому
@@ -419,6 +412,7 @@ export default function App() {
           />
         </ErrorBoundary>
         </Suspense>
+        <PlaybackPanel reader />
       </Shell>
     );
   }
@@ -464,18 +458,6 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="TasbihScreen" onReset={goBack}>
           <TasbihScreen onBack={goBack} />
-        </ErrorBoundary>
-        </Suspense>
-      </Shell>
-    );
-  }
-
-  if (screen.name === 'player') {
-    return (
-      <Shell key="player" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant} onEdgeBack={goBack} edgeBackPreview={backPreview}>
-        <Suspense fallback={<ScreenFallback />}>
-        <ErrorBoundary name="PlayerScreen" onReset={goBack}>
-          <PlayerScreen onBack={goBack} />
         </ErrorBoundary>
         </Suspense>
       </Shell>
@@ -558,7 +540,7 @@ export default function App() {
       <Suspense key={tab} fallback={<ScreenFallback />}>
       {tab === 'quran' && (
         <ErrorBoundary name="SurahPicker">
-          <SurahPicker
+          <SurahPicker searchRef={surahSearch}
             onSelectSurah={(n, ayah) => navigate({ name: 'surah', number: n, initialAyah: ayah })}
             onBookmarks={() => navigate({ name: 'bookmarks' })}
             onAccount={() => navigate({ name: 'account' })}
@@ -593,9 +575,7 @@ export default function App() {
       )}
       </Suspense>
       </TabPage>
-      {/* Полоска звучащей суры. Только на вкладках: в ленте и мусхафе свой
-          плеер, и две панели разом были бы лишними. */}
-      <MiniPlayer onOpen={() => navigate({ name: 'player' })} />
+      <PlaybackPanel />
       {/* Отказ звука говорит словами: чтение идёт из сети, и молчаливая
           остановка читается как поломка приложения. */}
       <AudioErrorPlate />

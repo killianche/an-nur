@@ -1,4 +1,4 @@
-import { useSheetExit } from '../hooks/useSheetExit';
+import { PlaybackPanel } from '../components/MiniPlayer';
 /**
  * MushafScreen — чтение мусхафа страницами, только арабский.
  *
@@ -32,11 +32,11 @@ import { useSheetExit } from '../hooks/useSheetExit';
  */
 
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Appearance, BookOpen, Typography, ICON_SIZE } from '../components/icons';
-import { BottomDock } from '../components/BottomDock';
+import { Appearance } from '../components/icons';
 import { QcfMushafPage } from '../components/QcfMushafPage';
 import { FontErrorBanner } from '../components/FontErrorBanner';
-import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
+import { ReaderHeader } from '../components/ReaderHeader';
+import { screenHeaderOffset } from '../components/ScreenHeader';
 import {
   isStripAligned, pageAtScrollLeft, scrollLeftForPage, stripSettleTolerance, stripWidth,
 } from '../lib/mushafStrip';
@@ -49,7 +49,7 @@ import {
  * подпрыгивал на 18 px. Держать зазор в двух местах нельзя.
  */
 const PAGE_GUTTER = 18;
-import { MushafReadingSettings, ThemeSettings } from '../components/ReadingSettings';
+import { MushafFontCard, ReciterList, SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
 import { SURAH_BY_NUMBER } from '../content/surahs';
 import { useAudioActions, useAudioState, useAudioTick } from '../hooks/AudioProvider';
 import { ensurePage, preloadPage, useQcfPage } from '../hooks/useQcfPage';
@@ -118,9 +118,9 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
   const [headerVisible, setHeaderVisible] = useState(true);
   const [themeOpen, setThemeOpen] = useState(false);
   const [readingOpen, setReadingOpen] = useState(false);
-  const readingBtnRef = useRef<HTMLButtonElement>(null);
+  const [listenOpen, setListenOpen] = useState(false);
   const [mushafFont, setMushafFontState] = useState<MushafFontId>(readMushafFont);
-  const themeBtnRef = useRef<HTMLButtonElement>(null);
+
 
   // Звук общий на всё приложение (`AudioProvider`): чтение суры переживает
   // уход с экрана, а чтец один на ленту и мусхаф. Раньше он жил двумя
@@ -469,6 +469,7 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
       longPressTimer.current = setTimeout(() => {
         if (!touch.current) return;
         touch.current.longPressed = true;
+        followsAudio.current = false;
         setSelected(verseKey);
       }, 460);
     }
@@ -594,8 +595,10 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
   const activeVerseKey = mushafActiveVerseKey(audio.currentSurah, audio.currentAyah);
   const wholeTrack = reciterById(reciter).timelineOnly;
   const chosenSurah = Number(selected?.split(':')[0]);
-  const selectedIsActive = !!selected && activeVerseKey === selected;
-  const selectedAudioState = audioStateForVerse(selected, activeVerseKey, audio.audioState);
+  const preview = selected && !followsAudio.current && (wholeTrack
+    ? chosenSurah !== audio.currentSurah || audio.audioState === 'idle'
+    : audioStateForVerse(selected, activeVerseKey, audio.audioState) === 'idle');
+  const clearSelection = () => { followsAudio.current = false; setSelected(null); };
 
   // Полноэкранный мусхаф следует за очередью так же, как лента следует
   // за активным аятом: плеер, выделение и страница не остаются позади
@@ -627,70 +630,27 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
       overflow: 'hidden',
       background: 'transparent',
     }}>
-      <ScreenHeader
-          visible={headerVisible}
-          title={title}
-          subtitle={`Страница ${page} · Джуз ${juzOfPage(page)}`}
-          onBack={onBack}
-          actions={[
-          ...(onOpenFeed ? [{
-            key: 'feed',
-            label: 'Вернуться к ленте с переводом',
-            icon: <BookOpen size={ICON_SIZE.lg} />,
-            onClick: () => {
-              const { surah, ayah } = surahAyahOfPage(page, edition);
-              onOpenFeed(surah, ayah);
-            },
-          }] : []),
-          {
-            key: 'mushaf-reading',
-            // Кнопка открывает выбор, а не перебирает варианты по кругу.
-            // Перебор годился, пока вариант был один — шрифт; с чтецом это
-            // уже два независимых списка, и цикл по ним был бы угадайкой.
-            label: 'Чтение: шрифт и чтец',
-            icon: <Typography size={ICON_SIZE.lg} />,
-            active: readingOpen,
-            ref: readingBtnRef,
-            onClick: () => {
-              setThemeOpen(false);
-              setReadingOpen(v => !v);
-            },
-          },
-          {
-            key: 'theme',
-            label: 'Оформление',
-            icon: <Appearance size={ICON_SIZE.lg} />,
-            active: themeOpen,
-            ref: themeBtnRef,
-            onClick: () => {
-              // Пока человек открывает оформление и выбирает цветной
-              // вариант, текущий файл уже едет в фоне.
-              warmCurrentTajweed();
-              setReadingOpen(false);
-              setThemeOpen(v => !v);
-            },
-          },
-          ]}
+      <ReaderHeader visible={headerVisible} title={title}
+        subtitle={`Стр. ${page} · Джуз ${juzOfPage(page)}`}
+        onBack={onBack} bookLabel="Вернуться к ленте с переводом"
+        onBook={onOpenFeed ? () => {
+          const { surah, ayah } = surahAyahOfPage(page, edition);
+          onOpenFeed(surah, ayah);
+        } : undefined}
+        active={readingOpen ? 'text' : listenOpen ? 'listen' : undefined}
+        onText={() => setReadingOpen(true)} onListen={() => setListenOpen(true)}
+        menu={<button onClick={() => { warmCurrentTajweed(); setThemeOpen(true); }}>
+          <Appearance size={19}/>Оформление
+        </button>}
       />
-
-      {themeOpen && (
-        <ThemeSettings
-          theme={theme} setTheme={setTheme}
-          onClose={() => setThemeOpen(false)}
-          anchorEl={themeBtnRef.current}
-        />
-      )}
-
-      {readingOpen && (
-        <MushafReadingSettings
-          font={mushafFont}
-          setFont={setMushafFont}
-          reciter={reciter}
-          setReciter={setReciter}
-          onClose={() => setReadingOpen(false)}
-          anchorEl={readingBtnRef.current}
-        />
-      )}
+      {themeOpen && <ThemeSettings theme={theme} setTheme={setTheme} onClose={() => setThemeOpen(false)} />}
+      {readingOpen && <SettingsSheet reader title="Чтение" onClose={() => setReadingOpen(false)}>
+        <MushafFontCard font={mushafFont} onPick={setMushafFont} />
+      </SettingsSheet>}
+      {listenOpen && <SettingsSheet reader title="Прослушивание" onClose={() => setListenOpen(false)}>
+        <ReciterList reciter={reciter} setReciter={setReciter}
+          surahNumber={surahAyahOfPage(page,edition).surah} pause={audio.pause} />
+      </SettingsSheet>}
 
       {/* ── Страница ─────────────────────────────────────────────────── */}
       <div
@@ -818,46 +778,22 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
 
       </div>
 
-      {/* ── Лист выбранного аята ─────────────────────────────────────── */}
-      {selected && wholeTrack && <div style={{position:'absolute',zIndex:45,bottom:0,left:0,right:0,
-        background:'var(--surface)',padding:'10px 12px calc(10px + env(safe-area-inset-bottom))',textAlign:'center'}}>
-        <button className="home-tool" style={{width:'auto',display:'inline-flex',padding:'0 16px'}}
-          onClick={() => {
-            if (!reciterHasSurah(reciter, chosenSurah)) { setSelected(null); setReadingOpen(true); }
-            else if (audio.currentSurah !== chosenSurah) audio.playSurah(chosenSurah, SURAH_BY_NUMBER[chosenSurah].ayahs);
-            else if (audio.audioState === 'playing') audio.pause();
-            else audio.resume();
-          }}>
-          {!reciterHasSurah(reciter, chosenSurah) ? 'Нет записи · Сменить чтеца'
-            : audio.currentSurah === chosenSurah && audio.audioState === 'playing' ? 'Пауза' : 'Слушать суру целиком'}
-        </button>
-        <button className="home-tool" style={{display:'inline-flex'}} aria-label="Закрыть плеер" onClick={() => { audio.stopAll(); setSelected(null); }}>×</button>
-      </div>}
-      {selected && !wholeTrack && (
-        <AyahSheet
-          verseKey={selected}
-          audioState={selectedAudioState}
-          progress={selectedIsActive ? tick.progress : 0}
-          playbackRate={audio.playbackRate}
-          currentAyah={selectedIsActive ? audio.currentAyah : Number(selected.split(':')[1])}
-          onPlayPause={() => {
-            const [s, a] = selected.split(':').map(Number);
-            // Звук запущен отсюда — значит странице можно следовать за ним.
+      <PlaybackPanel reader onClear={clearSelection} selection={preview && selected ? {
+        surah: chosenSurah, ayah: Number(selected.split(':')[1]),
+        unavailable: !reciterHasSurah(reciter, chosenSurah),
+        play: () => {
+          if (!reciterHasSurah(reciter, chosenSurah)) {
+            clearSelection();
+            setListenOpen(true);
+          } else if (wholeTrack) {
+            clearSelection();
+            audio.playSurah(chosenSurah, SURAH_BY_NUMBER[chosenSurah].ayahs);
+          } else {
             followsAudio.current = true;
-            audio.handlePlay(s, a, SURAH_BY_NUMBER[s]?.ayahs ?? a);
-          }}
-          onPrev={audio.prev}
-          onNext={audio.next}
-          onCyclePlaybackRate={audio.cyclePlaybackRate}
-          onClose={() => {
-            // Без листа плеер в этом режиме был бы скрыт. Закрытие листа
-            // поэтому одновременно останавливает звук, а не оставляет
-            // невидимое воспроизведение без доступной кнопки Stop.
-            audio.stopAll();
-            setSelected(null);
-          }}
-        />
-      )}
+            audio.handlePlay(chosenSurah, Number(selected.split(':')[1]), SURAH_BY_NUMBER[chosenSurah].ayahs);
+          }
+        },
+      } : undefined} />
     </div>
   );
 }
@@ -1025,71 +961,4 @@ function MushafPageSkeleton() {
 function clampPage(n: number): number {
   if (!Number.isFinite(n)) return MUSHAF_FIRST_PAGE;
   return Math.min(MUSHAF_LAST_PAGE, Math.max(MUSHAF_FIRST_PAGE, Math.round(n)));
-}
-
-/**
- * Компактный плеер выбранного аята.
- *
- * Плеер закреплён поверх нижней системной области и не участвует в flex-
- * расчёте. Поэтому его появление не уменьшает страницу и не запускает
- * повторный подбор кегля мусхафа.
- */
-function AyahSheet({
-  verseKey,
-  audioState,
-  progress,
-  playbackRate,
-  currentAyah,
-  onPlayPause,
-  onPrev,
-  onNext,
-  onCyclePlaybackRate,
-  onClose: dismiss,
-}: {
-  verseKey: string;
-  audioState: 'idle' | 'loading' | 'playing' | 'paused';
-  progress: number;
-  playbackRate: number;
-  currentAyah: number | null;
-  onPlayPause: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onCyclePlaybackRate: () => void;
-  onClose: () => void;
-}) {
-  const { closing, onClose } = useSheetExit(dismiss);
-  return (
-    <div
-      role="dialog"
-      aria-label={`Аят ${verseKey}`}
-      style={{
-        position: 'absolute', zIndex: 45,
-        left: 0, right: 0, bottom: 0,
-        width: '100%',
-        display: 'flex', flexDirection: 'column',
-        background: 'var(--surface)',
-        borderTop: '1px solid var(--hairline)',
-        borderTopLeftRadius: '14px', borderTopRightRadius: '14px',
-        boxShadow: '0 -8px 32px rgba(0,0,0,0.28)',
-        padding: '5px 8px calc(env(safe-area-inset-bottom) + 5px)',
-        animation: closing ? 'sheet-out 180ms ease-in forwards' : 'sheet-up 0.22s cubic-bezier(0.22,1,0.36,1)',
-      }}
-    >
-      <div>
-        <BottomDock
-          layout="inline"
-          inlineLabel={verseKey}
-          audioState={audioState}
-          currentAyah={currentAyah}
-          progress={progress}
-          playbackRate={playbackRate}
-          onPlayPause={onPlayPause}
-          onPrev={onPrev}
-          onNext={onNext}
-          onCyclePlaybackRate={onCyclePlaybackRate}
-          onClose={onClose}
-        />
-      </div>
-    </div>
-  );
 }

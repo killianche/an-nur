@@ -1,50 +1,8 @@
-/**
- * MiniPlayer — полоска звучащей суры над нижней панелью.
- *
- * ── Зачем ─────────────────────────────────────────────────────────────
- *
- * Плеер в разделах чтения (лента, мусхаф) уже есть — это `BottomDock`. Но
- * на вкладках его нет, и включённая с главного экрана сура звучала «из
- * ниоткуда»: остановить её было негде, вернуться к ней тоже.
- *
- * ── Почему появляется сам, а не живёт кнопкой ─────────────────────────
- *
- * Владелец предлагал добавить на главную кнопку плеера. Кнопка, которая
- * ничего не делает, пока ничего не играет, — это лишний элемент в списке
- * из 114 строк. Полоска появляется, когда звук пошёл, и исчезает, когда
- * его нет: она сама себе объяснение.
- *
- * ── Управление прямо в полоске ────────────────────────────────────────
- *
- * Владелец попросил не гонять его в полный плеер ради паузы и соседнего
- * аята. Поэтому здесь есть переход по аятам, пауза, скорость и остановка —
- * всё, что нужно на ходу, в один тап.
- *
- * Смена чтеца сюда НЕ вынесена намеренно: полоска и так несёт пять органов
- * управления. Чтец меняется тапом по названию — это открывает полный плеер,
- * где он и живёт, — и ещё кнопкой «Аа» в полноэкранном мусхафе.
- *
- * ── Порядок веса на полоске (06.09.2026) ──────────────────────────────
- *
- * Владелец: «дизайн плеера улучши». На прежней полоске самым тяжёлым
- * элементом была рамка вокруг «1×» — то есть скорость, вещь, которую
- * трогают раз в месяц, кричала громче кнопки «пауза». Разложено по
- * важности:
- *
- *   эквалайзер и название → пауза → соседние аяты → скорость → остановка
- *
- * Скорость стала простым текстом без рамки; остановка отделена волоском,
- * чтобы её не задевали, целясь в «следующий аят».
- *
- * ── Что здесь НЕ делается ─────────────────────────────────────────────
- *
- * Полоска не подписывается на прогресс и позицию слова. Ей нужны только
- * номер суры, аят и состояние — иначе каждый кадр воспроизведения
- * перерисовывал бы её поверх списка сур. Поэтому «живость» показывает
- * анимированный эквалайзер (чистый CSS, ноль ре-рендеров), а не шкала.
- */
-
-import { useEffect } from 'react';
+import { SkipTime } from './SkipTime';
+import { PlayerScreen } from '../screens/PlayerScreen';
+import { ErrorBoundary } from './ErrorBoundary';
+/** Shared playback controls for the home tabs and verse reader. */
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipBack, SkipForward, Close, ICON_SIZE } from './icons';
 import { useAudioActions, useAudioState } from '../hooks/AudioProvider';
 import { SURAH_BY_NUMBER } from '../content/surahs';
@@ -56,16 +14,38 @@ import { TAB_BAR_BODY, TAB_BAR_BOTTOM } from './TabBar';
 const HEIGHT = 58;
 const GAP = 6;
 
-export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
-  const { currentSurah, currentAyah, audioState, reciter, playbackRate } = useAudioState();
+type PanelProps = {
+  reader?: boolean;
+  // A long press in the mushaf selects a verse before any audio starts.
+  selection?: { surah: number; ayah: number; play: () => void; unavailable: boolean };
+  onClear?: () => void;
+};
+
+export function PlaybackPanel(props: PanelProps) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <MiniPlayer {...props} onOpen={() => setOpen(true)} />
+    {open && <ErrorBoundary name="PlayerScreen" onReset={() => setOpen(false)}>
+      <PlayerScreen onBack={() => setOpen(false)} />
+    </ErrorBoundary>}
+  </>;
+}
+
+function MiniPlayer({ onOpen, reader, selection, onClear }: PanelProps & { onOpen: () => void }) {
+  const state = useAudioState();
+  const { reciter, playbackRate } = state;
+  const currentSurah = selection?.surah ?? state.currentSurah;
+  const currentAyah = selection?.ayah ?? state.currentAyah;
+  const audioState = selection ? 'idle' : state.audioState;
   const audio = useAudioActions();
 
   // Полоска перекрывает низ экрана, а её высота известна только ей. Чтобы
   // последняя строка списка не пряталась под ней, она объявляет занятое
   // место переменной, а экраны вкладок добавляют его к своему отступу.
   // Иначе во время чтения сура 114 наполовину уходила под панель.
-  const visible = Boolean(currentSurah) && audioState !== 'idle';
-  useEffect(() => {
+  const visible = Boolean(selection) || (Boolean(currentSurah) && audioState !== 'idle');
+  const appear = useRef(!visible);
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (visible) root.style.setProperty('--mini-player-space', `${HEIGHT + GAP}px`);
     else root.style.removeProperty('--mini-player-space');
@@ -74,14 +54,16 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
 
   if (!visible || !currentSurah) return null;
   const meta = SURAH_BY_NUMBER[currentSurah];
+  const whole = reciterById(reciter).timelineOnly;
   const playing = audioState === 'playing';
   const loading = audioState === 'loading';
 
   return (
     <div
       role="region"
-      aria-label="Звучит сейчас"
-      className="liquid-glass"
+      aria-label={selection ? 'Выбрано для чтения' : 'Звучит сейчас'}
+      className="mini-player liquid-glass"
+      data-appear={appear.current || undefined}
       style={{
         ...GLASS_BLUR,
         position: 'fixed',
@@ -91,7 +73,7 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
         // панели должны читаться одной стопкой, а не случайной парой.
         // Считаем от той же координаты, что и сама капсула: иначе панель
         // опустилась бы, а полоска плеера осталась висеть на прежнем месте.
-        bottom: `calc(${TAB_BAR_BOTTOM} + ${TAB_BAR_BODY + GAP}px)`,
+        bottom: reader ? 'max(12px,env(safe-area-inset-bottom))' : `calc(${TAB_BAR_BOTTOM} + ${TAB_BAR_BODY + GAP}px)`,
         zIndex: 39,
         maxWidth: '560px',
         margin: '0 auto',
@@ -105,8 +87,8 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
       }}
     >
       <button
-        onClick={onOpen}
-        aria-label={`Открыть плеер: ${meta?.transliteration ?? currentSurah}`}
+        onClick={selection?.play ?? onOpen}
+        aria-label={selection ? (selection.unavailable ? 'Сменить чтеца' : 'Слушать') : `Открыть плеер: ${meta?.transliteration ?? currentSurah}`}
         style={{
           flex: 1, minWidth: 0,
           display: 'flex', alignItems: 'center', gap: '10px',
@@ -160,18 +142,21 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
             fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
-            {currentAyah ? `Аят ${currentAyah} · ` : ''}{reciterById(reciter).label}
+            {selection?.unavailable ? 'Сменить чтеца' : <>
+              {!whole && currentAyah ? `Аят ${currentAyah} · ` : ''}{reciterById(reciter).label}
+            </>}
           </span>
         </span>
       </button>
 
       <button
-        onClick={() => audio.prev()}
-        aria-label={currentAyah ? 'Предыдущий аят' : 'Предыдущая сура'}
+        disabled={!!selection || loading}
+        onClick={whole ? () => audio.skipSeconds(-10) : audio.prev}
+        aria-label={whole ? 'Назад на 10 секунд' : 'Предыдущий аят'}
         className="icon-btn"
         style={{ flexShrink: 0, width: '38px', height: '44px', color: 'var(--text-secondary)' }}
       >
-        <SkipBack size={ICON_SIZE.sm} />
+        {whole ? <SkipTime/> : <SkipBack size={ICON_SIZE.sm} />}
       </button>
 
       <button
@@ -180,12 +165,13 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
           // Во время загрузки кнопка не работает: повторный тап запускал бы
           // воспроизведение заново поверх ещё не начавшегося.
           if (loading) return;
+          if (selection) return selection.play();
           if (playing) audio.pause();
           // Продолжаем с места паузы: `resume` отпускает тот же элемент, а
           // не начинает аят заново.
           else audio.resume();
         }}
-        aria-label={loading ? 'Загрузка' : playing ? 'Пауза' : 'Продолжить'}
+        aria-label={selection ? (selection.unavailable ? 'Сменить чтеца' : 'Воспроизвести') : loading ? 'Загрузка' : playing ? 'Пауза' : 'Продолжить'}
         className="icon-btn"
         style={{
           flexShrink: 0,
@@ -202,12 +188,13 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
       </button>
 
       <button
-        onClick={() => audio.next()}
-        aria-label={currentAyah ? 'Следующий аят' : 'Следующая сура'}
+        disabled={!!selection || loading}
+        onClick={whole ? () => audio.skipSeconds(10) : audio.next}
+        aria-label={whole ? 'Вперёд на 10 секунд' : 'Следующий аят'}
         className="icon-btn"
         style={{ flexShrink: 0, width: '38px', height: '44px', color: 'var(--text-secondary)' }}
       >
-        <SkipForward size={ICON_SIZE.sm} />
+        {whole ? <SkipTime forward/> : <SkipForward size={ICON_SIZE.sm} />}
       </button>
 
       <button
@@ -245,9 +232,9 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
       />
 
       <button
-        onClick={() => audio.stopAll()}
-        aria-label="Остановить чтение"
-        title="Остановить чтение"
+        onClick={() => { if (!selection) audio.stopAll(); onClear?.(); }}
+        aria-label={selection ? 'Закрыть' : 'Остановить чтение'}
+        title={selection ? 'Закрыть' : 'Остановить чтение'}
         className="icon-btn"
         // Мишень 40×44 и цвет secondary: промах по этой кнопке стоит дороже
         // прочих (звук выключается совсем), а третичный цвет не дотягивал до

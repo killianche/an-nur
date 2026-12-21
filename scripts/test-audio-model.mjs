@@ -896,6 +896,26 @@ group('Мой список дуа', () => {
   localStorage.removeItem('dua.hidden.v1');
 });
 
+const { ALL_THEMES } = await import('../src/hooks/useTheme.ts');
+group('Темы: иллюстрации азкаров и оттенки панелей', () => {
+  const css = readFileSync(resolve(ROOT, 'src/styles/chrome.css'), 'utf8');
+  const art = new Set();
+  const blocks = ALL_THEMES.map(theme => {
+    const block = css.split(`html[data-theme="${theme}"]`)[1]?.split('}')[0] ?? '';
+    for (const [property, time] of [['dawn', 'morning'], ['dusk', 'evening']]) {
+      const url = `/themes/azkar/${theme}-${time}.webp`;
+      check(`${theme}: ${time}`, block.includes(`--${property}:url('${url}')`), true);
+      art.add(readFileSync(resolve(ROOT, 'public' + url), 'base64'));
+    }
+    return block;
+  });
+  check('иллюстрации не повторяются', art.size, ALL_THEMES.length * 2);
+  for (const name of ['edge-top', 'edge-bottom', 'nav-fill', 'dock-pill']) {
+    const values = blocks.map(css => css.split('--' + name + ':')[1]?.split(';')[0]).filter(Boolean);
+    check(`свой оттенок ${name} для каждой темы`, new Set(values).size, ALL_THEMES.length);
+  }
+});
+
 // ─── Стек экранов ─────────────────────────────────────────────────────
 //
 // Навигация — то место, где ошибка не падает, а тихо уводит человека не

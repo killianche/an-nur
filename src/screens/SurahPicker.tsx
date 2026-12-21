@@ -24,6 +24,7 @@ const CAP_LABEL: React.CSSProperties = {
 };
 
 type Props = {
+  searchRef: React.MutableRefObject<string>;
   onSelectSurah: (number: number, ayah?: number) => void;
   onBookmarks?: () => void;
   theme: Theme;
@@ -41,8 +42,12 @@ function ayahWord(n: number): string {
   return 'аятов';
 }
 
-export function SurahPicker({ onSelectSurah, onBookmarks, onAccount, theme, setTheme }: Props) {
-  const [query, setQuery] = useState('');
+export function SurahPicker({ searchRef, onSelectSurah, onBookmarks, onAccount, theme, setTheme }: Props) {
+  const [query, updateQuery] = useState(searchRef.current);
+  const setQuery = (value: string) => {
+    searchRef.current = value;
+    updateQuery(value);
+  };
   const [themeOpen, setThemeOpen] = useState(false);
   const themeBtnRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -67,13 +72,6 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onAccount, theme, setT
     Number.isInteger(r.ayah) && r.ayah > 0 && r.ayah <= SURAH_BY_NUMBER[r.surah]?.ayahs
   ), []);
   const resume = lastRead ? SURAH_BY_NUMBER[lastRead.surah] : SURAHS[0];
-  const [alphabetic, setAlphabetic] = useState(() => {
-    try { return localStorage.getItem('surahSort') === 'alpha'; } catch { return false; }
-  });
-  const sorted = useMemo(() => alphabetic
-    ? [...SURAHS].sort((a, b) => a.transliteration.localeCompare(b.transliteration, 'ru'))
-    : SURAHS, [alphabetic]);
-
   return (
     <ReadingHome>
       {themeOpen && (
@@ -116,7 +114,7 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onAccount, theme, setT
           action={lastRead ? 'Продолжить' : 'Начать чтение'}
           onClick={() => onSelectSurah(resume.number, lastRead?.ayah)}
         >
-          <Arch image="morning" />
+          <Arch image="quran" />
         </ReadingCover>
       )}
       <div className="home-search">
@@ -132,24 +130,13 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onAccount, theme, setT
       {searching
         ? <SearchResults results={results} onOpen={onSelectSurah} />
         : <>
-            <div className="home-sort" role="group" aria-label="Сортировка сур">
-              {['По порядку', 'По алфавиту'].map((text, i) => (
-                <button key={text} aria-pressed={alphabetic === (i === 1)} onClick={() => {
-                  setAlphabetic(i === 1);
-                  try { localStorage.setItem('surahSort', i ? 'alpha' : 'number'); } catch { /* Только на этом экране */ }
-                }}>{text}</button>
-              ))}
-              <span>{SURAHS.length} сур</span>
-            </div>
-            <SurahList surahs={sorted} onSelect={onSelectSurah} />
-            {!alphabetic && (
-              <FastScrubber enabled={FAST_SCROLL.surahList} count={SURAHS.length}
+            <SurahList surahs={SURAHS} onSelect={onSelectSurah} />
+            <FastScrubber enabled={FAST_SCROLL.surahList} count={SURAHS.length}
                 topInset={72} bottomInset={TAB_BAR_HEIGHT + 24}
                 startAt={сураПодПальцем} onScrub={кСуре} canStart={(t, y) =>
                   !!t?.closest('[data-surah]') || (!!t?.matches('.reading-home') &&
                     !!document.elementFromPoint(window.innerWidth / 2, y)?.closest('[data-surah]'))}
                 label={n => ({ big: String(n), small: SURAH_BY_NUMBER[n]?.transliteration })} />
-            )}
           </>
       }
     </ReadingHome>

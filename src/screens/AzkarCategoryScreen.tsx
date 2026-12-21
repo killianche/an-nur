@@ -1,8 +1,9 @@
+import { usePageSwipe, revealPage } from '../hooks/usePageSwipe';
+import { Appearance } from '../components/icons';
 /**
  * AzkarCategoryScreen — horizontal swipe-carousel of azkar cards.
  *
- *  • One azkar = one full-viewport card.  Horizontal CSS scroll-snap
- *    gives native finger-swipe on touch and 2-finger horizontal scroll
+ *  • Each touch chooses one axis. CSS scroll-snap handles horizontal scroll
  *    on trackpads; the floating BottomDock's prev/next also scrolls
  *    the carousel programmatically (so it works on plain mice too).
  *  • Each card has its own vertical scroll for overflow content — the
@@ -213,6 +214,17 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   const [currentIndex, setCurrentIndex] = useState(0);
   const current = entries[currentIndex];
 
+  const swipe = usePageSwipe(step => {
+    const el = scrollerRef.current;
+    const index = currentIndex + step;
+    if (!el || !entries[index]) return;
+    el.scrollTo({ left:index * el.clientWidth, behavior:'instant' });
+    setCurrentIndex(index);
+    const card = el.children[index] as HTMLElement;
+    const content = card.firstElementChild;
+    if (content instanceof HTMLElement) revealPage(content, step);
+  });
+
   // Track current visible card via scroll position.  Read scrollLeft
   // and divide by container width; rAF-throttled so fast swipes don't
   // schedule a setState per frame.
@@ -345,7 +357,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
     }}>
       <ReaderHeader title={titleRu} subtitle={entries.length ? `${currentIndex + 1} из ${entries.length}` : undefined}
         onBack={onBack} onText={()=>setTypoOpen(true)}
-        menu={<button onClick={()=>setThemeOpen(true)}>Оформление</button>}/>
+        menu={<button onClick={()=>setThemeOpen(true)}><Appearance size={19}/>Оформление</button>}/>
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
@@ -417,6 +429,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
       {data && entries.length > 0 && (
         <div
           ref={scrollerRef}
+          {...swipe}
           role="region"
           aria-label="Azkar carousel"
           style={{
@@ -424,6 +437,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
             overflowX: 'auto',
             overflowY: 'hidden',
             scrollSnapType: 'x mandatory',
+            touchAction: 'pan-y pinch-zoom',
             // iOS momentum scrolling — without this the swipe ends with
             // an abrupt stop instead of decelerating naturally.
             WebkitOverflowScrolling: 'touch',
@@ -477,6 +491,8 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   // this handles vertical.
                   overflowY: 'auto',
                   overflowX: 'hidden',
+                  touchAction: 'pan-y pinch-zoom',
+                  overscrollBehaviorY: 'contain',
                   // Сверху — высота панели из самого компонента плюс
                   // воздух; раньше тут складывались вручную «56 + 56»
                   // под плавающую пилюлю и её отдельную плашку

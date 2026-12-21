@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useLayoutEffect } from 'react';
 
 /**
  * Темы хранятся по стабильным идентификаторам.
@@ -103,7 +103,7 @@ function readStoredTheme(): Theme {
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);

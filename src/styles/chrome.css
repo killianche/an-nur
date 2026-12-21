@@ -1,0 +1,109 @@
+/* The tint travels with the theme, the geometry belongs to the bar. */
+html[data-theme="light"] {
+  --edge-top:#ffffff; --edge-bottom:#f2f6fb; --nav-solid:#ffffff; --nav-fill:#ffffffd9;
+  --dock-active:#232938; --dock-muted:#525969; --dock-pill:#e2e9f1; --dock-light:#8eabd2;
+  --dawn:url('/themes/azkar/light-morning.webp'); --dusk:url('/themes/azkar/light-evening.webp');
+}
+html[data-theme="mushaf"] {
+  --edge-top:#fffdf4; --edge-bottom:#efe6d3; --nav-solid:#fbf7ec; --nav-fill:#fbf7ecd9;
+  --dock-active:#483820; --dock-muted:#675c4e; --dock-pill:#e6dcc5; --dock-light:#ac9055;
+  --dawn:url('/themes/azkar/mushaf-morning.webp'); --dusk:url('/themes/azkar/mushaf-evening.webp');
+}
+html[data-theme="aurora"] {
+  --edge-top:#fff5e0; --edge-bottom:#f5dfb7; --nav-solid:#fdf1d9; --nav-fill:#fdf1d9d9;
+  --dock-active:#603f19; --dock-muted:#775937; --dock-pill:#f1d299; --dock-light:#bd8635;
+  --dawn:url('/themes/azkar/aurora-morning.webp'); --dusk:url('/themes/azkar/aurora-evening.webp');
+}
+html[data-theme="dark"] {
+  --edge-top:#242629; --edge-bottom:#101115; --nav-solid:#24252a; --nav-fill:#24252ad9;
+  --dock-active:#f9faff; --dock-muted:#bbbec6; --dock-pill:#464950; --dock-light:#e6ebfa;
+  --dawn:url('/themes/azkar/dark-morning.webp'); --dusk:url('/themes/azkar/dark-evening.webp');
+}
+html[data-theme="aurora2"] {
+  --edge-top:#082621; --edge-bottom:#0d3732; --nav-solid:#0a211f; --nav-fill:#0a211fd9;
+  --dock-active:#9afadd; --dock-muted:#b5dcd4; --dock-pill:#17544a; --dock-light:#3bffb5;
+  --dawn:url('/themes/azkar/aurora2-morning.webp'); --dusk:url('/themes/azkar/aurora2-evening.webp');
+}
+html[data-theme="cosmos"] {
+  --edge-top:#121934; --edge-bottom:#241744; --nav-solid:#14132c; --nav-fill:#14132cd9;
+  --dock-active:#e1dbff; --dock-muted:#c2bcdb; --dock-pill:#433675; --dock-light:#b69eff;
+  --dawn:url('/themes/azkar/cosmos-morning.webp'); --dusk:url('/themes/azkar/cosmos-evening.webp');
+}
+html[data-theme="noor"] {
+  --edge-top:#fff4df; --edge-bottom:#f1dfc1; --nav-solid:#fff8ee; --nav-fill:#fff8eed9;
+  --dock-active:#754d0a; --dock-muted:#725d45; --dock-pill:#f3e0bc; --dock-light:#c28822;
+  --dawn:url('/themes/azkar/noor-morning.webp'); --dusk:url('/themes/azkar/noor-evening.webp');
+}
+html[data-theme="pixels"] {
+  --edge-top:#261049; --edge-bottom:#160937; --nav-solid:#210f3f; --nav-fill:#210f3fd9;
+  --dock-active:#ffd96b; --dock-muted:#d5baf5; --dock-pill:#51277c; --dock-light:#f8ac43;
+  --dawn:url('/themes/azkar/pixels-morning.webp'); --dusk:url('/themes/azkar/pixels-evening.webp');
+}
+html[data-theme="minaret"] {
+  --edge-top:#12218e; --edge-bottom:#081033; --nav-solid:#101848; --nav-fill:#101848d9;
+  --dock-active:#ffb88a; --dock-muted:#cdd6ff; --dock-pill:#2b3c9d; --dock-light:#ff832f;
+  --dawn:url('/themes/azkar/minaret-morning.webp'); --dusk:url('/themes/azkar/minaret-evening.webp');
+}
+html[data-theme="velvet"] {
+  --edge-top:#450b1d; --edge-bottom:#1b0411; --nav-solid:#320c1a; --nav-fill:#320c1ad9;
+  --dock-active:#ffdfbd; --dock-muted:#e5c2c0; --dock-pill:#6a1e39; --dock-light:#f4be98;
+  --dawn:url('/themes/azkar/velvet-morning.webp'); --dusk:url('/themes/azkar/velvet-evening.webp');
+}
+html[data-theme="medina"] {
+  --edge-top:#081934; --edge-bottom:#043329; --nav-solid:#081f29; --nav-fill:#081f29d9;
+  --dock-active:#ffdf99; --dock-muted:#c0dcd5; --dock-pill:#144b40; --dock-light:#edbf69;
+  --dawn:url('/themes/azkar/medina-morning.webp'); --dusk:url('/themes/azkar/medina-evening.webp');
+}
+html[data-theme="lapis"] {
+  --edge-top:#d9ecff; --edge-bottom:#c8dcff; --nav-solid:#f2f7ff; --nav-fill:#f2f7ffd9;
+  --dock-active:#123991; --dock-muted:#384f79; --dock-pill:#ccdeff; --dock-light:#407bea;
+  --dawn:url('/themes/azkar/lapis-morning.webp'); --dusk:url('/themes/azkar/lapis-evening.webp');
+}
+html[data-theme="mist"] {
+  --edge-top:#d9f0ed; --edge-bottom:#c0dfd3; --nav-solid:#effaf6; --nav-fill:#effaf6d9;
+  --dock-active:#115849; --dock-muted:#42685f; --dock-pill:#bfe4d7; --dock-light:#4caa91;
+  --dawn:url('/themes/azkar/mist-morning.webp'); --dusk:url('/themes/azkar/mist-evening.webp');
+}
+.home-arch-morning { background:var(--dawn) center/cover }
+.home-arch-evening { background:var(--dusk) center/cover }
+html[data-theme] .app-tabs {
+  --tab-accent:var(--dock-active);
+  --tab-icon:var(--dock-active);
+  --tab-muted:var(--dock-muted);
+  --tab-soft:var(--dock-pill);
+}
+html[data-theme] :is(.app-tabs.liquid-glass,.mini-player,.reader-player) {
+  background:linear-gradient(122deg, color-mix(in srgb,var(--dock-light) 11%,transparent), transparent 45%,var(--nav-edge)),var(--nav-fill);
+  border-color:color-mix(in srgb,var(--dock-light) 25%,var(--nav-edge));
+  box-shadow:inset 0 1px 1px var(--nav-glint),0 5px 22px #080d2017;
+}
+.app-tabs .tab-indicator::before {
+  border-radius:999px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--dock-light) 12%,transparent),transparent 65%),var(--tab-soft);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dock-light) 22%,transparent),inset 0 1px 1px var(--nav-glint);
+}
+html[data-theme] .edge-glass.top {
+  height:calc(env(safe-area-inset-top,0px) + 14px);
+  background:linear-gradient(var(--edge-top),var(--nav-fill));
+  --edge-mask:linear-gradient(black 48%, transparent);
+}
+html[data-theme] .edge-glass.bottom {
+  background:linear-gradient(to top,var(--edge-bottom),var(--nav-fill));
+  height:calc(env(safe-area-inset-bottom,0px) + 20px);
+}
+html[data-theme] .edge-glass.bottom.dock {
+  height:calc(env(safe-area-inset-bottom,0px) + 99px + var(--mini-player-space,0px));
+  --edge-mask:linear-gradient(to top,black 15%,#000b 55%,transparent);
+}
+html[data-theme] .reader-sheet:not(:has(.np-picker,.np-stage)),html[data-theme] [data-gallery].liquid-glass {
+  background:linear-gradient(145deg,var(--nav-fill),var(--surface) 78%),var(--nav-fill);
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme] :is(.app-tabs,.reader-sheet,.home-tool,.tab-indicator::before,.edge-glass,.reader-pane,.home-arch) {
+    transition-property:background-color,color,border-color,box-shadow,opacity;
+    transition-duration:180ms;
+  }
+  html[data-theme] .reader-sheet {transition-property:transform,opacity}
+  html[data-theme] .tab-indicator::before {transition:background-color 180ms,box-shadow 180ms}
+  html[data-theme] .tab-indicator {transition-timing-function:cubic-bezier(.22,.84,.26,1)}
+}

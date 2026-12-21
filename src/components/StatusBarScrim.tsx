@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 export function StatusBarScrim({ tabs }: { tabs: boolean }) {
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => {
       top.current?.classList.toggle('scrolled', window.scrollY > 2);
     };

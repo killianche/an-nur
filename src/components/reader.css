@@ -24,7 +24,7 @@
 }
 .reader-head::before {
   content:''; position:absolute; inset:calc(-6px - env(safe-area-inset-top)) -14px -6px;
-  background:linear-gradient(var(--surface),transparent); z-index:-1; pointer-events:none;
+  background:linear-gradient(var(--edge-top),transparent); z-index:-1; pointer-events:none;
 }
 .reader-head[aria-hidden=true] {opacity:0; visibility:hidden}
 .reader-head .reader-pane {pointer-events:auto}
@@ -32,6 +32,7 @@
 .reader-head[data-compact=true] .reader-title {opacity:0}
 .reader-head[data-azkar=true] {color:var(--text-tertiary)}
 .reader-head[data-azkar=true] .reader-title {text-align:center;font:500 15px/1.4 Inter,sans-serif}
+.reader-title small {overflow:hidden;text-overflow:ellipsis}
 .reader-title small,.reader-pane small {display:block; color:var(--text-secondary); font:400 13px/1.4 Inter,sans-serif; margin-top:3px}
 .reader-tools {display:flex; gap:4px; font:600 17px Inter,sans-serif}
 .reader-menu {position:absolute; top:56px; right:0; padding:6px; border-radius:24px; max-height:68vh; overflow:auto}
@@ -110,4 +111,25 @@ button.az-mark {position:fixed;bottom:max(30px, calc(env(safe-area-inset-bottom)
 :is([data-theme="dark"],[data-theme="cosmos"],[data-theme="aurora2"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) [data-reading-sheet] {
   --sheet-shadow: 0 -8px 28px rgb(0 0 0 / .26),
     0 0 0 .6px #ffffff24, inset 0 1px 1px #ffffff14;
+}
+.reader-head .reader-menu button {gap:12px;text-align:left}
+.reader-head .reader-menu svg {flex-shrink:0;color:var(--dock-active)}
+.reader-head .reader-menu {width:max-content;max-width:calc(100vw - 32px);transform-origin:top right}
+.type-controls>.auto-row {margin-bottom:14px}
+.font-tiles button {overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference) {
+  .reader-menu {transition:opacity .16s ease-out,transform .16s ease-out,visibility .16s}
+  .reader-sheet .type-controls,.reader-sheet>.reader-box {animation:content-in 150ms ease-out}
+  .mini-player[data-appear]:not([inert] *) {animation:menu-in 190ms ease-out}
+}
+@keyframes menu-in {from {opacity:0;transform:scale(.95)}}
+
+.reader-head .reader-menu[aria-hidden=true] {opacity:0;visibility:hidden;transform:scale(.95);pointer-events:none}
+@media(max-width:410px) {
+  .reader-head[data-azkar=false] .reader-title small {font-size:12px;letter-spacing:-.2px;word-spacing:-1px}
+}
+@media(max-width:385px) {
+  .reader-head {left:8px;right:8px;gap:4px}
+  .reader-head .reader-tools {gap:0}
+  .reader-head[data-azkar=false] .reader-title small {font-size:11px}
 }
