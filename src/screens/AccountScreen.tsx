@@ -56,6 +56,8 @@ import type { DocumentId } from './DocumentScreen';
 /** Версия из package.json, подставляется при сборке (см. vite.config.ts). */
 declare const __APP_VERSION__: string;
 
+const AUDIO_SECTION_TITLE = 'Скачанные аудио';
+
 type Props = {
   theme: Theme;
   setTheme: (t: Theme) => void;
@@ -92,7 +94,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
       zIndex: 1,
     }}>
       {audioOpen && (
-        <SettingsSheet reader title="Офлайн-аудио" onClose={() => setAudioOpen(false)}>
+        <SettingsSheet reader title={AUDIO_SECTION_TITLE} onClose={() => setAudioOpen(false)}>
           <FullQuranAudioManager />
         </SettingsSheet>
       )}
@@ -150,7 +152,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
           </div>
         </details>
         <button className="profile-row" aria-haspopup="dialog" onClick={() => setAudioOpen(true)}>
-          <Download/><span>Офлайн-аудио</span><ChevronRight size={16}/>
+          <Download/><span>{AUDIO_SECTION_TITLE}</span><ChevronRight size={16}/>
         </button>
       </Card>
 
@@ -218,7 +220,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
                   Удалятся имя, закладки, история чтения, список избранных
                   дуа, города намаза и все настройки текста. Отменить будет
                   нельзя. Скачанное аудио останется — его можно удалить в
-                  разделе «Офлайн-аудио» выше.
+                  разделе «{AUDIO_SECTION_TITLE}» выше.
                 </p>
                 <div style={{ display: 'flex', gap: 'var(--space-snug)' }}>
                   <button
