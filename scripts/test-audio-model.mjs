@@ -1666,6 +1666,7 @@ await groupAsync('Старую поаятную фонотеку не удваи
 
   check('на чистом устройстве собираем', shouldBuildSurahLibrary(0, 0), true);
   check('начатое сплошными продолжаем', shouldBuildSurahLibrary(10, 0), true);
+  check('смешанную фонотеку не расширяем без запроса', shouldBuildSurahLibrary(1, 6236), false);
   check('собранное не трогаем', shouldBuildSurahLibrary(114, 0), false);
 
   // Главное: 1.4 ГБ поаятных уже лежит — второй такой же комплект рядом

@@ -313,7 +313,9 @@ async function loadSurahFiles(): Promise<void> {
     if (!value) return;
     const parsed = JSON.parse(value) as Record<string, number[]>;
     for (const [k, list] of Object.entries(parsed)) {
-      if (Array.isArray(list)) surahFiles[k as ReciterId] = new Set(list);
+      if (Array.isArray(list)) {
+        surahFiles[k as ReciterId] = new Set(list.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_SURAHS));
+      }
     }
   } catch {
     // Потеря списка не страшна: файлы на диске останутся, а признак
@@ -360,8 +362,20 @@ function schedulePersist() {
   }, 500);
 }
 
-export async function persistNow(): Promise<void> {
-  if (!native) return;
+// Parallel downloads share two preference keys. Serialize snapshots so a slow
+// write cannot restore stale ayah flags after a successful replacement.
+let writes = Promise.resolve(true);
+export function persistNow(): Promise<boolean> {
+  if (persistTimer !== null) {
+    window.clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  writes = writes.then(saveIndex);
+  return writes;
+}
+
+async function saveIndex(): Promise<boolean> {
+  if (!native) return false;
   try {
     const { Preferences } = await import('@capacitor/preferences');
     const out: Record<string, string> = {};
@@ -375,12 +389,11 @@ export async function persistNow(): Promise<void> {
       if (set && set.size) сплошные[k] = [...set];
     }
     await Preferences.set({ key: SURAH_PREFS_KEY, value: JSON.stringify(сплошные) });
+    return true;
   } catch {
-    // Потеря индекса не критична — пересоберётся сканом.
+    return false;
   }
 }
-
-// ─── Изменение состояния ────────────────────────────────────────────────
 
 /** Отметить аят как лежащий на устройстве. */
 export function markDownloaded(reciter: ReciterId, surah: number, ayah: number): void {
@@ -389,96 +402,64 @@ export function markDownloaded(reciter: ReciterId, surah: number, ayah: number):
   schedulePersist();
 }
 
-/** Удалить с устройства всё аудио чтеца. */
+/** Remove only the named directory. Failure is harmless only if it is absent. */
+async function removeDirectory(path: string) {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const directory = Directory.LibraryNoCloud;
+  try {
+    await Filesystem.rmdir({ directory, path, recursive: true });
+  } catch (error) {
+    const split = path.lastIndexOf('/');
+    const parent = await Filesystem.readdir({ directory, path: path.slice(0, split) });
+    if (parent.files.some(f => f.name === path.slice(split + 1))) throw error;
+  }
+}
+
 export async function clearReciter(reciter: ReciterId): Promise<void> {
-  maps[reciter] = new Uint8Array(BITMAP_BYTES);
-  emit();
-  await persistNow();
   if (!native) return;
-  // Отметку снимаем ДО обращения к диску: если `rmdir` бросит, приложение не
-  // должно считать записи существующими — иначе воспроизведение полезет к
-  // файлу, которого уже нет, и оборвётся вместо ухода в сеть.
+  await removeDirectory(`${AUDIO_DIR}/${reciter}`);
+  maps[reciter] = new Uint8Array(BITMAP_BYTES);
   surahFiles[reciter]?.clear();
-  try {
-    const { Filesystem, Directory } = await import('@capacitor/filesystem');
-    await Filesystem.rmdir({
-      directory: Directory.LibraryNoCloud,
-      path: `${AUDIO_DIR}/${reciter}`,
-      recursive: true,
-    });
-  } catch {
-    // Папки могло не быть — не ошибка.
-  }
-}
-
-/**
- * Удалить ТОЛЬКО поаятные файлы чтеца, сохранив сплошные записи сур.
- *
- * 🔴 Зачем отдельная функция, а не `clearReciter`.
- *
- * Фонотека переехала на сплошные записи 06.09.2026, и у тех, кто качал
- * раньше, на диске остались 6236 поаятных файлов — до 1.4 ГБ, которые больше
- * ничего не дают: играет сплошная запись. Владелец 09.09.2026 разрешил
- * предложить им замену.
- *
- * `clearReciter` здесь не годится: он сносит каталог чтеца целиком вместе со
- * сплошными записями — человек нажал бы «освободить место» и остался бы без
- * скачанного Корана. Поэтому удаляем только числовые подпапки сур, где лежат
- * аяты; файлы `surah-N.mp3` лежат рядом и не трогаются.
- */
-export async function clearAyahFiles(reciter: ReciterId): Promise<void> {
-  maps[reciter] = new Uint8Array(BITMAP_BYTES);
   emit();
   await persistNow();
-  if (!native) return;
-  try {
-    const { Filesystem, Directory } = await import('@capacitor/filesystem');
-    for (let surah = 1; surah <= TOTAL_SURAHS; surah++) {
-      await Filesystem.rmdir({
-        directory: Directory.LibraryNoCloud,
-        path: `${AUDIO_DIR}/${reciter}/${surah}`,
-        recursive: true,
-      }).catch(() => { /* такой папки могло не быть — не ошибка */ });
-    }
-  } catch {
-    // Плагина нет — отметки всё равно сняты, приложение продолжит работать.
-  }
 }
 
-/** Удалить одну суру. */
-export async function clearSurah(reciter: ReciterId, surah: number): Promise<void> {
+async function removeLegacySurah(reciter: ReciterId, surah: number) {
+  if (!downloadedInSurah(reciter, surah)) return;
+  await removeDirectory(`${AUDIO_DIR}/${reciter}/${surah}`);
   const first = firstGlobalOfSurah(surah);
   for (let k = 0; k < ayahsInSurah(surah); k++) setBit(reciter, first + k, false);
-  surahFiles[reciter]?.delete(surah);
   emit();
   await persistNow();
-  if (!native) return;
-  try {
-    const { Filesystem, Directory } = await import('@capacitor/filesystem');
-    await Filesystem.rmdir({
-      directory: Directory.LibraryNoCloud,
-      path: `${AUDIO_DIR}/${reciter}/${surah}`,
-      recursive: true,
-    });
-    // И сплошную запись этой суры — она лежит рядом, а не в папке суры.
-    await Filesystem.deleteFile({
-      directory: Directory.LibraryNoCloud,
-      path: surahFilePath(reciter, surah),
-    }).catch(() => { /* файла могло не быть */ });
-  } catch {
-    /* нет папки — нечего удалять */
-  }
 }
 
-// ─── Пересборка индекса с диска ─────────────────────────────────────────
+/** Called only for an explicit upgrade, after checking the MP3 on disk. */
+export async function retireLegacySurah(reciter: ReciterId, surah: number) {
+  if (!native || !hasSurahFile(reciter, surah) || !(await persistNow())) {
+    throw new Error('Не удалось сохранить новую запись');
+  }
+  await removeLegacySurah(reciter, surah);
+}
 
-/**
- * Пересобрать карту чтеца, обойдя его папки.
- *
- * 114 readdir'ов вместо одного на 6236 записей — за это и разложены
- * аяты по подпапкам сур.  Вызывается, когда индекс потерян; в обычной
- * жизни не нужен.
- */
+export async function clearSurah(reciter: ReciterId, surah: number): Promise<void> {
+  if (!native) return;
+  await removeLegacySurah(reciter, surah);
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const path = surahFilePath(reciter, surah);
+  try {
+    await Filesystem.deleteFile({ directory: Directory.LibraryNoCloud, path });
+  } catch (error) {
+    // An old-only download has no whole MP3. Check for a real delete failure.
+    const parent = await Filesystem.readdir({
+      directory: Directory.LibraryNoCloud, path: `${AUDIO_DIR}/${reciter}`,
+    });
+    if (parent.files.some(f => f.name === `surah-${surah}.mp3`)) throw error;
+  }
+  unmarkSurahFile(reciter, surah);
+  await persistNow();
+}
+
+/** Rebuild the legacy index when Preferences were lost. */
 export async function rebuildFromFilesystem(reciter: ReciterId): Promise<void> {
   if (!native) return;
   try {

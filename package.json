@@ -2,7 +2,7 @@
   "name": "an-nur",
   "private": true,
   "version": "2.20.0",
-  "iosBuild": 52,
+  "iosBuild": 53,
   "type": "module",
   "scripts": {
     "brand:generate": "python3 scripts/generate-brand-assets.py",
@@ -19,7 +19,8 @@
     "ios:release-check": "npm run check && npm run sync && npm run check:ios-release",
     "sync": "npm run build && npx cap sync",
     "test:tasbih": "node --experimental-strip-types --no-warnings scripts/test-tasbih.mjs",
-    "test": "npm run test:tasbih && node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-ayah-controls.mjs && TZ=Europe/Moscow node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-audio-model.mjs",
+    "test:offline": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-offline-upgrade.mjs",
+    "test": "npm run test:tasbih && npm run test:offline && node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-ayah-controls.mjs && TZ=Europe/Moscow node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-audio-model.mjs",
     "check": "npm run test && npm run check:sacred && npm run check:mushaf-pages && npm run build"
   },
   "dependencies": {

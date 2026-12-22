@@ -39,7 +39,7 @@ import {
   Appearance, ChevronLeft, ChevronRight, Document, Download, ICON_SIZE, TabAzkar, Trash, Check,
 } from '../components/icons';
 import { GLASS_BLUR } from '../lib/glass';
-import { ThemeSettings } from '../components/ReadingSettings';
+import { SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
 import { FullQuranAudioManager } from '../components/OfflineAudioCard';
 import {
   AZKAR_ORDERS, readAzkarOrder, writeAzkarOrder, type AzkarOrder,
@@ -66,6 +66,7 @@ type Props = {
 
 export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props) {
   const [name, setName] = useState(readUserName);
+  const [audioOpen, setAudioOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [wipeArmed, setWipeArmed] = useState(false);
   const [wiped, setWiped] = useState<number | null>(null);
@@ -90,6 +91,11 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
       position: 'relative',
       zIndex: 1,
     }}>
+      {audioOpen && (
+        <SettingsSheet reader title="Офлайн-аудио" onClose={() => setAudioOpen(false)}>
+          <FullQuranAudioManager />
+        </SettingsSheet>
+      )}
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
@@ -143,10 +149,9 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
             </button>)}
           </div>
         </details>
-        <details>
-          <summary className="profile-row"><Download/><span>Офлайн-аудио</span><ChevronRight size={16}/></summary>
-          <FullQuranAudioManager />
-        </details>
+        <button className="profile-row" aria-haspopup="dialog" onClick={() => setAudioOpen(true)}>
+          <Download/><span>Офлайн-аудио</span><ChevronRight size={16}/>
+        </button>
       </Card>
 
       <SectionTitle>Об an-Nur</SectionTitle>

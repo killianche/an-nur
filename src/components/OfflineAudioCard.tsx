@@ -1,403 +1,168 @@
-/**
- * OfflineAudioCard — загрузка только открытой суры в попапе чтения.
- *
- * Полные загрузки по чтецам вынесены в AccountScreen через
- * FullQuranAudioManager, чтобы настройки чтения не превращались в
- * отдельный экран управления файлами.
- *
- * Состояние не в компоненте: задание выполняется в
- * lib/audioDownloads.ts и продолжается при закрытом попапе.  Здесь
- * только подписка и перерисовка.
- *
- * В браузере офлайн-хранилища нет (чтобы `<audio>` читал Cache API,
- * нужен service worker с перехватом запросов), поэтому вместо кнопок
- * показываем честное пояснение.
- */
-
 import { useEffect, useState } from 'react';
-import { RECITERS, hasSurahAudio, reciterById, supportsAyahOffline, type ReciterId } from '../lib/reciters';
+import { DEFAULT_RECITER, RECITERS, hasSurahAudio, reciterById, supportsAyahOffline, type ReciterId } from '../lib/reciters';
 import {
-  getDownloadState, startDownload, pauseDownload, resetDownloadState,
-  subscribeDownloads, estimateBytes, formatBytes,
-  type DownloadScope,
+  getDownloadState, isBusy, startDownload, pauseDownload, removeDownload,
+  replaceLibraries, subscribeDownloads, wholeTargets,
 } from '../lib/audioDownloads';
 import { optOutOfAutoDownload } from '../lib/audioAutoDownload';
-import { ayahsInSurah } from '../lib/ayahNumbering';
-import { TOTAL_SURAHS, clearAyahFiles, clearReciter, clearSurah, completeSurahCount, downloadedCount, downloadedInSurah, hasSurahFile, isOfflineSupported, isSurahComplete, subscribeAudioStore, surahFileCount } from '../lib/audioStore';
+import {
+  TOTAL_SURAHS, downloadedCount, downloadedInSurah, hasSurahFile,
+  isOfflineSupported, subscribeAudioStore, surahFileCount,
+} from '../lib/audioStore';
 import { SURAH_BY_NUMBER } from '../content/surahs';
-import { settingCard, cardTitle } from './ReadingSettings';
-import { Download, Trash, CheckCircle, Pause, ICON_SIZE } from './icons';
+import { Check, Download, Pause, Trash, Close } from './icons';
+import './offlineAudio.css';
 
-/** Перерисовка на любое изменение реестра или прогресса задания. */
+const libraries = RECITERS.filter(r => supportsAyahOffline(r.id) && hasSurahAudio(r.id));
+
 function useDownloadsTick() {
   const [, setTick] = useState(0);
   useEffect(() => {
     const bump = () => setTick(t => t + 1);
     const un1 = subscribeAudioStore(bump);
     const un2 = subscribeDownloads(bump);
+    bump();
     return () => { un1(); un2(); };
   }, []);
 }
 
-export function OfflineAudioCard({ reciter, surahNumber }: {
-  reciter: ReciterId;
-  surahNumber?: number;
-}) {
-  useDownloadsTick();
-  const supported = isOfflineSupported();
-  const activeSupportsOffline = supportsAyahOffline(reciter);
-
-  return (
-    <section style={{ ...settingCard, marginTop: '10px' }}>
-      <p style={{ ...cardTitle, display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <Download size={ICON_SIZE.sm} />
-        Скачать эту суру
-      </p>
-
-      {!supported ? (
-        <p style={{
-          margin: 0, fontSize: 'var(--font-caption1)', lineHeight: 1.5,
-          color: 'var(--text-secondary)',
-        }}>
-          Скачивание доступно в приложении для iPhone.
-        </p>
-      ) : surahNumber != null && activeSupportsOffline ? (
-        <SurahRow reciter={reciter} surah={surahNumber} />
-      ) : (
-        <p style={{ margin: 0, fontSize: 'var(--font-caption1)', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-          Для открытой суры загрузка недоступна.
-        </p>
-      )}
-    </section>
-  );
+function countLabel(n: number) {
+  const form = n % 100 >= 11 && n % 100 <= 14 ? 'сур'
+    : n % 10 === 1 ? 'сура' : [2, 3, 4].includes(n % 10) ? 'суры' : 'сур';
+  return `${n} ${form}`;
 }
 
-/** Управление полными записями Корана — отдельный раздел «Аккаунта». */
-export function FullQuranAudioManager() {
-  useDownloadsTick();
+function Confirm({ title, remove, onCancel, onConfirm }: {
+  title: string; remove?: boolean; onCancel: () => void; onConfirm: () => void;
+}) {
+  return <div className="offline-confirm" role="group" aria-label={title}>
+    <strong>{title}</strong>
+    {!remove && <p>Каждая старая запись удалится после проверки новой. Лучше по Wi-Fi.</p>}
+    <div>
+      <button onClick={onCancel}>Отмена</button>
+      <button className={remove ? 'offline-danger' : 'offline-main'} onClick={onConfirm}>
+        {remove ? 'Удалить' : 'Заменить'}
+      </button>
+    </div>
+  </div>;
+}
 
-  if (!isOfflineSupported()) {
-    return (
-      <p style={{ margin: 0, padding: '14px 16px', fontSize: 'var(--font-caption1)', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-        Полные записи можно скачать в приложении для iPhone.
-      </p>
-    );
+function DownloadRow({ id, surah }: { id: ReciterId; surah?: number }) {
+  const [confirm, setConfirm] = useState<'delete' | 'update'>();
+  const single = surah != null;
+  const label = reciterById(id).label;
+  const title = single ? SURAH_BY_NUMBER[surah]?.transliteration ?? `Сура ${surah}` : label;
+  const count = single ? Number(hasSurahFile(id, surah)) : surahFileCount(id);
+  const legacy = single ? downloadedInSurah(id, surah) : downloadedCount(id);
+  const total = single ? 1 : TOTAL_SURAHS;
+  const ready = count === total;
+  const st = getDownloadState(id);
+  const busy = isBusy(id);
+  const running = st.status === 'running';
+  const queued = st.status === 'queued';
+  const own = !single || (st.scope?.kind === 'surah' && st.scope.surah === surah);
+  const retry = own && (st.status === 'paused' || st.status === 'error') && st.scope;
+  const replacing = st.scope?.kind !== 'juz' && st.scope?.replace;
+  const canDelete = !!(legacy || count || (retry && st.bytes > 0));
+  const progress = (st.done + (st.bytesTotal ? st.bytes / st.bytesTotal : 0)) / Math.max(st.total, 1);
+  const percent = Math.min(99, Math.floor(100 * progress));
+
+  useEffect(() => { if (busy) setConfirm(undefined); }, [busy]);
+
+  function start(replace = false) {
+    setConfirm(undefined);
+    if (replace && id === DEFAULT_RECITER) void optOutOfAutoDownload();
+    void startDownload(id, single ? { kind: 'surah', surah, replace } : { kind: 'all', replace });
+  }
+  function pause() {
+    pauseDownload(id);
+    if (id === DEFAULT_RECITER && st.scope?.kind === 'all') void optOutOfAutoDownload();
   }
 
-  return (
-    <div>
-      {RECITERS.filter(r => supportsAyahOffline(r.id)).map((r, index, list) => (
-        <div
-          key={r.id}
-          style={{
-            padding: '14px 16px',
-            borderBottom: index < list.length - 1 ? '1px solid var(--hairline)' : 'none',
-          }}
-        >
-          <ReciterRow id={r.id} label={r.label} />
-        </div>
-      ))}
-      <p style={{ margin: 0, padding: '0 16px 14px', fontSize: 'var(--font-caption2)', lineHeight: 1.5, color: 'var(--text-tertiary)' }}>
-        Здесь скачивается весь Коран выбранного чтеца. Отдельную суру можно скачать в настройках её чтения.
-      </p>
-    </div>
-  );
-}
+  const status = queued ? 'В очереди'
+    : running ? `${replacing ? 'Обновление' : 'Загрузка'} · ${percent}%`
+    : busy ? 'Удаление…'
+    : own && st.error ? st.error
+    : retry ? 'На паузе'
+    : legacy ? (single ? 'Старый формат' : countLabel(wholeTargets(id, { kind: 'all', replace: true }).length) + ' · Старый формат')
+    : ready ? 'Без пауз · Скачано'
+    : count ? `${count} из ${total} сур` : 'Не скачано';
+  const action = running ? 'Пауза' : queued ? 'Отменить' : retry ? 'Продолжить'
+    : legacy ? 'Обновить' : count ? 'Докачать' : 'Скачать';
 
-// ─── Строка текущей суры ────────────────────────────────────────────────
-
-function SurahRow({ reciter, surah }: { reciter: ReciterId; surah: number }) {
-  const meta = SURAH_BY_NUMBER[surah];
-  const total = ayahsInSurah(surah);
-  const have = downloadedInSurah(reciter, surah);
-  // 🔴 Сура считается скачанной и тогда, когда лежит СПЛОШНОЙ записью.
-  //
-  // Прежняя проверка смотрела только на поаятные файлы. После перехода на
-  // сплошную запись их не появляется вовсе, и успешно скачанная сура
-  // показывалась бы пустой — человек скачал бы её второй раз.
-  const asSurahFile = hasSurahFile(reciter, surah);
-  const complete = asSurahFile || isSurahComplete(reciter, surah);
-  const st = getDownloadState(reciter);
-  const running = st.status === 'running';
-  const busyOnThis = running && st.scope?.kind === 'surah' && st.scope.surah === surah;
-
-  return (
-    <div style={{
-      display: 'grid', gap: '6px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <span style={{
-          flex: 1, minWidth: 0,
-          fontSize: 'var(--font-caption1)', fontWeight: 'var(--weight-regular)',
-          color: 'var(--text-primary)',
-          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-        }}>
-          {meta?.transliteration ?? `Сура ${surah}`}
-          <span style={{ display: 'block', marginTop: '3px', fontSize: 'var(--font-caption2)', fontWeight: 'var(--weight-regular)', color: 'var(--text-tertiary)' }}>
-            {reciterById(reciter).label}
-          </span>
+  return <section className="offline-item" aria-label={title}>
+    {confirm && !busy ? <Confirm
+      title={confirm === 'delete' ? `Удалить аудио с устройства? ${title}` : `Обновить записи? ${title}`}
+      remove={confirm === 'delete'} onCancel={() => setConfirm(undefined)}
+      onConfirm={() => {
+        if (confirm === 'update') return start(true);
+        setConfirm(undefined);
+        if (id === DEFAULT_RECITER) void optOutOfAutoDownload();
+        void removeDownload(id, surah);
+      }} /> : <>
+      <div className="offline-info">
+        <strong>{title}</strong>
+        {single && <span>{label}</span>}
+        <span role="status" className={own && st.error ? 'offline-error' : ''}>
+          {ready && !legacy && !busy && <Check size={15}/>}
+          {status}
         </span>
-
-        {complete ? (
-          <ActionButton
-            label="Удалить с устройства"
-            icon={<Trash size={ICON_SIZE.sm} />}
-            onClick={() => { void clearSurah(reciter, surah); }}
-          />
-        ) : running ? (
-          <ActionButton
-            label="Пауза"
-            icon={<Pause size={ICON_SIZE.sm} />}
-            onClick={() => {
-              pauseDownload(reciter);
-              // Если человек останавливает НЕ ту загрузку, которую сам
-              // затеял для этой суры, значит он останавливает фоновую
-              // автозагрузку всего Корана. Тогда это отказ от неё — иначе
-              // она вернётся при следующем появлении Wi-Fi, и кнопка будет
-              // выглядеть неработающей (правило записано в
-              // `audioAutoDownload.ts`, но здесь раньше не соблюдалось).
-              //
-              // А вот паузу СВОЕЙ загрузки суры отказом считать нельзя:
-              // человек остановил одну суру, а не отказался от офлайна.
-              if (!busyOnThis) void optOutOfAutoDownload();
-            }}
-          />
-        ) : (
-          <ActionButton
-            label={have > 0 ? 'Докачать суру' : 'Скачать суру'}
-            icon={<Download size={ICON_SIZE.sm} />}
-            onClick={() => { void startDownload(reciter, { kind: 'surah', surah }); }}
-          />
-        )}
       </div>
-
-      {/* Во время сплошной загрузки поаятных отметок не появляется, и шкала
-          по аятам стояла бы на нуле все несколько минут — человек решил бы,
-          что зависло. Пока идёт эта сура, показываем байты. */}
-      {busyOnThis && st.bytesTotal > 0
-        ? <Meter value={st.bytes} max={st.bytesTotal} />
-        : <Meter value={asSurahFile ? total : have} max={total} />}
-
-      <span style={meta_}>
-        {busyOnThis && st.bytesTotal > 0
-          ? `Качаю одной записью: ${formatBytes(st.bytes)} из ${formatBytes(st.bytesTotal)}`
-          : asSurahFile
-          ? 'Эта сура есть офлайн одной записью — читается без стыков'
-          : complete
-          ? 'Эта сура есть офлайн'
-          : running && !busyOnThis
-          ? 'Для этого чтеца уже идёт другая загрузка. Управление — в разделе «Аккаунт».'
-          : `${have} из ${total} аятов · ≈ ${formatBytes(estimateBytes(reciter, total - have))} осталось`}
-      </span>
-    </div>
-  );
-}
-
-// ─── Строка чтеца ───────────────────────────────────────────────────────
-
-function ReciterRow({ id, label }: {
-  id: ReciterId; label: string;
-}) {
-  const have = downloadedCount(id);
-  const suras = completeSurahCount(id);
-  const сплошных = surahFileCount(id);
-  // 🔴 Считаем СУРАМИ, а не аятами.
-  //
-  // Фонотека собирается сплошными записями — 114 файлов вместо 6236. Шкала
-  // по аятам после перехода стояла бы почти на нуле у человека, у которого
-  // на диске уже полКорана: поаятных отметок сплошная запись не создаёт.
-  //
-  // Складывать напрямую нельзя: сура, скачанная и поаятно, и сплошной
-  // записью, посчиталась бы дважды — получилось бы «115 из 114».
-  const целиком = Math.min(TOTAL_SURAHS, suras + сплошных);
-  const непрерывно = hasSurahAudio(id);
-  // 🔴 «Собрано» — это собрано СПЛОШНЫМИ записями, а не «есть хоть как-то».
-  //
-  // Ревью поймало тупик: у человека со старой поаятной фонотекой (114 полных
-  // сур из 6236 файлов) строка считалась завершённой, и оставалась одна
-  // кнопка — «Удалить». Автозагрузка ему тоже не полагается, чтобы не класть
-  // рядом второй комплект. Получалось, что именно тот, ради кого делалась
-  // правка, не мог получить чтение без швов, не стерев сперва 1.4 ГБ.
-  //
-  // Теперь у него есть обе кнопки: «Скачать сплошными» и «Удалить старое».
-  const собрано = непрерывно ? сплошных >= TOTAL_SURAHS : целиком >= TOTAL_SURAHS;
-  const естьЧтоУдалить = целиком > 0 || have > 0;
-  const st = getDownloadState(id);
-  const running = st.status === 'running';
-  // Полоса показывает то, что реально даёт чтение без швов.
-  const шкала = непрерывно ? сплошных : целиком;
-
-  const ALL: DownloadScope = { kind: 'all' };
-
-  return (
-    <div style={{ display: 'grid', gap: '6px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <span style={{
-          flex: 1, minWidth: 0,
-          fontSize: 'var(--font-caption1)', fontWeight: 'var(--weight-regular)',
-          color: 'var(--text-primary)',
-          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-        }}>
-          {label}
-        </span>
-
-        {собрано && !running && (
-          <span aria-hidden style={{ display: 'inline-flex', color: 'var(--text-tertiary)' }}>
-            <CheckCircle size={ICON_SIZE.sm} />
-          </span>
-        )}
-
-        {running ? (
-          <ActionButton
-            label="Пауза"
-            icon={<Pause size={ICON_SIZE.sm} />}
-            onClick={() => {
-              pauseDownload(id);
-              // Ручная пауза = отказ от автозагрузки: раз человек
-              // остановил, приложение больше не начинает само.
-              void optOutOfAutoDownload();
-            }}
-          />
-        ) : (
-          <>
-            {!собрано && (
-              <ActionButton
-                label={шкала > 0 ? 'Докачать' : 'Скачать весь Коран'}
-                icon={<Download size={ICON_SIZE.sm} />}
-                onClick={() => { void startDownload(id, ALL); }}
-              />
-            )}
-            {естьЧтоУдалить && (
-              <ActionButton
-                label="Удалить"
-                icon={<Trash size={ICON_SIZE.sm} />}
-                onClick={() => {
-                  void clearReciter(id).then(() => resetDownloadState(id));
-                }}
-              />
-            )}
-          </>
-        )}
+      <div className="offline-actions">
+        {(running || queued || (!busy && (!ready || !!legacy))) &&
+          <button className="offline-action" aria-label={`${action} · ${title}`} onClick={() => {
+            if (running || queued) return pause();
+            if (retry) return void startDownload(id, retry);
+            if (legacy) return setConfirm('update');
+            start();
+          }}>
+            {running ? <Pause size={16}/> : queued ? <Close size={16}/> : !legacy && !count && !retry ? <Download size={16}/> : null}
+            {action}
+          </button>}
+        {!busy && canDelete && <button className="offline-trash" aria-label={`Удалить · ${title}`}
+          onClick={() => setConfirm('delete')}><Trash size={17}/></button>}
       </div>
-
-      {/* 🔴 Предложение заменить старую поаятную фонотеку.
-          Владелец 09.09.2026 разрешил предложить это людям.
-
-          У тех, кто качал до 06.09.2026, на диске лежат тысячи поаятных
-          файлов — до 1.4 ГБ, которые больше ничего не дают: играет сплошная
-          запись. Сами мы их не удаляем и никогда не удалим молча: это данные
-          человека, и он их однажды сознательно скачал. Поэтому здесь ровно
-          два шага, и оба делает он сам.
-
-          Шаг первый показывается, пока сплошных записей нет; шаг второй —
-          когда они уже скачаны и старые файлы стали лишними. */}
-      {have > 0 && непрерывно && !running && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-          padding: 'var(--space-snug) 0 0',
-        }}>
-          <span style={{ ...meta_, flex: 1, minWidth: 0 }}>
-            {собрано
-              ? `Старые файлы больше не нужны: ${have} аятов, ≈ ${formatBytes(estimateBytes(id, have))}`
-              : `${have} аятов скачаны по-старому — они играют со стыками`}
-          </span>
-          {собрано ? (
-            <ActionButton
-              label="Освободить"
-              icon={<Trash size={ICON_SIZE.sm} />}
-              onClick={() => { void clearAyahFiles(id); }}
-            />
-          ) : (
-            <ActionButton
-              label="Заменить"
-              icon={<Download size={ICON_SIZE.sm} />}
-              onClick={() => { void startDownload(id, ALL); }}
-            />
-          )}
-        </div>
-      )}
-
-      <Meter value={шкала} max={TOTAL_SURAHS} />
-
-      <span style={{
-        ...meta_,
-        color: st.status === 'error' ? '#e0654a' : 'var(--text-tertiary)',
-      }}>
-        {st.status === 'error'
-          ? st.error
-          : собрано
-          ? `Весь Коран офлайн · ${TOTAL_SURAHS} сур одной записью`
-          : running
-          // Единицы задания зависят от того, что качается: сплошные записи
-          // считаются сурами, аварийный поаятный путь — аятами. Одна подпись
-          // на оба случая давала «0 из 1 сур» и «12 из 286 сур».
-          ? `Качаю ${st.done} из ${st.total} ${st.scope?.kind === 'all' && непрерывно ? 'сур' : 'файлов'} · ${formatBytes(st.bytes)}`
-          : шкала > 0
-          ? `${шкала} из ${TOTAL_SURAHS} сур одной записью${have > 0 ? ` · и ${have} аятов по старому` : ''}`
-          : have > 0
-          // Старая фонотека: играет офлайн, но со стыками на границах аятов.
-          ? `${suras} сур по аятам — офлайн есть, но со стыками. «Скачать» даст чтение без них`
-          : 'Не скачано — играет стримом'}
-      </span>
-    </div>
-  );
+      {(running || (retry && progress > 0) || (!busy && !legacy && count > 0 && !ready)) &&
+        <progress aria-label={title} max={1} value={running || retry ? progress : count / total}/>}
+    </>}
+  </section>;
 }
 
-// ─── Мелочи ─────────────────────────────────────────────────────────────
-
-const meta_: React.CSSProperties = {
-  fontSize: 'var(--font-caption2)',
-  color: 'var(--text-tertiary)',
-  fontVariantNumeric: 'tabular-nums',
-  lineHeight: 1.35,
-};
-
-function ActionButton({ label, icon, onClick }: {
-  label: string; icon: React.ReactNode; onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: '6px',
-        flexShrink: 0, minHeight: '30px', padding: '0 10px',
-        borderRadius: '8px',
-        border: '1px solid var(--hairline-strong)',
-        background: 'transparent',
-        color: 'var(--text-primary)',
-        cursor: 'pointer',
-        fontFamily: 'inherit', fontSize: 'var(--font-caption2)', fontWeight: 'var(--weight-regular)',
-      }}
-    >
-      {icon}
-      {label}
-    </button>
-  );
+function Unsupported() {
+  return <p className="offline-notice">Скачивание доступно в мобильном приложении.</p>;
 }
 
-/** Полоса прогресса.  Не рисуем пустой жёлоб на нетронутом чтеце —
- *  он читается как ошибка, а не как «ещё ничего нет». */
-function Meter({ value, max }: { value: number; max: number }) {
-  if (value <= 0 || max <= 0) return null;
-  const pct = Math.min(100, Math.round((value / max) * 100));
-  return (
-    <div
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={value}
-      style={{
-        height: '3px', borderRadius: '2px',
-        background: 'var(--hairline)', overflow: 'hidden',
-      }}
-    >
-      <div style={{
-        height: '100%', width: `${pct}%`,
-        background: 'var(--text-primary)', opacity: 0.7,
-        transition: 'width 240ms ease',
-      }} />
-    </div>
-  );
+export function FullQuranAudioManager() {
+  useDownloadsTick();
+  const [confirm, setConfirm] = useState(false);
+  if (!isOfflineSupported()) return <Unsupported/>;
+  const old = libraries.filter(r => downloadedCount(r.id) > 0);
+  const canBatch = old.length > 1 && !libraries.some(r => isBusy(r.id));
+  return <div className="offline-library">
+    {old.length > 0 && <div className="offline-upgrade">
+      {confirm && canBatch ? <Confirm title="Обновить все скачанные записи?"
+        onCancel={() => setConfirm(false)} onConfirm={() => {
+          setConfirm(false);
+          if (old.some(r => r.id === DEFAULT_RECITER)) void optOutOfAutoDownload();
+          void replaceLibraries(old.map(r => r.id));
+        }}/> : <>
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <path d="M6 20v5m6-12v18m6-24v30m6-21v12m6-17v22m6-15v8" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
+        </svg>
+        <div><strong>Без пауз между аятами</strong>
+          <span>Обновятся только скачанные суры</span></div>
+        {canBatch && <button className="offline-main" onClick={() => setConfirm(true)}>Обновить все</button>}
+      </>}
+    </div>}
+    {libraries.map(r => <DownloadRow key={r.id} id={r.id}/>)}
+  </div>;
+}
+
+export function OfflineAudioCard({ reciter, surahNumber }: {reciter: ReciterId; surahNumber?: number}) {
+  useDownloadsTick();
+  if (!isOfflineSupported()) return <Unsupported/>;
+  if (!surahNumber || !libraries.some(r => r.id === reciter)) {
+    return <p className="offline-notice">Для этой суры загрузка недоступна.</p>;
+  }
+  return <div className="offline-library"><DownloadRow id={reciter} surah={surahNumber}/></div>;
 }

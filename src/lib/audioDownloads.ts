@@ -1,67 +1,23 @@
 /**
  * audioDownloads — загрузка аудио на устройство.
  *
- * ── Модель ────────────────────────────────────────────────────────────
- *
- * Единица работы — ЗАДАНИЕ: произвольный список аятов, которых ещё нет
- * на устройстве.  Задание собирается из чего угодно — одной суры,
- * джуза, всего Корана или одного аята — и выполняется пулом воркеров в
- * любом порядке.  Никакой «планки, до которой скачано»: состояние
- * живёт в битовой карте audioStore, где каждый аят независим.
- *
- * Порядок внутри задания всё же осмысленный — по возрастанию номера,
- * чтобы человек, скачивающий суру и одновременно её читающий, получал
- * аяты примерно в том порядке, в каком дойдёт до них глазами.  Но это
- * удобство, а не требование модели: прерви и продолжи с любого места.
- *
- * ── Кэш по воспроизведению ────────────────────────────────────────────
- *
- * `cacheAyah()` тихо кладёт на диск аят, который только что играл со
- * стрима.  Так библиотека растёт сама собой от обычного чтения, без
- * единого нажатия «скачать».  Вызывается из useAyahAudio.
- *
- * ── Почему CapacitorHttp, а не fetch ──────────────────────────────────
- *
- * Первая версия качала обычным `fetch()`, и на устройстве это НЕ
- * РАБОТАЛО ВООБЩЕ: каждая загрузка падала с «Load failed».
- * Причина — CORS.  Страница в WebView живёт на origin
- * `capacitor://localhost`, а `cdn.islamic.network` не отдаёт заголовок
- * `Access-Control-Allow-Origin` (проверено curl'ом), поэтому браузер
- * режет кросс-доменный fetch.  При этом стриминг работал и сбивал с
- * толку: медиа-элементу `<audio src>` CORS не нужен, ему хватает
- * простого GET.
- *
- * `CapacitorHttp` входит в @capacitor/core, выполняет запрос НАТИВНО —
- * то есть мимо браузерной политики происхождения — и для
- * `responseType: 'blob'` возвращает уже готовый base64.  Это заодно
- * убирает нашу собственную конвертацию: `Filesystem.writeFile` хочет
- * ровно base64.
- *
- * Альтернативы, которые отвергнуты: `Filesystem.downloadFile`
- * (deprecated с 7.1.0), отдельный плагин @capacitor/file-transfer
- * (лишняя зависимость ради того же), включение глобального патча
- * fetch через `plugins.CapacitorHttp.enabled` (подменяет window.fetch
- * во всём приложении — слишком широкий побочный эффект ради одной
- * функции).
- *
- * Параллельность 4: упираемся не в сеть, а в запись через мост
- * Capacitor, и на бюджетных Android-устройствах восемь одновременных
- * записей начинают подъедать UI-поток.
+ * The profile and reader download one continuous MP3 per surah. An upgrade
+ * processes only surahs with legacy files. Juz downloads still use ayahs.
  *
  * Загрузка живёт в модуле, а не в компоненте: попап настроек можно
  * закрыть и уйти читать, задание продолжится.
  */
 
 import type { ReciterId } from './reciters';
-import { reciterById, supportsAyahOffline, surahAudioUrl } from './reciters';
+import { reciterById, supportsAyahOffline, surahAudioUrl, reciterHasSurah, hasSurahAudio } from './reciters';
 import {
   globalAyahNumber, ayahsInSurah, firstGlobalOfSurah, juzRange,
   TOTAL_AYAHS, TOTAL_SURAHS,
 } from './ayahNumbering';
 import {
-  hasAyah, markDownloaded, ayahFilePath, isOfflineSupported, persistNow,
+  hasAyah, markDownloaded, ayahFilePath, isOfflineSupported, persistNow, clearSurah, clearReciter,
   downloadedCount, downloadedInSurah,
-  surahFilePath, hasSurahFile, markSurahFile, unmarkSurahFile,
+  surahFilePath, hasSurahFile, markSurahFile, unmarkSurahFile, retireLegacySurah,
 } from './audioStore';
 import { remoteAyahAudioUrl } from './quranUtils';
 
@@ -70,16 +26,16 @@ const CONCURRENCY = 4;
 
 /** Что именно качаем — для подписи в интерфейсе. */
 export type DownloadScope =
-  | { kind: 'surah'; surah: number }
+  | { kind: 'surah'; surah: number; replace?: boolean }
   | { kind: 'juz'; juz: number }
-  | { kind: 'all' };
+  | { kind: 'all'; replace?: boolean };
 
-export type DownloadStatus = 'idle' | 'running' | 'paused' | 'error';
+export type DownloadStatus = 'idle' | 'running' | 'paused' | 'error' | 'deleting' | 'queued';
 
 export type DownloadState = {
   status: DownloadStatus;
   scope: DownloadScope | null;
-  /** Сколько аятов задания уже на устройстве. */
+  /** Готовые суры или аяты в текущем задании. */
   done: number;
   /** Сколько всего в задании (только недостающие на момент старта). */
   total: number;
@@ -239,19 +195,18 @@ export function fullDownloadSurahOrder(есть: (сура: number) => boolean):
   return остались.sort((a, b) => вес(a) - вес(b) || a - b);
 }
 
-/**
- * Сколько аятов области ещё нет на устройстве.
- *
- * Для всего Корана и для суры считаем по счётчикам битовой карты, не
- * разворачивая список: функция зовётся из рендера, а разворачивание
- * 6236 пар там обходилось дороже самой отрисовки.
- *
- * ⚠️ После перехода фонотеки на сплошные записи (06.09.2026) снаружи не
- * зовётся: выбор режима воспроизведения больше не зависит от поаятного
- * покрытия. Осталась счётчиком поаятного пути — он живёт для чтецов без
- * сплошной записи и как аварийный источник.
- */
+/** A partial legacy folder also counts: keep the whole surah for that user.
+ * A duplicate is verified and retired without downloading the MP3 twice. */
+export function wholeTargets(reciter: ReciterId, scope: Exclude<DownloadScope, {kind: 'juz'}>) {
+  const needed = (n: number) => reciterHasSurah(reciter, n) && (scope.replace
+    ? downloadedInSurah(reciter, n) > 0
+    : !hasSurahFile(reciter, n));
+  if (scope.kind === 'surah') return needed(scope.surah) ? [scope.surah] : [];
+  return fullDownloadSurahOrder(n => !needed(n));
+}
+
 export function missingCount(reciter: ReciterId, scope: DownloadScope): number {
+  if (scope.kind !== 'juz' && hasSurahAudio(reciter)) return wholeTargets(reciter, scope).length;
   if (scope.kind === 'all') {
     return TOTAL_AYAHS - downloadedCount(reciter);
   }
@@ -341,120 +296,64 @@ export function cacheAyah(reciter: ReciterId, surah: number, ayah: number): void
  */
 const SURAH_CHUNK_BYTES = 4 * 1024 * 1024;
 
-/**
- * Скачать суру ОДНИМ файлом — той же сплошной записью, что играет из сети.
- *
- * ── Зачем это вообще ──────────────────────────────────────────────────
- *
- * Поаятные файлы удобны для докачки, но играть суру подряд из них можно
- * только подменяя аудиоэлемент на каждой границе — и это слышно. Замеряли:
- * 31 мс до правки, 10 мс после. Владелец попросил, чтобы швов не было вовсе.
- *
- * Со сплошной записью швов нет ПО ПОСТРОЕНИЮ: это тот же файл, что играет из
- * сети, поэтому офлайн идёт ровно тем же путём и с теми же таймингами аятов.
- * Переключать нечего.
- *
- * ── Почему кусками, а не целиком ──────────────────────────────────────
- *
- * `Filesystem.downloadFile` объявлен устаревшим, отдельный плагин брать не
- * стали (см. шапку модуля), а `CapacitorHttp` отдаёт тело base64-строкой —
- * для 110 МБ это неприемлемо. Куски по 4 МБ решают и то, и другое: хосты
- * отвечают на частичные запросы (проверено, код 206), а `appendFile`
- * дописывает каждый кусок к файлу.
- *
- * ── Докачка ───────────────────────────────────────────────────────────
- *
- * Если файл уже частично лежит, продолжаем с его длины. Прерванная загрузка
- * не начинается заново — это важно на телефоне, где сеть пропадает.
- */
+/** Verify both ends of every range before appending it to a resumable MP3. */
+function rangeSize(response: { status: number; headers: Record<string, string> }, from: number, to: number) {
+  const header = (name: string) => Object.entries(response.headers ?? {})
+    .find(([key]) => key.toLowerCase() === name)?.[1];
+  const range = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(header('content-range')?.trim() ?? '');
+  const type = header('content-type');
+  if (response.status !== 206 || !range || Number(range[1]) !== from || Number(range[2]) !== to ||
+      !Number.isSafeInteger(Number(range[3])) || Number(range[3]) <= to ||
+      (type && !/^(audio\/|application\/octet-stream)/i.test(type))) {
+    throw new Error('Invalid audio range');
+  }
+  return Number(range[3]);
+}
+
 export async function downloadSurahFile(
   reciter: ReciterId,
   surah: number,
-  onProgress?: (готово: number, всего: number) => void,
+  onProgress?: (done: number, total: number) => void,
+  verifyExisting = false,
 ): Promise<boolean> {
   if (!isOfflineSupported()) return false;
-  if (hasSurahFile(reciter, surah)) return true;
-
+  const existing = hasSurahFile(reciter, surah);
+  if (existing && !verifyExisting) return true;
   const url = surahAudioUrl(reciter, surah);
   if (!url) return false;
 
   const [{ CapacitorHttp }, { Filesystem, Directory }] = await Promise.all([
-    import('@capacitor/core'),
-    import('@capacitor/filesystem'),
+    import('@capacitor/core'), import('@capacitor/filesystem'),
   ]);
-  const path = surahFilePath(reciter, surah);
-
-  // Сколько уже лежит: продолжаем с этого места.
-  let готово = 0;
-  try {
-    const stat = await Filesystem.stat({ directory: Directory.LibraryNoCloud, path });
-    готово = typeof stat.size === 'number' ? stat.size : 0;
-  } catch {
-    готово = 0;                                   // файла ещё нет — начинаем с нуля
-  }
-
-  // Общий размер узнаём из заголовка ответа на первый частичный запрос:
-  // `Content-Range: bytes 0-0/12345678`. Отдельный HEAD не делаем — лишний
-  // обход сети, а некоторые хосты на HEAD отвечают иначе, чем на GET.
-  const проба = await CapacitorHttp.request({
-    url, method: 'GET', responseType: 'blob',
-    headers: { Range: 'bytes=0-0' },
+  const file = { directory: Directory.LibraryNoCloud, path: surahFilePath(reciter, surah) };
+  const read = (from: number, to: number) => CapacitorHttp.request({
+    url, method: 'GET', responseType: 'blob', headers: { Range: `bytes=${from}-${to}` },
+    connectTimeout: 15000, readTimeout: 60000,
   });
-  const contentRange = String(
-    проба.headers?.['Content-Range'] ?? проба.headers?.['content-range'] ?? '');
-  const всего = Number(contentRange.split('/')[1]);
-  if (!Number.isFinite(всего) || всего <= 0) {
-    // Хост не поддерживает частичные запросы — честно отступаем, а не тянем
-    // 110 МБ в память.
-    return false;
+  const total = rangeSize(await read(0, 0), 0, 0);
+  if (cancelFlags.has(reciter)) return false;
+  let done = (await Filesystem.stat(file).catch(() => null))?.size ?? 0;
+  if (existing && done !== total) {
+    unmarkSurahFile(reciter, surah);
+    done = 0;
   }
-
-  // На диске больше, чем весит файл на сервере, — значит лежит мусор: склейка
-  // после ответа 200, остаток от другого битрейта, обрывок чужой версии. Такой
-  // файл не «уже скачан», его надо начать заново, иначе объявим полным битое.
-  if (готово > всего) {
-    await Filesystem.deleteFile({ directory: Directory.LibraryNoCloud, path })
-      .catch(() => { /* могло не быть */ });
-    готово = 0;
-  }
-
-  while (готово < всего) {
-    // Пауза обязана срабатывать между кусками: иначе человек, увидевший
-    // объём в сотню мегабайт, жмёт «Паузу» и ничего не происходит — загрузка
-    // идёт до конца, а состояние в интерфейсе не меняется.
+  if (done > total) done = 0;
+  while (done < total) {
     if (cancelFlags.has(reciter)) return false;
-
-    const до = Math.min(готово + SURAH_CHUNK_BYTES, всего) - 1;
-    const res = await CapacitorHttp.request({
-      url, method: 'GET', responseType: 'blob',
-      headers: { Range: `bytes=${готово}-${до}` },
-    });
-    // Только 206. Ответ 200 означает, что сервер прислал ВЕСЬ файл, не поняв
-    // заголовка Range: дописать такое к уже лежащим байтам — испортить файл
-    // молча. Честно отступаем на поаятный путь.
-    if (res.status !== 206) {
-      if (готово === 0) return false;
-      throw new Error(`сура ${surah}: сервер перестал отдавать частями (HTTP ${res.status})`);
-    }
+    const end = Math.min(done + SURAH_CHUNK_BYTES, total) - 1;
+    const res = await read(done, end);
+    if (cancelFlags.has(reciter)) return false;
     const data = res.data;
-    if (typeof data !== 'string' || data.length === 0) {
-      throw new Error(`сура ${surah}: пустой кусок`);
-    }
-    if (готово === 0) {
-      await Filesystem.writeFile({
-        directory: Directory.LibraryNoCloud, path, data, recursive: true,
-      });
-    } else {
-      await Filesystem.appendFile({
-        directory: Directory.LibraryNoCloud, path, data,
-      });
-    }
-    готово += base64ByteLength(data);
-    onProgress?.(готово, всего);
+    if (rangeSize(res, done, end) !== total || typeof data !== 'string' ||
+        base64ByteLength(data) !== end - done + 1) throw new Error('Incomplete audio');
+    if (done === 0) await Filesystem.writeFile({ ...file, data, recursive: true });
+    else await Filesystem.appendFile({ ...file, data });
+    done = end + 1;
+    onProgress?.(done, total);
   }
-
-  markSurahFile(reciter, surah);
-  await persistNow();
+  if ((await Filesystem.stat(file)).size !== total) throw new Error('Incomplete file');
+  if (!hasSurahFile(reciter, surah)) markSurahFile(reciter, surah);
+  if (!(await persistNow())) throw new Error('Cannot save index');
   return true;
 }
 
@@ -472,6 +371,42 @@ export async function discardSurahFile(reciter: ReciterId, surah: number): Promi
 }
 
 // ─── Задания ────────────────────────────────────────────────────────────
+
+/** Reserve the rows before the first await. The queue outlives the sheet.
+ * Stop on the first error or pause, leaving the other libraries untouched. */
+export async function replaceLibraries(ids: ReciterId[]) {
+  const pending = [...new Set(ids)].filter(id => downloadedCount(id) && hasSurahAudio(id) && !isBusy(id));
+  for (const id of pending) patch(id, { ...IDLE, status: 'queued', scope: { kind: 'all', replace: true } });
+  try {
+    for (const id of pending) {
+      if (getDownloadState(id).status !== 'queued') continue;
+      resetDownloadState(id);
+      await startDownload(id, { kind: 'all', replace: true });
+      if (getDownloadState(id).status !== 'idle') break;
+    }
+  } finally {
+    for (const id of pending) {
+      if (getDownloadState(id).status === 'queued') resetDownloadState(id);
+    }
+  }
+}
+
+export function isBusy(id: ReciterId) {
+  const { status } = getDownloadState(id);
+  return status === 'running' || status === 'queued' || status === 'deleting';
+}
+
+export async function removeDownload(reciter: ReciterId, surah?: number) {
+  if (isBusy(reciter)) return;
+  patch(reciter, { ...IDLE, status: 'deleting' });
+  try {
+    if (surah == null) await clearReciter(reciter);
+    else await clearSurah(reciter, surah);
+    resetDownloadState(reciter);
+  } catch {
+    patch(reciter, { status: 'error', error: 'Не удалось удалить' });
+  }
+}
 
 /**
  * Запустить (или продолжить) загрузку области.
@@ -495,143 +430,37 @@ export async function startDownload(reciter: ReciterId, scope: DownloadScope): P
     });
     return;
   }
-  if (getDownloadState(reciter).status === 'running') return;
+  if (isBusy(reciter)) return;
 
   cancelFlags.delete(reciter);
 
-  // 🔴 Одну суру качаем ОДНИМ файлом, а не сотней кусочков.
-  //
-  // Поаятные файлы играются подряд только подменой аудиоэлемента на каждой
-  // границе, и это слышно: замеряли 31 мс до правки, 10 мс после. Владелец
-  // попросил, чтобы швов не было вовсе. Сплошная запись — тот же файл, что
-  // играет из сети, поэтому офлайн идёт тем же путём и с теми же таймингами:
-  // переключать нечего, шва нет по построению.
-  //
-  // Если хост не отдаёт файл частями или чтец без сплошной записи —
-  // `downloadSurahFile` честно возвращает false, и мы спокойно уходим на
-  // прежний поаятный путь, а не остаёмся без звука.
-  if (scope.kind === 'surah') {
-    patch(reciter, { status: 'running', scope, done: 0, total: 1, bytes: 0, error: null });
+  if (scope.kind !== 'juz' && hasSurahAudio(reciter)) {
+    const targets = wholeTargets(reciter, scope);
+    const total = targets.length;
+    patch(reciter, { ...IDLE, status: 'running', scope, total });
+    let done = 0;
     try {
-      const готово = await downloadSurahFile(reciter, scope.surah, (сделано, всего) => {
-        // Ход показываем БАЙТАМИ: сура качается одним файлом, и «0 из 1»
-        // означало бы прыжок с нуля сразу в конец на сотне мегабайт.
-        patch(reciter, { done: сделано >= всего ? 1 : 0, total: 1, bytes: сделано, bytesTotal: всего });
-      });
-      if (готово) {
-        patch(reciter, { ...IDLE, scope, done: 1, total: 1 });
-        return;
+      for (const surah of targets) {
+        if (cancelFlags.has(reciter)) break;
+        patch(reciter, { bytes: 0, bytesTotal: 0 });
+        const ok = await downloadSurahFile(reciter, surah, (bytes, bytesTotal) => {
+          patch(reciter, { bytes, bytesTotal });
+        }, scope.replace);
+        if (cancelFlags.has(reciter)) break;
+        if (!ok) throw new Error('No continuous audio');
+        if (scope.replace) await retireLegacySurah(reciter, surah);
+        patch(reciter, { done: ++done, bytes: 0, bytesTotal: 0 });
       }
+      if (done === total) patch(reciter, { ...IDLE, scope, done, total });
+      else patch(reciter, { status: 'paused' });
     } catch (error) {
-      // 🔴 Частично скачанное НЕ стираем.
-      //
-      // Первая редакция звала здесь `discardSurahFile` на любую ошибку. На
-      // нестабильной сети это означало: 100 МБ из 110 скачано, лифт — и всё
-      // удалено, следующая попытка с нуля. Длинная сура не скачалась бы
-      // никогда, а трафик тратился бы заново каждый раз.
-      //
-      // Файл — это и есть точка докачки, поэтому при обрыве оставляем его и
-      // показываем паузу. Удалять есть смысл только когда содержимое
-      // непригодно (см. `downloadSurahFile`: там файл начинается заново, если
-      // на диске оказалось больше ожидаемого).
-      patch(reciter, {
-        status: 'paused', scope,
-        error: `Загрузка прервана: ${String(error).slice(0, 60)}. Нажмите «Скачать», чтобы продолжить.`,
+      const full = /ENOSPC|no space|not enough space|disk is full|недостаточно места/i.test(String(error));
+      patch(reciter, cancelFlags.has(reciter) ? { status: 'paused' } : {
+        status: 'error', error: full ? 'Недостаточно места' : 'Загрузка прервана',
       });
-      return;
+    } finally {
+      cancelFlags.delete(reciter);
     }
-  }
-
-  // 🔴 Вся фонотека — СПЛОШНЫМИ записями сур, а не 6236 кусочками.
-  //
-  // Прежде «скачать всё» тянуло отдельный файл на каждый аят. Это работало и
-  // давало обратный эффект: собранная поаятная сура заставляла плеер играть
-  // её же поаятно, со швом на каждой границе (см. `useAyahAudio`, выбор
-  // режима). То есть чем полнее становилась офлайн-библиотека, тем хуже
-  // звучало чтение — и это происходило само, на Wi-Fi, без единого действия
-  // человека.
-  //
-  // Теперь скачивается ровно то, что играет: 114 непрерывных файлов. Путь
-  // один и тот же онлайн и офлайн, значит швов нет по построению.
-  //
-  // Порядок тот же, что и был у поаятной очереди: сперва Аль-Фатиха, потом
-  // джуз Амма — то, что читают каждый день, приезжает первым.
-  if (scope.kind === 'all' && surahAudioUrl(reciter, 1)) {
-    const остались = fullDownloadSurahOrder(s => hasSurahFile(reciter, s));
-
-    if (остались.length === 0) {
-      patch(reciter, { ...IDLE, scope });
-      return;
-    }
-
-    patch(reciter, {
-      status: 'running', scope, done: 0, total: остались.length,
-      bytes: 0, bytesTotal: 0, error: null,
-    });
-
-    let готовых = 0;
-    let пропущено = 0;
-    let байтовРанее = 0;
-    for (const сура of остались) {
-      if (cancelFlags.has(reciter)) {
-        cancelFlags.delete(reciter);
-        patch(reciter, { status: 'paused', done: готовых, bytes: байтовРанее });
-        return;
-      }
-      try {
-        // Байты копим по всему заданию: полоса не должна дёргаться назад на
-        // каждой новой суре. Полный размер задания заранее неизвестен —
-        // сколько весит сура, хост сообщает только в ответе на первый кусок.
-        const ok = await downloadSurahFile(reciter, сура, (сделано) => {
-          patch(reciter, { bytes: байтовРанее + сделано });
-        });
-        // 🔴 Отказ и пауза различаются, иначе задание врёт.
-        //
-        // `downloadSurahFile` возвращает false и когда записи нет, и когда
-        // человек нажал «Паузу» посреди файла. Считать оба «пропуском»
-        // нельзя: при паузе полоса откатывалась к последнему целому файлу, а
-        // если пауза приходилась на последнюю суру списка — задание
-        // завершалось как успешное. Ревью поймало это до выпуска.
-        if (cancelFlags.has(reciter)) {
-          cancelFlags.delete(reciter);
-          patch(reciter, {
-            status: 'paused', done: готовых, bytes: getDownloadState(reciter).bytes,
-          });
-          return;
-        }
-        if (!ok) {
-          // Сплошной записи для этой суры нет — пропускаем, не роняя задание.
-          // Такая сура останется потоковой.
-          пропущено++;
-          continue;
-        }
-        байтовРанее = getDownloadState(reciter).bytes;
-        готовых++;
-        patch(reciter, { done: готовых });
-      } catch (error) {
-        // Частично скачанный файл остаётся точкой докачки — не стираем.
-        patch(reciter, {
-          status: 'paused', scope, done: готовых, bytes: байтовРанее,
-          error: `Загрузка прервана: ${String(error).slice(0, 60)}. Нажмите «Скачать», чтобы продолжить.`,
-        });
-        return;
-      }
-    }
-
-    // 🔴 Задание, не скачавшее НИЧЕГО, — это отказ, а не успех.
-    //
-    // Прежде такой проход возвращал `idle`, и карточка показывала «Не
-    // скачано — играет стримом»: нажатие на кнопку выглядело неработающим.
-    // Так и будет, если хост перестанет отвечать на частичные запросы.
-    if (готовых === 0 && пропущено > 0) {
-      patch(reciter, {
-        status: 'error', scope, done: 0, total: остались.length,
-        error: 'Не удалось скачать ни одной суры: источник не отдаёт записи частями. Чтение продолжит работать через интернет.',
-      });
-      return;
-    }
-
-    patch(reciter, { ...IDLE, scope, done: готовых, total: остались.length });
     return;
   }
 
@@ -684,6 +513,7 @@ export async function startDownload(reciter: ReciterId, scope: DownloadScope): P
 
 /** Остановить.  Скачанное остаётся, повторный запуск доберёт остальное. */
 export function pauseDownload(reciter: ReciterId): void {
+  if (getDownloadState(reciter).status === 'queued') return resetDownloadState(reciter);
   if (getDownloadState(reciter).status !== 'running') return;
   cancelFlags.add(reciter);
 }
