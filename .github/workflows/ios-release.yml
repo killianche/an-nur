@@ -6,8 +6,7 @@
 # к ноутбуку никто не подходит, а всё, что до архива, уже проверено обычным
 # Node — те же команды, что гоняются локально.
 #
-# Запуск только вручную (workflow_dispatch). Выпуск — намеренное действие, он
-# не должен случаться от каждого push.
+# Однократная сборка 2.20 (53) при создании выделенной ветки.
 #
 # ── Что нужно один раз настроить ──────────────────────────────────────────
 #
@@ -36,12 +35,8 @@
 name: iOS release
 
 on:
-  workflow_dispatch:
-    inputs:
-      upload:
-        description: 'Выгружать в App Store Connect (false — только собрать и проверить)'
-        type: boolean
-        default: false
+  push:
+    branches: ['ios-2.20-53']
 
 concurrency:
   # Две одновременные сборки релиза не нужны никогда: они борются за один и
@@ -51,6 +46,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.created && github.repository == 'killianche/an-nur'
     # macos-26 — не «посвежее ради свежести»: Apple с 2026 года принимает
     # только сборки с SDK iOS 26 и новее. На macos-15 стоит Xcode с SDK
     # iOS 18.5, и выгрузка отклоняется на этапе проверки, уже ПОСЛЕ успешной
@@ -60,6 +56,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 384bcbdfb0cc686bd8667f2f95e43370230d240a
 
       - uses: actions/setup-node@v4
         with:
@@ -123,23 +121,11 @@ jobs:
       # Раньше шага здесь не было потому, что проверке нужен ключ Apple, а он
       # готовится ниже; теперь она стоит сразу после подготовки ключа.
       - name: Поезд версии свободен
-        if: ${{ inputs.upload }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_PATH: ${{ runner.temp }}/asc/AuthKey.p8
         run: node scripts/appstore/check-version-free.mjs
-
-      # Перед архивом чистим сертификаты, которые выпустили прошлые сборки.
-      # Каждый запуск идёт на чистой машине и выпускает новый; на тринадцатом
-      # Apple отвечает «maximum number of certificates», и архив падает —
-      # ровно это и случилось 05.09.2026. Подробности в самом скрипте.
-      - name: Чистка сертификатов прошлых сборок
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_PATH: ${{ runner.temp }}/asc/AuthKey.p8
-        run: node scripts/appstore/prune-dev-certs.mjs
 
       # -allowProvisioningUpdates разрешает Xcode самому получить сертификат и
       # profile через переданный ключ API. Это снимает необходимость выносить
@@ -166,7 +152,6 @@ jobs:
       # шаг и собирает .ipa, и отправляет его в App Store Connect. Отдельный
       # вызов altool не нужен — тем лучше, он у Apple объявлен устаревшим.
       - name: Экспорт и выгрузка
-        if: ${{ inputs.upload }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \
