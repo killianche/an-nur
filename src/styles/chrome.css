@@ -64,6 +64,21 @@ html[data-theme="mist"] {
   --dock-active:#115849; --dock-muted:#42685f; --dock-pill:#bfe4d7; --dock-light:#4caa91;
   --dawn:url('/themes/azkar/mist-morning.webp'); --dusk:url('/themes/azkar/mist-evening.webp');
 }
+html[data-theme="tawaf"] {
+  --edge-top:#fff7e9; --edge-bottom:#e4d5bc; --nav-solid:#fcf5eb; --nav-fill:#fcf5ebdb;
+  --dock-active:#231e1a; --dock-muted:#605544; --dock-pill:#ead6ac; --dock-light:#b18939;
+  --dawn:url('/themes/azkar/tawaf-morning.webp'); --dusk:url('/themes/azkar/tawaf-evening.webp');
+}
+html[data-theme="qalam"] {
+  --edge-top:#fff6e5; --edge-bottom:#edd9bc; --nav-solid:#fff5e3; --nav-fill:#fff5e3df;
+  --dock-active:#861f13; --dock-muted:#554c44; --dock-pill:#f7d2b8; --dock-light:#b44325;
+  --dawn:url('/themes/azkar/qalam-morning.webp'); --dusk:url('/themes/azkar/qalam-evening.webp');
+}
+html[data-theme="palm"] {
+  --edge-top:#002c2c; --edge-bottom:#051f24; --nav-solid:#0a3435; --nav-fill:#0a3435df;
+  --dock-active:#ffda90; --dock-muted:#bcd6ce; --dock-pill:#175458; --dock-light:#e99751;
+  --dawn:url('/themes/azkar/palm-morning.webp'); --dusk:url('/themes/azkar/palm-evening.webp');
+}
 .home-arch-morning { background:var(--dawn) center/cover }
 .home-arch-evening { background:var(--dusk) center/cover }
 html[data-theme] .app-tabs {

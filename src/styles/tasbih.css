@@ -8,7 +8,7 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) .tasbih { --jade: #80dfc4; }
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"])) .tasbih { --jade: #80dfc4; }
 .tasbih-pad {
   flex: 1;
   position: relative;

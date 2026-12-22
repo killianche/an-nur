@@ -8,7 +8,7 @@
   color:var(--q-text); font:16px/1.35 Inter,system-ui,sans-serif;
   padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(16px,env(safe-area-inset-left));
 }
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) .q-screen {
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"])) .q-screen {
   --q-base:#101827; --q-text:#fff9ee; --q-gold:#f4cf89; --q-accent:#f4cf89;
   --q-aligned:#76d5b4;
   background:radial-gradient(ellipse at center,#244555,transparent 65%),linear-gradient(#0c1322,#122131);

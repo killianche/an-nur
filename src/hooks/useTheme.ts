@@ -20,9 +20,9 @@ import { useState, useLayoutEffect } from 'react';
 export type ThemeMode = 'light' | 'dark' | 'cosmic';
 
 export type Theme = 'light' | 'mushaf' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'mist' | 'medina' | 'lapis'
-  | 'noor' | 'pixels' | 'minaret' | 'velvet';
+  | 'noor' | 'pixels' | 'minaret' | 'velvet' | 'tawaf' | 'qalam' | 'palm';
 
-export const ALL_THEMES: Theme[] = ['light', 'mushaf', 'aurora', 'dark', 'aurora2', 'cosmos', 'noor', 'pixels', 'minaret', 'velvet', 'medina', 'lapis', 'mist'];
+export const ALL_THEMES: Theme[] = ['light', 'mushaf', 'aurora', 'dark', 'aurora2', 'cosmos', 'noor', 'pixels', 'minaret', 'velvet', 'medina', 'lapis', 'mist', 'tawaf', 'qalam', 'palm'];
 
 export const THEME_LABELS: Record<Theme, string> = {
   light:  'Светлая',
@@ -50,6 +50,9 @@ export const THEME_LABELS: Record<Theme, string> = {
   mist: 'Туман',
   medina: 'Медина',
   lapis: 'Лазурит',
+  tawaf: 'Таваф',
+  qalam: 'Калам',
+  palm: 'Пальма',
 };
 
 export const FIRST_RUN_DEFAULT: Theme = 'light';
@@ -80,8 +83,8 @@ function migrateLegacy(v: string): Theme | null {
 
 export function themeMode(t: Theme): ThemeMode {
   if (t === 'aurora2' || t === 'cosmos') return 'cosmic';
-  if (t === 'medina' || t === 'pixels' || t === 'velvet' || t === 'minaret') return 'dark';
-  if (t === 'mushaf' || t === 'aurora' || t === 'mist' || t === 'lapis' || t === 'noor') return 'light';
+  if (t === 'medina' || t === 'pixels' || t === 'velvet' || t === 'minaret' || t === 'palm') return 'dark';
+  if (t === 'mushaf' || t === 'aurora' || t === 'mist' || t === 'lapis' || t === 'noor' || t === 'tawaf' || t === 'qalam') return 'light';
   return t;
 }
 

@@ -355,7 +355,7 @@ function AppIconPicker() {
                 <path d="M4.5 9l3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>}
             </span>
-
+            <span className="profile-label">{label}</span>
           </button>
         ))}
       </div>

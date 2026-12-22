@@ -1,5 +1,8 @@
 /* Shared across the gallery, prayer hero and reading covers. */
 :root {
+  --tawaf-art:url('/themes/tawaf.webp');
+  --qalam-art:url('/themes/qalam.webp');
+  --palm-art:url('/themes/palm.webp');
   --noor-art:url('/themes/noor.webp');
   --pixels-art:url('/themes/pixels.webp');
   --minaret-art:url('/themes/minaret.webp');
@@ -64,18 +67,18 @@
   --hairline:#c4d5ef; --hairline-soft:#e3ecff; --hairline-strong:#82a0c4;
   --gold:#123f9c; --gold-soft:#123f9c; --gold-rgb:18 63 156; --qcf-active:#184db6;
 }
-html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) {
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) {
   --brand:var(--gold); --brand-wash:var(--hairline-soft); --brand-edge:var(--hairline);
 }
-html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .reading-home {
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .reading-home {
   --home-gold:var(--gold); --home-muted:var(--muted); --home-edge:var(--hairline);
   --home-line:var(--hairline); --home-frame:var(--hairline-strong);
   --home-paper:var(--surface); --home-soft:var(--hairline-soft);
 }
-html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) :is(.home-arch-dua,.home-arch-quran) {
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) :is(.home-arch-dua,.home-arch-quran) {
   background:var(--scene) 75% center/cover;
 }
-html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) :is(.home-arch-dua,.home-arch-quran) img {visibility:hidden}
+html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) :is(.home-arch-dua,.home-arch-quran) img {visibility:hidden}
 
 /* One gallery, including on tablets. Text stays outside the previews. */
 [data-gallery].liquid-glass {
@@ -86,7 +89,7 @@ html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noo
 html:is([data-theme=dark],[data-theme=aurora2],[data-theme=cosmos]) [data-gallery].liquid-glass {
   background:linear-gradient(140deg,#1a1c23eb,#191b21d9);
 }
-html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) [data-gallery].liquid-glass {background:linear-gradient(140deg,#ffffff10,transparent),rgb(var(--surface-rgb)/.9)}
+html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=palm]) [data-gallery].liquid-glass {background:linear-gradient(140deg,#ffffff10,transparent),rgb(var(--surface-rgb)/.9)}
 .theme-tiles {
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px;
   padding:4px 0 0;
@@ -116,17 +119,19 @@ html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme
 .tile-pixels {background:var(--pixels-art) right center/cover}
 .tile-minaret {background:var(--minaret-art) right center/cover}
 .tile-velvet {background:var(--velvet-art) 95% center/cover}
-.theme-tiles button:last-child {grid-column:1/-1}
-.tile-mist {background:var(--mist-art) center 72%/100% 240%}
+.tile-tawaf {background:var(--tawaf-art) 90% center/cover}
+.tile-qalam {background:var(--qalam-art) 95% center/cover}
+.tile-palm {background:var(--palm-art) 94% center/cover}
+.tile-mist {background:var(--mist-art) center 72%/cover}
 .tile-medina {background:var(--medina-art) 97% 75%/cover}
 .tile-lapis {background:var(--lapis-art) 82% 55%/cover}
 
 /* Anchor the illustration to the countdown, including when the time wraps.
    Keep the settings form on a flat surface when it is expanded. */
-:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-hero {
+:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-hero {
   position:relative;isolation:isolate;
 }
-:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-hero:not(:has(.schedule-options))::before {
+:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-hero:not(:has(.schedule-options))::before {
   content:'';position:absolute;inset:calc(-10px - env(safe-area-inset-top)) -18px 0;
   z-index:-1;background:linear-gradient(var(--sky) calc(100% - 240px),transparent calc(100% - 190px)),var(--scene) center bottom/100% 240px no-repeat,var(--sky);
 }
@@ -141,7 +146,7 @@ html[data-theme=mist] .prayer-home .home-ring circle:first-child {stroke:#fff9}
 html[data-theme=mist] .prayer-countdown .home-secondary {color:var(--body)}
 html[data-theme=mist] .prayer-time {min-height:51px;font-size:15px}
 html[data-theme=mist] .prayer-time button {color:var(--home-gold)}
-:is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home {
+:is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-home {
   & .home-header {margin-bottom:2px}
   & .prayer-place {align-items:start;flex-direction:column;justify-content:center;padding:0 0 0 2px;gap:2px}
   & .prayer-place span {color:var(--body);font-size:12px}
@@ -158,13 +163,13 @@ html[data-theme=mist] .prayer-time button {color:var(--home-gold)}
   & .prayer-time[data-next=true] {background:var(--hairline-soft);box-shadow:inset 0 0 0 .8px var(--hairline);font-weight:600}
   & .prayer-time[data-next=true] button {color:var(--gold)}
 }
-:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home .qibla-link {margin-top:6px;min-height:49px;padding:0 10px}
+:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-home .qibla-link {margin-top:6px;min-height:49px;padding:0 10px}
 html[data-theme=medina] .prayer-home .prayer-time[data-next=true] {background:linear-gradient(110deg,#11463e,#0c302c);box-shadow:inset 0 0 0 .8px #f5d9a365}
 html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] {background:linear-gradient(100deg,#052766aa,#04347977 50%,#051f5ac0),var(--scene) center 89%/cover;color:white;text-shadow:0 1px 2px #0006}
 html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] :is(svg,button) {color:white}
 @media (min-width:520px) {
-  :is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home .prayer-countdown {min-height:250px}
-  :is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet]) .prayer-home .prayer-hero:not(:has(.schedule-options))::before {
+  :is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-home .prayer-countdown {min-height:250px}
+  :is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-home .prayer-hero:not(:has(.schedule-options))::before {
     background:linear-gradient(var(--sky) calc(100% - 320px),transparent calc(100% - 255px)),var(--scene) center bottom/100% 320px no-repeat,var(--sky);
   }
 }
@@ -207,7 +212,7 @@ html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] :is(svg,button)
   --mark:polygon(0 90%,45% 12%,63% 44%,75% 24%,100% 90%);
   --ornament:linear-gradient(90deg,#255c57,#78af9f);
 }
-html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=medina],[data-theme=lapis],[data-theme=mist]) {
+html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=medina],[data-theme=lapis],[data-theme=mist],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) {
   --radius-card:var(--tile-edge);
   & .home-arch {border-radius:var(--arch)}
   & .home-number {font-size:17px;display:grid;place-items:center;width:31px;height:32px;border-radius:var(--tile-edge);background:var(--home-soft);font-variant-numeric:tabular-nums}
@@ -278,3 +283,82 @@ html[data-theme=mist] .prayer-time[data-next=true] .prayer-dot {box-shadow:0 0 0
 }
 @keyframes theme-check {from {transform:scale(.6);opacity:.4}}
 @keyframes theme-line {from {transform:scaleX(.55)}}
+
+/* Series 02. The artwork sits outside continuous reading surfaces. */
+html[data-theme=tawaf] {
+  --scene:var(--tawaf-art); --sky:#fff6e7;
+  --canvas:#fffaf2; --canvas-soft:#f8f1e5; --surface:#fffbf4; --surface-rgb:255 251 244;
+  --surface-strong:#f6ecdc; --ink:#201f20; --ink-rgb:32 31 32;
+  --ink-soft:#393533; --ink-soft-rgb:57 53 51; --body:#443b31; --muted:#6f6250;
+  --hairline:#e6d6b8; --hairline-soft:#f4e9d4; --hairline-strong:#ae8d51;
+  --gold:#805617; --gold-rgb:128 86 23; --gold-soft:#886020; --qcf-active:#84520c;
+  --tile-edge:22px; --arch:48% 48% 16px 16px; --stage:#1d1b1b; --play-accent:#f2cc82;
+  --mark:polygon(50% 0,97% 24%,97% 76%,50% 100%,3% 76%,3% 24%);
+  --ornament:linear-gradient(90deg,#29221e,#b78329 42%,#f3d797 56%,#88601a);
+  & .home-number {box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--hairline);border:1px dashed #c3a977}
+  & .prayer-home .prayer-time[data-next=true] {background:linear-gradient(110deg,#f7ebd5,#fff9ec);box-shadow:inset 0 0 0 1px #d2b97c,inset 0 0 0 4px #fbf3dc}
+  & .home-arch {box-shadow:0 0 0 2px var(--canvas),0 0 0 3px #d3b680}
+}
+html[data-theme=qalam] {
+  --scene:var(--qalam-art); --sky:#fcf0d9;
+  --canvas:#fff7e9; --canvas-soft:#f7ead6; --surface:#fff8ed; --surface-rgb:255 248 237;
+  --surface-strong:#f6e8d2; --ink:#191815; --ink-rgb:25 24 21;
+  --ink-soft:#36322a; --ink-soft-rgb:54 50 42; --body:#403831; --muted:#6d5c4e;
+  --hairline:#e5cfb4; --hairline-soft:#f5e7d1; --hairline-strong:#ae7b54;
+  --gold:#a4351d; --gold-rgb:164 53 29; --gold-soft:#993420; --qcf-active:#902f1d;
+  --tile-edge:6px 14px; --arch:7px 28px; --stage:#201b17; --play-accent:#ffc6a0;
+  --mark:polygon(85% 0,100% 22%,47% 86%,0 100%,15% 56%);
+  --ornament:linear-gradient(113deg,#b53722 24%,#f3c6a7 25%,#211e1b 29%,#4e4038);
+  & .home-number {border-radius:5px;background:#a4351d;color:#fffbec;box-shadow:inset 0 0 0 2px #a4351d,inset 0 0 0 3px #f2bf95}
+  & .home-name,& .prayer-name {font:600 20px/1.15 'EB Garamond',serif}
+  & .home-name small {font-family:Inter,sans-serif}
+  & .prayer-home .prayer-time[data-next=true] {box-shadow:inset 3px 0 var(--gold);background:linear-gradient(93deg,#f9dec8,#faefdc)}
+}
+html[data-theme=palm] {
+  --scene:var(--palm-art); --sky:#042d2c; color-scheme:dark;
+  --canvas:#031f23; --canvas-soft:#0d3031; --surface:#0c3234; --surface-rgb:12 50 52;
+  --surface-strong:#104040; --ink:#fff5dd; --ink-rgb:255 245 221;
+  --ink-soft:#e0eee6; --ink-soft-rgb:224 238 230; --body:#e4ede5; --muted:#adcac3;
+  --hairline:#285352; --hairline-soft:#113c3e; --hairline-strong:#648881;
+  --gold:#ffc477; --gold-rgb:255 196 119; --gold-soft:#f9ac5a; --qcf-active:#ffd489;
+  --tile-edge:18px 18px 18px 6px; --arch:65px 65px 30px 6px; --stage:#031c20; --play-accent:#ffca77;
+  --mark:polygon(50% 0,62% 39%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 39%);
+  --ornament:linear-gradient(90deg,#d76c36,#ffcf79,#ee9141);
+  & .home-number {border-radius:50%;background:radial-gradient(circle at 70% 30%,#ffe2a1,#ef9c46);color:#122821}
+  & .prayer-home .prayer-time[data-next=true] {background:linear-gradient(109deg,#194542,#103535);box-shadow:inset 0 0 0 1px #ecab6066}
+}
+html:is([data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) {
+  & .prayer-hero:not(:has(.schedule-options))::before {
+    --illustration:clamp(210px,54vw,340px);
+    background:linear-gradient(transparent 92%,var(--canvas)),
+      linear-gradient(90deg,var(--sky) 2%,color-mix(in srgb,var(--sky) 85%,transparent) 34%,transparent 65%),
+      linear-gradient(var(--sky) calc(100% - var(--illustration)),transparent calc(100% - var(--illustration) * .69)),
+      var(--scene) 72% bottom/auto var(--illustration) no-repeat,var(--sky);
+  }
+  & .home-arch-dua,& .home-arch-quran {background-position:80% center}
+}
+
+/* The icon picker can grow independently of the profile illustration. */
+html:is([data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .profile-screen {
+  --sky:inherit;
+  & .profile-cover {
+    --cover-height:calc(218px + env(safe-area-inset-top));
+    background:var(--scene) 74% top/auto var(--cover-height) no-repeat,var(--canvas);
+  }
+  & .profile-cover::after {
+    background:linear-gradient(90deg,var(--sky) 5%,color-mix(in srgb,var(--sky) 92%,transparent) 31%,transparent 62%),
+      linear-gradient(transparent calc(var(--cover-height) - 72px),var(--canvas) var(--cover-height));
+  }
+  @media(min-width:520px) {
+    & .profile-cover {--cover-height:calc(309px + env(safe-area-inset-top));background-position:right top}
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .profile-grid .profile-art {transition:transform .17s ease-out}
+  .profile-art svg {animation:icon-picked .23s ease-out}
+  [data-theme=tawaf] .home-arch {animation:arch-reveal .36s ease-out}
+  [data-theme=qalam] .home-arch {animation:arch-reveal .34s ease-out;transform-origin:right center}
+  [data-theme=palm] .home-arch {animation:moon-in .44s ease-out}
+}
+@keyframes icon-picked {from {opacity:0;transform:scale(.66)}}
+@keyframes arch-reveal {from {opacity:.5;transform:scale(.96)}}

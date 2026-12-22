@@ -64,3 +64,28 @@
 [data-theme=pixels] #app-launch::before,
 [data-theme=medina] #app-launch::before,
 [data-theme=velvet] #app-launch::before {background-position:76% bottom}
+
+[data-theme=tawaf] #app-launch {--mark:url('/app-icons/Tawaf.png');--paper:#fff5e6;--foil:#b18532}
+[data-theme=qalam] #app-launch {--mark:url('/app-icons/Qalam.png');--paper:#fff4df;--foil:#ad3520}
+[data-theme=palm] #app-launch {--mark:url('/app-icons/Palm.png');--paper:#032d2e;--foil:#ffbf68}
+:is([data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) #app-launch::before {
+  background-size:auto max(46dvh,50vw);background-position:76% bottom;
+  -webkit-mask-image:linear-gradient(transparent 54%,black 72%);
+  mask-image:linear-gradient(transparent 54%,black 72%);
+}
+[data-theme=tawaf] .launch-mark::after {
+  position:absolute;top:-16px;margin:0;width:calc(var(--size) + 30px);height:calc(var(--size) + 30px);
+  border:1px dashed var(--foil);border-radius:50%;background:none;box-shadow:0 0 0 6px #ccab6230;
+}
+[data-theme=qalam] .launch-mark::after {
+  width:96px;height:5px;transform:rotate(-2deg);background:var(--ornament);
+  clip-path:polygon(0 30%,7% 10%,94% 32%,100% 70%,12% 100%,0 70%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-theme=tawaf] .launch-mark::after {animation:orbit-in .78s ease-out both}
+  [data-theme=qalam] .launch-mark::after {transform-origin:right;animation:ink-in .55s .14s ease-out both}
+  [data-theme=palm] #app-launch::before {animation:moon-in .78s ease-out both}
+}
+@keyframes orbit-in {from {opacity:0;transform:rotate(85deg) scale(.84)}}
+@keyframes ink-in {from {transform:rotate(-2deg) scaleX(0)}}
+@keyframes moon-in {from {opacity:.15;transform:translateY(6%)}}

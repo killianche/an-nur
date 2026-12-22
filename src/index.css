@@ -244,7 +244,7 @@
    поэтому весь свободный фон и iOS scroll-bounce остаются чёрными. Панели
    отделяются только небольшими нейтральными ступенями яркости; текст оставлен
    мягким off-white, чтобы арабская каллиграфия не мерцала при скролле. */
-:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"]),
+:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"]),
 [data-theme="dark"] {
   --canvas:        #000000;
   --canvas-soft:   #050505;
@@ -849,7 +849,7 @@ body {
 /* Тёмная семья тем: «Тёмная», «Аврора 2» и «Космос». Забыть здесь новую
    тёмную тему — значит выдать ей светлое стекло: белёсые панели поверх
    чёрного неба. Правило неочевидное, потому что ломается не код, а вид. */
-:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"]) .liquid-glass,
+:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"]) .liquid-glass,
 [data-theme="dark"] .liquid-glass,
 [data-theme="aurora2"] .liquid-glass,
 [data-theme="cosmos"] .liquid-glass {
@@ -997,7 +997,7 @@ body {
   padding-inline: 5px;
   border-radius: 36px;
 }
-:is([data-theme="dark"], [data-theme="aurora2"], [data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) .app-tabs {
+:is([data-theme="dark"], [data-theme="aurora2"], [data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"])) .app-tabs {
   --tab-muted: #d1d4da;
 }
 .tab-track {
@@ -1302,7 +1302,7 @@ body {
 [data-highlight-style="color"][data-theme="mushaf"] [data-active-word] {
   color: var(--ayah-word-color-light, #2563eb) !important;
 }
-[data-highlight-style="color"]:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"]) [data-active-word],
+[data-highlight-style="color"]:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"]) [data-active-word],
 [data-highlight-style="color"][data-theme="dark"] [data-active-word],
 [data-highlight-style="color"][data-theme="aurora2"] [data-active-word],
 [data-highlight-style="color"][data-theme="cosmos"] [data-active-word] {
@@ -1543,7 +1543,7 @@ body {
   --brand-wash: rgba(196,143,42,.11);
   --brand-edge: rgba(171,119,32,.25);
 }
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])) {
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"])) {
   --brand: #f2cf89;
   --brand-wash: rgba(234,186,90,.13);
   --brand-edge: rgba(246,204,114,.3);
@@ -1557,7 +1557,7 @@ body {
   --nav-selection:#17213112;
   --nav-solid:#fff;
 }
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"])), .night-player {
+:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"])), .night-player {
   --nav-ink:#fafbff;
   --nav-fill:rgba(42,46,55,.65);
   --nav-edge:#ffffff29;
