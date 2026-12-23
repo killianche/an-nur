@@ -102,7 +102,7 @@ export function PlayerScreen({ onBack, tabs, theme, setTheme }: {
                   <strong>{String(playbackRate).replace('.', ',')}×</strong>Скорость
                 </button>
                 <button disabled={!available || (whole && loading)} data-active={!whole && ayahPlays > 1}
-                  onClick={() => whole ? playSurah(surah) : audio.cycleAyahPlays}>
+                  onClick={() => whole ? playSurah(surah) : audio.cycleAyahPlays()}>
                   {whole ? <><strong>0:00</strong>С начала</> : <><strong>{ayahPlays}×</strong>Повтор аята</>}
                 </button>
                 <button aria-pressed={loopSurah} aria-label="Повтор суры" data-active={loopSurah} onClick={audio.toggleSurahLoop}>
