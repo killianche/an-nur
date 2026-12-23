@@ -72,7 +72,7 @@ function useNarrowViewport(): boolean {
 }
 
 export function SettingsSheet({
-  onClose: dismiss, reader, onPrevious, readerHeader, gallery, dock,
+  onClose: dismiss, reader, onPrevious, readerHeader, gallery, dock, fullScreen,
   children,
   title,
   placement = 'bottom-sheet',
@@ -83,7 +83,8 @@ export function SettingsSheet({
   reader?: boolean;
   gallery?: boolean;
   readerHeader?: (close: () => void) => ReactNode;
-  dock?: { offset: string; content: ReactNode };
+  dock?: ReactNode;
+  fullScreen?: boolean;
   onPrevious?: () => void;
   /** Заголовок панели.  Раньше попап открывался вовсе без подписи, и
    *  единственным способом его закрыть был тап по невидимой подложке
@@ -211,6 +212,8 @@ export function SettingsSheet({
     if (!isBottom || !onTop() || (e.target as Element).closest('button,a,summary,input,textarea,select,[role=slider]')) return;
     const { clientX: x, clientY: startY } = e.touches[0];
     if (x <= 24) { edge.current = { x, y: startY }; return; }
+    // The full player owns a separate, native scrolling queue. Only its header can be pulled down.
+    if (fullScreen && !(e.target as Element).closest('header')) return;
     if (e.currentTarget.scrollTop > 0) return;
     const y = e.touches[0].clientY;
     dragStartX.current = e.touches[0].clientX;
@@ -495,9 +498,10 @@ export function SettingsSheet({
             maxHeight:'min(82vh, calc(100% - env(safe-area-inset-top) - 60px))',
             padding:'9px 16px 18px', borderRadius:34, border:0, boxShadow:'var(--sheet-shadow)',
             opacity: open ? 1 : 0 } : {}),
-          ...(dock && {
-            bottom: dock.offset,
-            maxHeight: `min(82dvh, calc(100dvh - ${dock.offset} - env(safe-area-inset-top) - 12px))`,
+          ...(fullScreen && {
+            bottom: 0, width: '100%', height: '100dvh', maxHeight: 'none',
+            borderRadius: 0, padding: 0, boxShadow: 'none', overflow: 'hidden',
+            backdropFilter: 'none', WebkitBackdropFilter: 'none',
           }),
         }}
       >
@@ -505,7 +509,7 @@ export function SettingsSheet({
             панель, но не видит, что её можно стянуть.  Полоска и есть
             подсказка, поэтому она рисуется только там, где жест
             работает. */}
-        {isBottom && (
+        {isBottom && !fullScreen && (
           <div
             aria-hidden
             style={{
@@ -547,7 +551,7 @@ export function SettingsSheet({
         )}
         {typeof children === 'function' ? children(onClose) : children}
       </div>
-      {dock && <div style={{position:'relative',zIndex:layer + 1}}>{dock.content}</div>}
+      {dock && <div style={{position:'relative',zIndex:layer + 1}}>{dock}</div>}
     </>,
     document.body,
   );

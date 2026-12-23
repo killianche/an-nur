@@ -19,11 +19,11 @@ export const TABS: { id: TabId; label: string; icon: (selected: boolean) => Reac
 const items = [
   ...TABS.slice(0, 2),
   { id: 'player' as const, label: 'Плеер', icon: (selected: boolean) =>
-    <svg width={TAB_ICON} height={TAB_ICON} viewBox="0 0 28 28" fill="none">
-      <circle cx="14" cy="14" r="12" fill="currentColor" opacity={selected ? 1 : 0}/>
-      <path d="M4 12v4m5-8v12m5-16v20m5-16v12m5-8v4"
-        transform={selected ? 'translate(4 4) scale(.714)' : undefined}
-        stroke={selected ? 'var(--tab-soft)' : 'currentColor'} strokeWidth="2.4" strokeLinecap="round"/>
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="var(--dock-active)" aria-hidden>
+      <circle cx="16" cy="16" r="15"/>
+      {selected
+        ? <path d="m10 14 6 6 6-6" stroke="var(--dock-pill)" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        : <path d="M12 10.9Q12 9 13.7 10L22 15Q23.5 16 22 17L13.7 22Q12 23 12 21.1Z" fill="var(--dock-pill)"/>}
     </svg> },
   ...TABS.slice(2),
 ];
