@@ -1,6 +1,7 @@
 import { SkipTime } from '../components/SkipTime';
 import { GLASS_BLUR } from '../lib/glass';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { TAB_BAR_BODY, TAB_BAR_BOTTOM } from '../components/TabBar';
 import { SettingsSheet } from '../components/ReadingSettings';
 import { Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight, ChevronDown, Check, Microphone, Search } from '../components/icons';
 import { formatPlaybackTime } from '../lib/surahTimeline';
@@ -14,7 +15,7 @@ const sheets = { reciters: 'Чтец', surahs: 'Суры' };
 const bars = Array.from({ length: 69 }, (_, j) =>
   6 + Math.round(Math.abs(Math.cos(j * .24) * Math.sin(j * 7.9) * 35)));
 
-export function PlayerScreen({ onBack }: { onBack: () => void }) {
+export function PlayerScreen({ onBack, tabs }: { onBack: () => void; tabs?: ReactNode }) {
   const { currentSurah, currentAyah, audioState, playbackRate, reciter, loopSurah, ayahPlays } = useAudioState();
   const audio = useAudioActions();
   const [sheet, setSheet] = useState<keyof typeof sheets | null>(null);
@@ -24,7 +25,8 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
     if (currentSurah) lastSurah.current = currentSurah;
   }, [currentSurah]);
 
-  const surah = currentSurah ?? lastSurah.current;
+  const idle = !currentSurah && !lastSurah.current;
+  const surah = currentSurah ?? lastSurah.current ?? adjacentSurah(reciter, 0, 1);
   const meta = surah ? SURAH_BY_NUMBER[surah] : undefined;
   const whole = reciterById(reciter).timelineOnly;
   const previous = surah && adjacentSurah(reciter, surah, -1);
@@ -45,7 +47,9 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
     [s.transliteration, s.russian, s.arabic].some(t => t.toLowerCase().includes(term)))) : [];
 
   return <>
-    <SettingsSheet reader title="Слушать" onClose={onBack} readerHeader={closePlayer =>
+    <SettingsSheet reader title="Слушать" onClose={onBack}
+      dock={tabs ? { content:tabs, offset:`calc(${TAB_BAR_BOTTOM} + ${TAB_BAR_BODY + 10}px)` } : undefined}
+      readerHeader={closePlayer =>
       <div className="night-player">
     <div className="np-stage">
       <header>
@@ -65,7 +69,7 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
           <button aria-label="Следующая сура" disabled={!next} onClick={() => next && playSurah(next)}><ChevronRight /></button>
         </section>
         {!available ? <button onClick={() => setSheet('surahs')}>Нет записи · Выбрать суру</button> : <>
-        <SurahProgress whole={whole} status={loading ? 'Загрузка…' : !currentSurah ? 'Сура дочитана' : whole ? `Сура ${surah}` : `Аят ${ayah} из ${total}`} />
+        <SurahProgress whole={whole} status={loading ? 'Загрузка…' : !currentSurah && !idle ? 'Сура дочитана' : whole ? `Сура ${surah}` : `Аят ${ayah} из ${total}`} />
         <section className="np-controls" aria-label="Воспроизведение">
           <button aria-label={`Скорость ${playbackRate}×`} onClick={audio.cyclePlaybackRate}>{playbackRate}×</button>
           {whole ? <button aria-label="Назад на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(-10)}><SkipTime size={35}/></button>

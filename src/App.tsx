@@ -17,7 +17,7 @@ import {
   type IosBackPreview,
 } from './components/IosEdgeBackGesture';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { TabBar, type TabId } from './components/TabBar';
+import type { TabId } from './components/TabBar';
 import { applyHighlightVars } from './lib/audioPrefs';
 import { applyPaletteToDocument } from './lib/tajweedPalette';
 import { syncStatusBarToTheme } from './lib/nativeStatusBar';
@@ -568,13 +568,12 @@ export default function App() {
       )}
       </Suspense>
       </TabPage>
-      <PlaybackPanel />
       {/* Отказ звука говорит словами: чтение идёт из сети, и молчаливая
           остановка читается как поломка приложения. */}
       <AudioErrorPlate />
-      <TabBar
-        active={tab}
-        onSelect={next => {
+      <PlaybackPanel navigation={{
+        active: tab,
+        onSelect: next => {
           if (next === tab) {
             // TabBar вызывает этот путь только после двух быстрых тапов
             // по активной вкладке «Коран» или «Дуа» — прокручиваем к началу.
@@ -582,8 +581,8 @@ export default function App() {
             return;
           }
           navigate({ name: 'tabs', tab: next });
-        }}
-      />
+        },
+      }} />
     </Shell>
   );
 }

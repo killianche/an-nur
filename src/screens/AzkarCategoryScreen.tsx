@@ -498,7 +498,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   paddingTop: screenHeaderOffset(47),
                   paddingLeft: '22px',
                   paddingRight: '22px',
-                  paddingBottom: 'calc(126px + env(safe-area-inset-bottom))',
+                  paddingBottom: 'calc(148px + env(safe-area-inset-bottom))',
                   boxSizing: 'border-box',
                 }}
               >

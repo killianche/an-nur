@@ -8,7 +8,7 @@ import { useAudioActions, useAudioState } from '../hooks/AudioProvider';
 import { SURAH_BY_NUMBER } from '../content/surahs';
 import { reciterById } from '../lib/reciters';
 import { GLASS_BLUR } from '../lib/glass';
-import { TAB_BAR_BODY, TAB_BAR_BOTTOM } from './TabBar';
+import { TabBar, TAB_BAR_BODY, TAB_BAR_BOTTOM, type TabId, type TabNavigation } from './TabBar';
 
 /** Высота полоски и её зазор до панели вкладок. */
 const HEIGHT = 58;
@@ -21,17 +21,38 @@ type PanelProps = {
   onClear?: () => void;
 };
 
-export function PlaybackPanel(props: PanelProps) {
+export function PlaybackPanel({ navigation, ...props }: PanelProps & { navigation?: TabNavigation }) {
   const [open, setOpen] = useState(false);
+  const pendingTab = useRef<TabId | null>(null);
+  const popping = useRef(false);
+  const dismiss = () => {
+    setOpen(false);
+    popping.current = false;
+    const next = pendingTab.current;
+    pendingTab.current = null;
+    if (next && navigation && next !== navigation.active) navigation.onSelect(next);
+  };
+  // Pop only this sheet's entry, then navigate after its exit animation.
+  // A second rapid tap must never pop the screen underneath the player.
+  const close = (next?: TabId) => {
+    if (popping.current || history.state?.readingSheetDepth !== 1) return;
+    popping.current = true;
+    pendingTab.current = next ?? null;
+    history.back();
+  };
+  const tabs = navigation && <TabBar active={navigation.active} playerOpen={open}
+    onPlayer={() => open ? close() : setOpen(true)}
+    onSelect={open ? close : navigation.onSelect}/>;
   return <>
-    <MiniPlayer {...props} onOpen={() => setOpen(true)} />
-    {open && <ErrorBoundary name="PlayerScreen" onReset={() => setOpen(false)}>
-      <PlayerScreen onBack={() => setOpen(false)} />
+    <MiniPlayer {...props} covered={open && !!tabs} onOpen={() => setOpen(true)} />
+    {!open && tabs}
+    {open && <ErrorBoundary name="PlayerScreen" onReset={dismiss}>
+      <PlayerScreen onBack={dismiss} tabs={tabs}/>
     </ErrorBoundary>}
   </>;
 }
 
-function MiniPlayer({ onOpen, reader, selection, onClear }: PanelProps & { onOpen: () => void }) {
+function MiniPlayer({ onOpen, reader, selection, onClear, covered }: PanelProps & { covered: boolean; onOpen: () => void }) {
   const state = useAudioState();
   const { reciter, playbackRate } = state;
   const currentSurah = selection?.surah ?? state.currentSurah;
@@ -75,6 +96,7 @@ function MiniPlayer({ onOpen, reader, selection, onClear }: PanelProps & { onOpe
         // опустилась бы, а полоска плеера осталась висеть на прежнем месте.
         bottom: reader ? 'max(12px,env(safe-area-inset-bottom))' : `calc(${TAB_BAR_BOTTOM} + ${TAB_BAR_BODY + GAP}px)`,
         zIndex: 39,
+        visibility: covered ? 'hidden' : undefined,
         maxWidth: '560px',
         margin: '0 auto',
         height: `${HEIGHT}px`,

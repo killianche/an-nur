@@ -15,6 +15,19 @@ export const TABS: { id: TabId; label: string; icon: (selected: boolean) => Reac
   { id: 'prayer', label: 'Намаз', icon: selected => <TabPrayer size={TAB_ICON} isFilled={selected} /> },
 ];
 
+// Player is a toggle, never a destination in the horizontal swipe sequence.
+const items = [
+  ...TABS.slice(0, 2),
+  { id: 'player' as const, label: 'Плеер', icon: (selected: boolean) =>
+    <svg width={TAB_ICON} height={TAB_ICON} viewBox="0 0 28 28" fill="none">
+      <circle cx="14" cy="14" r="12" fill="currentColor" opacity={selected ? 1 : 0}/>
+      <path d="M4 12v4m5-8v12m5-16v20m5-16v12m5-8v4"
+        transform={selected ? 'translate(4 4) scale(.714)' : undefined}
+        stroke={selected ? 'var(--tab-soft)' : 'currentColor'} strokeWidth="2.4" strokeLinecap="round"/>
+    </svg> },
+  ...TABS.slice(2),
+];
+
 const android = Capacitor.getPlatform() === 'android';
 export const TAB_BAR_BODY = android ? 76 : 64;
 export const TAB_BAR_BOTTOM = android
@@ -25,10 +38,16 @@ export const TAB_BAR_HEIGHT = TAB_BAR_BODY + (android ? 0 : 8);
 
 const DOUBLE_TAP_MS = 420;
 
-export function TabBar({ active, onSelect }: {
+export type TabNavigation = {
   active: TabId;
   onSelect: (id: TabId) => void;
+};
+
+export function TabBar({ active, onSelect, playerOpen, onPlayer }: TabNavigation & {
+  playerOpen: boolean;
+  onPlayer: () => void;
 }) {
+  const selectedId = playerOpen ? 'player' : active;
   const lastActiveTapRef = useRef<{ id: TabId; at: number } | null>(null);
 
   return (
@@ -43,21 +62,27 @@ export function TabBar({ active, onSelect }: {
     >
       <div className="tab-track" style={{
         height: TAB_BAR_BODY,
-        gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
+        gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
       }}>
         <span aria-hidden="true" className="tab-indicator" style={{
-          width: `${100 / TABS.length}%`,
-          transform: `translateX(${100 * TABS.findIndex(tab => tab.id === active)}%)`,
+          width: `${100 / items.length}%`,
+          transform: `translateX(${100 * items.findIndex(tab => tab.id === selectedId)}%)`,
         }} />
-        {TABS.map(tab => {
-          const selected = tab.id === active;
+        {items.map(tab => {
+          const selected = tab.id === selectedId;
 
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => {
-                if (tab.id === active) {
+                if (tab.id === 'player') {
+                  lastActiveTapRef.current = null;
+                  if (Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
+                  onPlayer();
+                  return;
+                }
+                if (selected) {
                   // Двойной тап по активной вкладке возвращает длинный
                   // список наверх. «Коран» — оглавление из 114 сур, «Дуа» —
                   // сборник, который листают вниз (владелец 10.09.2026:
@@ -89,7 +114,8 @@ export function TabBar({ active, onSelect }: {
                 if (Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
                 onSelect(tab.id);
               }}
-              aria-current={selected ? 'page' : undefined}
+              aria-current={selected && tab.id !== 'player' ? 'page' : undefined}
+              aria-expanded={tab.id === 'player' ? playerOpen : undefined}
               aria-label={tab.label}
               className="ios-tab-item"
               data-active={selected}

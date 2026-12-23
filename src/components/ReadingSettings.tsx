@@ -72,7 +72,7 @@ function useNarrowViewport(): boolean {
 }
 
 export function SettingsSheet({
-  onClose: dismiss, reader, onPrevious, readerHeader, gallery,
+  onClose: dismiss, reader, onPrevious, readerHeader, gallery, dock,
   children,
   title,
   placement = 'bottom-sheet',
@@ -83,6 +83,7 @@ export function SettingsSheet({
   reader?: boolean;
   gallery?: boolean;
   readerHeader?: (close: () => void) => ReactNode;
+  dock?: { offset: string; content: ReactNode };
   onPrevious?: () => void;
   /** Заголовок панели.  Раньше попап открывался вовсе без подписи, и
    *  единственным способом его закрыть был тап по невидимой подложке
@@ -457,7 +458,7 @@ export function SettingsSheet({
         ref={sheetRef}
         data-reading-sheet=""
         data-gallery={gallery || undefined}
-        role="dialog" aria-modal="true" aria-label={title}
+        role="dialog" aria-modal={!dock} aria-label={title}
         className={reader ? 'reader-sheet reader-pane' : 'liquid-glass'}
         onClick={e => e.stopPropagation()}
         onTouchStart={onTouchStart}
@@ -494,6 +495,10 @@ export function SettingsSheet({
             maxHeight:'min(82vh, calc(100% - env(safe-area-inset-top) - 60px))',
             padding:'9px 16px 18px', borderRadius:34, border:0, boxShadow:'var(--sheet-shadow)',
             opacity: open ? 1 : 0 } : {}),
+          ...(dock && {
+            bottom: dock.offset,
+            maxHeight: `min(82dvh, calc(100dvh - ${dock.offset} - env(safe-area-inset-top) - 12px))`,
+          }),
         }}
       >
         {/* Хваталка.  Без неё смах вниз — тайное знание: человек видит
@@ -542,6 +547,7 @@ export function SettingsSheet({
         )}
         {typeof children === 'function' ? children(onClose) : children}
       </div>
+      {dock && <div style={{position:'relative',zIndex:layer + 1}}>{dock.content}</div>}
     </>,
     document.body,
   );

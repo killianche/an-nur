@@ -37,20 +37,21 @@ export function TasbihPill({
       aria-label={single ? label : `${label}, ${current} из ${target}`}
       onClick={e => { e.stopPropagation(); done ? onReset() : onTap(); }}
       onContextMenu={e => { e.preventDefault(); if (!single) onReset(); }}>
-      {single
-        ? done ? <Check size={32}/> : <span className="az-book" aria-hidden>
-            <BookOpen size={31}/>
-            <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M4 8h8M8 4v8"/>
-            </svg>
-          </span>
-        : <>
-          <span className="az-total">{done && <Check size={18}/>}{current}<small>/{target}</small></span>
+      {single ? (
+        <svg className="az-check" aria-hidden width="34" height="34" viewBox="0 0 32 32">
+          <path d="M3.7 17.1a2.5 2.5 0 0 1 3.6-3.5l5.4 5.5L24.6 6.9a2.5 2.5 0 0 1 3.6 3.5L14.5 24.5a2.5 2.5 0 0 1-3.6 0Z"/>
+        </svg>
+      ) : (
+        <>
           <span className="az-beads" aria-hidden>
             {Array.from({length:beads}, (_, i) =>
-              <i key={i} data-filled={current * beads >= (i + 1) * target}/>)}
+              <i key={i} style={{transform:`rotate(${360 * i / beads}deg) translateY(-36px)`}}
+                data-filled={current * beads >= (i + 1) * target}/>)}
           </span>
-        </>}
+          {done ? <Check size={32}/> :
+            <span className="az-total">{current}<small>/{target}</small></span>}
+        </>
+      )}
     </button>
   );
 }
