@@ -405,7 +405,7 @@ export default function App() {
           />
         </ErrorBoundary>
         </Suspense>
-        <PlaybackPanel reader />
+        <PlaybackPanel theme={theme} setTheme={setTheme} reader />
       </Shell>
     );
   }
@@ -571,7 +571,7 @@ export default function App() {
       {/* Отказ звука говорит словами: чтение идёт из сети, и молчаливая
           остановка читается как поломка приложения. */}
       <AudioErrorPlate />
-      <PlaybackPanel navigation={{
+      <PlaybackPanel theme={theme} setTheme={setTheme} navigation={{
         active: tab,
         onSelect: next => {
           if (next === tab) {

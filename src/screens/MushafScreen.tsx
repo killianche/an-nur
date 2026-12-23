@@ -794,7 +794,7 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
 
       </div>
 
-      <PlaybackPanel reader onClear={clearSelection} selection={preview && selected ? {
+      <PlaybackPanel theme={theme} setTheme={setTheme} reader onClear={clearSelection} selection={preview && selected ? {
         surah: chosenSurah, ayah: Number(selected.split(':')[1]),
         unavailable: !reciterHasSurah(reciter, chosenSurah),
         play: () => {

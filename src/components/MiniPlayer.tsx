@@ -1,3 +1,4 @@
+import type { Theme } from '../hooks/useTheme';
 import { SkipTime } from './SkipTime';
 import { PlayerScreen } from '../screens/PlayerScreen';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -21,7 +22,9 @@ type PanelProps = {
   onClear?: () => void;
 };
 
-export function PlaybackPanel({ navigation, ...props }: PanelProps & { navigation?: TabNavigation }) {
+export function PlaybackPanel({ navigation, theme, setTheme, ...props }: PanelProps & {
+  navigation?: TabNavigation; theme: Theme; setTheme: (theme: Theme) => void;
+}) {
   const [open, setOpen] = useState(false);
   const pendingTab = useRef<TabId | null>(null);
   const popping = useRef(false);
@@ -47,7 +50,7 @@ export function PlaybackPanel({ navigation, ...props }: PanelProps & { navigatio
     <MiniPlayer {...props} covered={open && !!tabs} onOpen={() => setOpen(true)} />
     {!open && tabs}
     {open && <ErrorBoundary name="PlayerScreen" onReset={dismiss}>
-      <PlayerScreen onBack={dismiss} tabs={tabs}/>
+      <PlayerScreen theme={theme} setTheme={setTheme} onBack={dismiss} tabs={tabs}/>
     </ErrorBoundary>}
   </>;
 }
