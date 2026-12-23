@@ -200,10 +200,17 @@ export function SettingsSheet({
   const edge = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     edge.current = null;
-    if (!isBottom || !onTop() || e.touches.length !== 1) return;
+    if (e.touches.length !== 1) {
+      dragStartY.current = null;
+      dragYRef.current = 0;
+      setDragY(0);
+      setDragging(false);
+      return;
+    }
+    if (!isBottom || !onTop() || (e.target as Element).closest('button,a,summary,input,textarea,select,[role=slider]')) return;
     const { clientX: x, clientY: startY } = e.touches[0];
-    if (x <= 24 && !(e.target as Element).closest('input')) edge.current = { x, y: startY };
-    if (e.currentTarget.scrollTop > 0 || (e.target as Element).closest('input')) return;
+    if (x <= 24) { edge.current = { x, y: startY }; return; }
+    if (e.currentTarget.scrollTop > 0) return;
     const y = e.touches[0].clientY;
     dragStartX.current = e.touches[0].clientX;
     dragStartY.current = y;
@@ -230,11 +237,21 @@ export function SettingsSheet({
     if (!el || !isBottom) return;
 
     const onMove = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (edge.current) {
+        const dx = t.clientX - edge.current.x;
+        const dy = Math.abs(t.clientY - edge.current.y);
+        if (Math.max(Math.abs(dx),dy) >= 7 && dx < dy * 1.3) edge.current = null;
+        return;
+      }
       if (dragStartY.current == null) return;
-      const y = e.touches[0].clientY;
+      const y = t.clientY;
       const dy = y - dragStartY.current;
 
-      if (!dragYRef.current && (Math.abs(e.touches[0].clientX - dragStartX.current) > Math.abs(dy) || e.defaultPrevented)) {
+      const dx = Math.abs(e.touches[0].clientX - dragStartX.current);
+      if (!dragYRef.current && Math.max(dx,Math.abs(dy)) < 7) return;
+      if (!dragYRef.current && (dx * 1.3 > Math.abs(dy) || e.defaultPrevented)) {
         dragStartY.current = null;
         setDragging(false);
         return;
@@ -296,7 +313,7 @@ export function SettingsSheet({
     if (!isBottom || dragStartY.current == null) return;
     const dy = dragYRef.current;
     if (dy > 6) swallowNextClick();
-    if (dy > 100 || (velocity.current > 0.5 && dy > 12)) {
+    if (dy > 100 || (lastMove.current && e.timeStamp - lastMove.current.t < 90 && velocity.current > 0.5 && dy > 18)) {
       onClose();
     } else {
       setDragY(0);

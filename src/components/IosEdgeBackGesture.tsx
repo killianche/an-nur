@@ -1,3 +1,4 @@
+import { shouldTurn } from '../hooks/usePageSwipe';
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { TABS, type TabId } from './TabBar';
@@ -37,7 +38,8 @@ function bindSwipe(el: HTMLElement, edge: boolean, begin: (sign: number) => Drag
     cancel();
     const target = e.target;
     if (!(target instanceof Element) || e.touches.length !== 1 || history.state?.sheet ||
-        target.closest('input,textarea,select,[contenteditable=true],[role=slider],[role=dialog],nav,video') ||
+        document.getSelection()?.isCollapsed === false ||
+        target.closest('button,a,summary,input,textarea,select,[contenteditable=true],[role=slider],[role=dialog],nav,video') ||
         document.querySelector('[aria-modal=true], [role=dialog]')) return;
     const t = e.touches[0];
     if (edge ? t.clientX > 24 : t.clientX <= 24 || t.clientX >= innerWidth - 24) return;
@@ -77,7 +79,7 @@ function bindSwipe(el: HTMLElement, edge: boolean, begin: (sign: number) => Drag
     if (!drag) return;
     if (e.cancelable) e.preventDefault();
     const velocity = performance.now() - time < 90 ? speed : 0;
-    const commit = velocity > -0.4 && (last > innerWidth * .32 || (last > 36 && velocity > .52));
+    const commit = shouldTurn(last, velocity, innerWidth);
     const ms = reduced() ? 0 : commit && !edge ? 0 : 175;
     el.style.transition = 'transform ' + ms + 'ms ' + easing + ', opacity ' + ms + 'ms ease';
     if (ms) drag.move(commit ? innerWidth : 0);

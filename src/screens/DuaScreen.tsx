@@ -1,4 +1,4 @@
-import { usePageSwipe, revealPage } from '../hooks/usePageSwipe';
+import { usePageSwipe } from '../hooks/usePageSwipe';
 import { GLASS_BLUR } from '../lib/glass';
 import {
   useLayoutEffect, useEffect, useMemo, useRef, useState,
@@ -197,7 +197,7 @@ export function DuaScreen({ theme, setTheme }: Props) {
           })}
         </>
       )}
-      {selected && <DuaCard entry={selected} favorite={favorites.includes(selected.id)}
+      {selected && <DuaCard entry={selected} previous={filtered[index-1]} next={filtered[index+1]} favorite={favorites.includes(selected.id)}
         onFavorite={() => toggleFavorite(selected.id)} onClose={() => setOpenId(null)}
         onText={() => setTypographyOpen(true)} onTheme={() => setThemeOpen(true)}
         onStep={step => { if (filtered[index + step]) open(filtered[index + step]); }}
@@ -257,8 +257,10 @@ function CategoryChips({ data, value, onChange }: {
   );
 }
 
-function DuaCard({ entry, favorite, onFavorite, onClose, onText, onTheme, onStep, prefs, count, onCount, onResetCount }: {
+function DuaCard({ entry, previous, next, favorite, onFavorite, onClose, onText, onTheme, onStep, prefs, count, onCount, onResetCount }: {
   entry: DuaEntry;
+  previous?: DuaEntry;
+  next?: DuaEntry;
   favorite: boolean;
   onFavorite: () => void;
   onClose: () => void;
@@ -270,25 +272,15 @@ function DuaCard({ entry, favorite, onFavorite, onClose, onText, onTheme, onStep
   onCount: () => void;
   onResetCount: () => void;
 }) {
-  const article = useRef<HTMLElement>(null);
-  const direction = useRef(0);
-  usePageSwipe(article, step => { direction.current = step; onStep(step); });
+  const article = useRef<HTMLDivElement>(null);
+  usePageSwipe(article, onStep);
   useLayoutEffect(() => {
-    const node = article.current;
-    if (!node || !direction.current) return;
-    node.closest('[data-reading-sheet]')?.scrollTo({top:0,behavior:'instant'});
-    revealPage(node, direction.current);
-    direction.current = 0;
+    article.current?.closest('[data-reading-sheet]')?.scrollTo({top:0,behavior:'instant'});
     setNotice('');
   }, [entry.id]);
   const [translit, setTranslit] = useState(false);
   const [notice, setNotice] = useState('');
   const font = azkarFontConfig(prefs.arabicFont);
-  const repeat = entry.repeat && entry.repeat > 1 ? entry.repeat : null;
-  const russian = prefs.showRussian && entry.russian;
-  const pronunciation = prefs.showTranslit && entry.translit_ru;
-  const showPronunciation = pronunciation && (translit || !russian);
-
   const source = entry.refs?.join(' · ');
   const text = [entry.title_ru, entry.arabic, entry.russian, entry.translit_ru, source].filter(Boolean).join('\n\n');
 
@@ -317,12 +309,27 @@ function DuaCard({ entry, favorite, onFavorite, onClose, onText, onTheme, onStep
       </div>
       <button style={GLASS_BLUR} aria-label="Закрыть" onClick={close}><Close size={18}/></button>
     </div>}>
-    <article className="dua-page" ref={article}>
+    <div ref={article} className="dua-deck">
+      {previous && renderDua(previous, -1)}
+      {renderDua(entry, 0)}
+      {next && renderDua(next, 1)}
+    </div>
+  </SettingsSheet>;
+
+  function renderDua(entry: DuaEntry, side: number) {
+    const repeat = entry.repeat && entry.repeat > 1 ? entry.repeat : null;
+    const russian = prefs.showRussian && entry.russian;
+    const pronunciation = prefs.showTranslit && entry.translit_ru;
+    const showPronunciation = pronunciation && (translit || !russian);
+
+    return <article key={entry.id} className="dua-page" aria-current={!side || undefined}
+      ref={node => { if (node) node.inert = !!side; }}
+      aria-hidden={!!side} style={side ? {left:side * 100 + '%'} : undefined}>
       <h2>{entry.title_ru}</h2>
       {prefs.showArabic && <div lang="ar" dir="rtl" style={{
         fontFamily:font.stack, fontSize:30 * font.sizeMul * prefs.arabicScale, lineHeight:Math.max(font.lineHeight, 1.95)
       }}>{entry.arabic}</div>}
-      {repeat && <TasbihPill current={count} target={repeat} onTap={onCount} onReset={onResetCount}/>}
+      {repeat && <TasbihPill current={side ? 0 : count} target={repeat} onTap={onCount} onReset={onResetCount}/>}
       {russian && pronunciation && <div className="dua-tabs">
         <button aria-pressed={!showPronunciation} onClick={() => setTranslit(false)}>Перевод</button>
         <button aria-pressed={!!showPronunciation} onClick={() => setTranslit(true)}>Транскрипция</button>
@@ -338,17 +345,19 @@ function DuaCard({ entry, favorite, onFavorite, onClose, onText, onTheme, onStep
             }}>{body}</p>;
           })}
       </div>
-      {notice && <small role="status">{notice}</small>}
-      <footer>
-        <button aria-label="Копировать" onClick={() => send(false)}>
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M8 8h13v13H8zM4 16H3V3h13v1"/></svg>
-        </button>
-        <button aria-label="Поделиться" onClick={() => send(true)}>
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/></svg>
-        </button>
-      </footer>
-    </article>
-  </SettingsSheet>;
+      {!side && <>
+        {notice && <small role="status">{notice}</small>}
+        <footer>
+          <button aria-label="Копировать" onClick={() => send(false)}>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M8 8h13v13H8zM4 16H3V3h13v1"/></svg>
+          </button>
+          <button aria-label="Поделиться" onClick={() => send(true)}>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/></svg>
+          </button>
+        </footer>
+      </>}
+    </article>;
+  }
 }
 
 function Rosette({ size = 76 }: { size?: number }) {

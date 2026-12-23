@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_RECITER, RECITERS, hasSurahAudio, reciterById, supportsAyahOffline, type ReciterId } from '../lib/reciters';
+import { DEFAULT_RECITER, RECITERS, hasSurahAudio, reciterById, reciterHasSurah, type ReciterId } from '../lib/reciters';
 import {
   getDownloadState, isBusy, startDownload, pauseDownload, removeDownload,
   replaceLibraries, subscribeDownloads, wholeTargets,
@@ -13,7 +13,7 @@ import { SURAH_BY_NUMBER } from '../content/surahs';
 import { Check, Download, Pause, Trash, Close } from './icons';
 import './offlineAudio.css';
 
-const libraries = RECITERS.filter(r => supportsAyahOffline(r.id) && hasSurahAudio(r.id));
+const libraries = RECITERS.filter(r => hasSurahAudio(r.id));
 
 function useDownloadsTick() {
   const [, setTick] = useState(0);
@@ -50,11 +50,11 @@ function Confirm({ title, remove, onCancel, onConfirm }: {
 function DownloadRow({ id, surah }: { id: ReciterId; surah?: number }) {
   const [confirm, setConfirm] = useState<'delete' | 'update'>();
   const single = surah != null;
-  const label = reciterById(id).label;
+  const { label, availableSurahs } = reciterById(id);
   const title = single ? SURAH_BY_NUMBER[surah]?.transliteration ?? `Сура ${surah}` : label;
   const count = single ? Number(hasSurahFile(id, surah)) : surahFileCount(id);
   const legacy = single ? downloadedInSurah(id, surah) : downloadedCount(id);
-  const total = single ? 1 : TOTAL_SURAHS;
+  const total = single ? 1 : availableSurahs?.length ?? TOTAL_SURAHS;
   const ready = count === total;
   const st = getDownloadState(id);
   const busy = isBusy(id);
@@ -85,8 +85,8 @@ function DownloadRow({ id, surah }: { id: ReciterId; surah?: number }) {
     : own && st.error ? st.error
     : retry ? 'На паузе'
     : legacy ? (single ? 'Старый формат' : countLabel(wholeTargets(id, { kind: 'all', replace: true }).length) + ' · Старый формат')
-    : ready ? 'Без пауз · Скачано'
-    : count ? `${count} из ${total} сур` : 'Не скачано';
+    : ready ? (availableSurahs && !single ? `Скачано · ${countLabel(total)}` : 'Без пауз · Скачано')
+    : count || (!single && availableSurahs) ? `${count} из ${countLabel(total)}` : 'Не скачано';
   const action = running ? 'Пауза' : queued ? 'Отменить' : retry ? 'Продолжить'
     : legacy ? 'Обновить' : count ? 'Докачать' : 'Скачать';
 
@@ -161,7 +161,7 @@ export function FullQuranAudioManager() {
 export function OfflineAudioCard({ reciter, surahNumber }: {reciter: ReciterId; surahNumber?: number}) {
   useDownloadsTick();
   if (!isOfflineSupported()) return <Unsupported/>;
-  if (!surahNumber || !libraries.some(r => r.id === reciter)) {
+  if (!surahNumber || !reciterHasSurah(reciter, surahNumber) || !libraries.some(r => r.id === reciter)) {
     return <p className="offline-notice">Для этой суры загрузка недоступна.</p>;
   }
   return <div className="offline-library"><DownloadRow id={reciter} surah={surahNumber}/></div>;

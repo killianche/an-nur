@@ -13,6 +13,7 @@
  * условиями под несуществующий случай.
  */
 
+import { GLASS_BLUR } from '../lib/glass';
 import type { AzkarReward } from '../lib/azkar';
 import { BookOpen, Check, ChevronDown, ICON_SIZE } from './icons';
 
@@ -25,112 +26,26 @@ export function TasbihPill({
   onReset: () => void;
 }) {
   const done = current >= target;
-  const progress = Math.min(1, current / target);
+  const single = target === 1;
+  const beads = Math.min(target, 10);
+  const label = single
+    ? done ? 'Снять отметку о прочтении' : 'Отметить прочитанным'
+    : done ? 'Сбросить счётчик' : 'Добавить повтор';
   return (
-    <button
-      data-no-count
+    <button className="az-mark reader-pane" style={GLASS_BLUR} aria-pressed={done}
+      data-no-count data-repeat={!single}
+      aria-label={single ? label : `${label}, ${current} из ${target}`}
       onClick={e => { e.stopPropagation(); done ? onReset() : onTap(); }}
-      onContextMenu={e => { e.preventDefault(); onReset(); }}
-      aria-label={done ? `Завершено ${target} из ${target} — клик чтобы сбросить` : `Счётчик: ${current} из ${target}, нажми чтобы добавить`}
-      title={done ? `${current} / ${target} — клик чтобы сбросить` : `${current} / ${target}`}
-      className={done ? 'tasbih-pill-done' : undefined}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '8px',
-        padding: '5px 12px 5px 10px',
-        borderRadius: '9999px',
-        // Done-стиль сделан в десять раз мягче: пользователь жаловался,
-        // что в светлой теме «done»-состояние читается как алерт.
-        // Раньше: bg 16%, border 55%, шадоу-хало 10/18%, scale(1.04).
-        // Теперь: bg 6%, border 28%, без хало (только лёгкое drop-shadow),
-        // без scale-overshoot.  Чекмарк остаётся как явный сигнал.
-        border: done
-          ? '1px solid rgb(var(--text-primary-rgb) / 0.28)'
-          : '1px solid var(--hairline)',
-        background: done
-          ? 'rgb(var(--text-primary-rgb) / 0.06)'
-          : 'rgb(var(--ink-rgb) / 0.04)',
-        color: 'var(--text-primary)',
-        fontFamily: 'inherit',
-        cursor: 'pointer',
-        transform: 'scale(1)',
-        boxShadow: done
-          ? '0 1px 4px rgb(var(--text-primary-rgb) / 0.08)'
-          : 'none',
-        transition: 'background 240ms ease, box-shadow 240ms ease, border-color 240ms ease',
-      }}
-    >
-      {/* Галочка выезжает при завершении.  Раскрытие анимирует обёртка,
-          а не сама иконка: у иконки набора фиксированная сетка, и
-          менять ей ширину значило бы сплющивать рисунок. */}
-      <span
-        aria-hidden
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          overflow: 'hidden',
-          flexShrink: 0,
-          color: 'var(--text-primary)',
-          opacity: done ? 1 : 0,
-          width: done ? `${ICON_SIZE.sm}px` : 0,
-          marginRight: done ? 0 : '-8px',
-          transition: 'opacity 200ms ease 60ms, width 220ms cubic-bezier(0.4, 0, 0.2, 1), margin-right 220ms cubic-bezier(0.4, 0, 0.2, 1)',
-        }}
-      >
-        <Check size={ICON_SIZE.sm} style={{ flexShrink: 0 }} />
-      </span>
-
-      {/* Current count — намеренно тот же размер/цвет/вес, что и
-          у "/ target" справа: пользователь просил одинаковый стиль. */}
-      <span style={{
-        fontSize: '12px',
-        fontWeight: 500,
-        fontVariantNumeric: 'tabular-nums',
-        color: done ? 'var(--text-primary)' : 'var(--text-tertiary)',
-        minWidth: '14px',
-        textAlign: 'right',
-        transition: 'color 200ms ease',
-      }}>
-        {current}
-      </span>
-      <span style={{
-        fontSize: '12px',
-        fontWeight: 500,
-        color: done ? 'var(--text-primary)' : 'var(--text-tertiary)',
-        fontVariantNumeric: 'tabular-nums',
-        letterSpacing: '0.02em',
-        transition: 'color 200ms ease',
-      }}>
-        / {target}
-      </span>
-
-      {/* Thin progress bar — fills to 100% on completion */}
-      <span
-        aria-hidden
-        style={{
-          width: '52px',
-          height: '3px',
-          borderRadius: '999px',
-          background: 'rgb(var(--text-primary-rgb) / 0.1)',
-          overflow: 'hidden',
-          display: 'block',
-        }}
-      >
-        <span
-          style={{
-            display: 'block',
-            width: `${progress * 100}%`,
-            height: '100%',
-            background: 'var(--text-primary)',
-            // Раньше при done бар становился solid 100% → в светлой
-            // теме читался как чёрная отметка-алерт.  Снижено до 0.55,
-            // чтобы прогресс ощущался как «полный, но мягкий».
-            opacity: done ? 0.55 : 0.7,
-            transition: 'width 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 240ms ease',
-          }}
-        />
-      </span>
+      onContextMenu={e => { e.preventDefault(); if (!single) onReset(); }}>
+      {single
+        ? done ? <Check size={26}/> : <span className="az-empty" aria-hidden/>
+        : <>
+          <span className="az-total">{done && <Check size={18}/>}{current}<small>/{target}</small></span>
+          <span className="az-beads" aria-hidden>
+            {Array.from({length:beads}, (_, i) =>
+              <i key={i} data-filled={current * beads >= (i + 1) * target}/>)}
+          </span>
+        </>}
     </button>
   );
 }

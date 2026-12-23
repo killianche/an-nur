@@ -25,8 +25,8 @@ html[data-theme="aurora2"] {
   --dawn:url('/themes/azkar/aurora2-morning.webp'); --dusk:url('/themes/azkar/aurora2-evening.webp');
 }
 html[data-theme="cosmos"] {
-  --edge-top:#121934; --edge-bottom:#241744; --nav-solid:#14132c; --nav-fill:#14132cd9;
-  --dock-active:#e1dbff; --dock-muted:#c2bcdb; --dock-pill:#433675; --dock-light:#b69eff;
+  --edge-top:#080808; --edge-bottom:#030303; --nav-solid:#151515; --nav-fill:#111111d9;
+  --dock-active:#ffffff; --dock-muted:#c2c2c2; --dock-pill:#383838; --dock-light:#ededed;
   --dawn:url('/themes/azkar/cosmos-morning.webp'); --dusk:url('/themes/azkar/cosmos-evening.webp');
 }
 html[data-theme="noor"] {
@@ -121,4 +121,49 @@ html[data-theme] .reader-sheet:not(:has(.np-picker,.np-stage)),html[data-theme] 
   html[data-theme] .reader-sheet {transition-property:transform,opacity}
   html[data-theme] .tab-indicator::before {transition:background-color 180ms,box-shadow 180ms}
   html[data-theme] .tab-indicator {transition-timing-function:cubic-bezier(.22,.84,.26,1)}
+}
+
+/* The original six sets also get independent player and reading accents. */
+html[data-theme=light] {--stage:#112e43;--play-accent:#bfe6fc;--sky:#e8f5fc;--tile-edge:20px;--arch:68px 68px 12px 12px}
+html[data-theme=mushaf] {--stage:#342e24;--play-accent:#f2ddb3;--sky:#f8f2df;--tile-edge:9px;--arch:10px 26px}
+html[data-theme=aurora] {--stage:#422217;--play-accent:#ffc892;--sky:#fff0d5;--tile-edge:24px 9px;--arch:64px 64px 6px 6px}
+html[data-theme=dark] {--stage:#13171e;--play-accent:#d4dff5;--sky:#1b202a;--tile-edge:18px;--arch:24px}
+html[data-theme=aurora2] {--stage:#031f22;--play-accent:#84f1cc;--sky:#062625;--tile-edge:26px;--arch:62px 62px 27px 27px}
+html[data-theme=cosmos] {
+  --stage:#080808;--play-accent:#f2f2f2;--sky:#090909;--tile-edge:30px;--arch:60px;
+  --nav-ink:#fafafa;--nav-edge:#ffffff24;--nav-selection:#ffffff22;
+  --brand:#eee;--brand-edge:#ffffff4d;--brand-wash:#ffffff1a;
+  --ayah-audio-fill:#ffffff1c;--ayah-audio-halo:#ffffff12;
+}
+html[data-theme=cosmos] .reading-home {
+  --home-gold:#ededed;--home-line:#ffffff22;--home-edge:#474747;
+  --home-frame:#767676;--home-soft:#ffffff18;--home-muted:#bdbdbd;
+}
+html[data-theme=cosmos] :is(.edge-glass,.app-tabs,.mini-player,.reader-head .reader-pane,.glass-control,.home-tool) {
+  --saturate-chrome:0%;
+  box-shadow:inset 0 1px 1px #ffffff35,0 7px 26px #0005;
+}
+html[data-theme=cosmos] .edge-glass {box-shadow:none}
+html[data-theme=cosmos] .edge-glass.top {background:radial-gradient(ellipse at 50% 0%,#303030bb,transparent 82%),linear-gradient(#080808,#090909bb)}
+html[data-theme=cosmos] .edge-glass.bottom {background:radial-gradient(ellipse at 50% 100%,#282828b0,transparent 80%),linear-gradient(transparent,#030303)}
+html[data-theme] .home-arch {border-radius:var(--arch)}
+.home-arch-dua {background:var(--art-dua) center/cover}
+.home-arch-quran {background:var(--art-quran) center/cover}
+.home-arch-tasbih {background:var(--art-tasbih) center/cover}
+.home-row .home-audio:disabled {color:var(--home-muted);cursor:default;opacity:.72}
+html:is([data-theme=light],[data-theme=mushaf],[data-theme=aurora],[data-theme=dark],[data-theme=aurora2],[data-theme=cosmos]) {
+  & .profile-screen {--paper:var(--canvas);--panel:var(--surface-strong);--sky:inherit;--muted:var(--text-secondary)}
+  & .profile-sky {display:none}
+  & .profile-cover {background:linear-gradient(90deg,var(--sky),transparent),var(--art-profile) center 35%/cover}
+  & .profile-group {border-radius:var(--tile-edge)}
+  & .prayer-hero {position:relative;isolation:isolate}
+  & .prayer-hero:not(:has(.schedule-options))::before {
+    content:'';position:absolute;inset:calc(-10px - env(safe-area-inset-top)) -18px 0;z-index:-1;
+    background:linear-gradient(180deg,var(--sky) 12%,transparent 70%,var(--canvas)),
+      linear-gradient(90deg,var(--sky) 6%,color-mix(in srgb,var(--sky) 76%,transparent) 45%,transparent),
+      var(--art-prayer) right bottom/100% auto no-repeat,var(--sky);
+  }
+  & .prayer-home .home-ring {background:rgb(var(--surface-rgb)/.85);border-radius:50%}
+  & .home-meter span,& .reader-player i {background:linear-gradient(90deg,var(--dock-active),var(--dock-light))}
+  & .az-ornament {color:var(--dock-active)}
 }

@@ -19,7 +19,7 @@
 import {
   useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
-import { usePageSwipe, revealPage } from '../hooks/usePageSwipe';
+import { usePageSwipe } from '../hooks/usePageSwipe';
 import { completed, useAzkarDay } from '../hooks/useAzkarDay';
 import type { Theme } from '../hooks/useTheme';
 import {
@@ -31,7 +31,7 @@ import {
   type AzkarData,
   type AzkarAyah,
 } from '../lib/azkar';
-import { SourceDisclosure } from '../components/DevotionalBits';
+import { SourceDisclosure, TasbihPill } from '../components/DevotionalBits';
 import { useAzkarAudio, type AzkarTrack } from '../hooks/useAzkarAudio';
 import { ayahAudioUrl } from '../lib/quranUtils';
 import {
@@ -46,7 +46,7 @@ import {
 import { ThemeSettings } from '../components/ReadingSettings';
 import { AzkarTypographySettings } from '../components/AzkarSettings';
 import {
-  Check, Play, Pause,
+  Play, Pause,
 } from '../components/icons';
 import { ReaderHeader } from '../components/ReaderHeader';
 import { GLASS_BLUR } from '../lib/glass';
@@ -218,9 +218,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
     if (!el || !entries[index]) return;
     el.scrollLeft = index * el.clientWidth;
     setCurrentIndex(index);
-    const card = el.children[index] as HTMLElement;
-    const content = card.firstElementChild;
-    if (content instanceof HTMLElement) revealPage(content, step);
   }, entries.length > 0);
 
   // Track current visible card via scroll position.  Read scrollLeft
@@ -673,8 +670,8 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
 
       {current && (
         <div className="az-controls">
-          <AzkarMark count={counts[current.id] ?? 0} target={current.recommended_count || 1}
-            onChange={reset => change(current, reset)} />
+          <TasbihPill current={counts[current.id] ?? 0} target={current.recommended_count || 1}
+            onTap={() => change(current)} onReset={() => change(current, true)} />
           {entryHasAudio(current) && (
             <>
               {activeAudio && <button className="az-speed reader-pane" style={GLASS_BLUR}
@@ -691,31 +688,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
         </div>
       )}
     </div>
-  );
-}
-
-function AzkarMark({ count, target, onChange }: {
-  count: number;
-  target: number;
-  onChange: (reset: boolean) => void;
-}) {
-  const done = count >= target;
-  const single = target === 1;
-  const label = single
-    ? done ? 'Снять отметку о прочтении' : 'Отметить прочитанным'
-    : done ? 'Сбросить счётчик' : 'Добавить повтор';
-  return (
-    <button className="az-mark reader-pane" style={GLASS_BLUR} aria-pressed={done}
-      aria-label={single ? label : `${label}, ${count} из ${target}`}
-      onClick={() => onChange(done)}
-      onContextMenu={e => { e.preventDefault(); if (!single) onChange(true); }}>
-      <svg className="az-progress" aria-hidden viewBox="0 0 60 60" fill="none" strokeWidth="2">
-        <circle cx="30" cy="30" r="27" stroke="var(--brand-edge)"/>
-        <circle cx="30" cy="30" r="27" stroke="currentColor" pathLength="100"
-          strokeDasharray="100" strokeDashoffset={100 * (1 - Math.min(1, count / target))} strokeLinecap="round"/>
-      </svg>
-      {single || done ? <Check size={26}/> : <span>{count}<small>/{target}</small></span>}
-    </button>
   );
 }
 

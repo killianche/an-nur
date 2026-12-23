@@ -307,22 +307,22 @@
  * пятно вокруг canvas. */
 [data-theme="cosmos"] {
   --canvas:        #000000;
-  --canvas-soft:   #05050a;
-  --surface:       #101018;
-  --surface-rgb:       16 16 24;
-  --surface-strong:#181822;
+  --canvas-soft:   #050505;
+  --surface:       #101010;
+  --surface-rgb:       16 16 16;
+  --surface-strong:#181818;
 
-  --ink:           #f4f4f5;
-  --ink-rgb:           244 244 245;
-  --ink-soft:      #e4e4e7;
-  --ink-soft-rgb:      228 228 231;
-  --body:          #c0c0c8;
-  --muted:         #8a8a93;
-  --muted-soft:    #5a5a63;
+  --ink:           #f4f4f4;
+  --ink-rgb:           244 244 244;
+  --ink-soft:      #e4e4e4;
+  --ink-soft-rgb:      228 228 228;
+  --body:          #c0c0c0;
+  --muted:         #8a8a8a;
+  --muted-soft:    #5a5a5a;
 
-  --hairline:        #1c1c26;
-  --hairline-soft:   #141420;
-  --hairline-strong: #32323e;
+  --hairline:        #1c1c1c;
+  --hairline-soft:   #141414;
+  --hairline-strong: #323232;
 
   --danger:      #ff453a;
   --danger-soft: rgba(255, 69, 58, 0.14);

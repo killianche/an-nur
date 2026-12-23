@@ -41,4 +41,33 @@ dispose();
 send('touchstart', 220, 250);
 send('touchend', 60, 250);
 assert.deepEqual(steps, [1, -1]);
+
+
+// Slow short drag, pause, reversal, fast flick, slow long drag and cancellation.
+const steps2 = [];
+const detach = bindPageSwipe(el, step => steps2.push(step));
+el.clientWidth = 400;
+function drag(xs) {
+  xs.forEach(([x,timeStamp],i) => {
+    const type = i === 0 ? 'touchstart' : i === xs.length-1 ? 'touchend' : 'touchmove';
+    const t = {identifier:1, clientX:x, clientY:200};
+    const ev = Object.assign(new Event(type,{cancelable:true}),{
+      touches:type==='touchend'?[]:[t],changedTouches:[t],
+    });
+    Object.defineProperty(ev,'timeStamp',{value:timeStamp});
+    el.dispatchEvent(ev);
+  });
+}
+drag([[280,0],[221,230],[215,300]]);
+drag([[280,0],[200,50],[200,220]]);
+drag([[280,0],[60,150],[106,190]]);
+drag([[280,0],[60,50],[90,70],[90,80]]);
+assert.deepEqual(steps2,[]);
+drag([[280,0],[260,24],[252,32]]);
+drag([[80,0],[212,500],[215,690]]);
+assert.deepEqual(steps2,[1,-1]);
+el.closest = () => el;
+drag([[80,0],[280,95]]);
+assert.deepEqual(steps2,[1,-1]);
+detach();
 console.log('Page swipe checks passed');

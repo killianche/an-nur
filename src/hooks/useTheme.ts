@@ -1,3 +1,4 @@
+import { illustration } from '../lib/themeArt';
 import { useState, useLayoutEffect } from 'react';
 
 /**
@@ -107,7 +108,11 @@ export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
 
   useLayoutEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    for (const section of ['quran', 'dua', 'tasbih', 'player', 'profile', 'prayer'] as const) {
+      root.style.setProperty('--art-' + section, illustration(theme, section));
+    }
     localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);
 

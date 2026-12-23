@@ -98,7 +98,6 @@
   overflow: hidden;
 }
 .home-cover .home-arch { align-self: end; margin: 0 7px -3px 0; }
-.home-arch img { width: 100%; height: 100%; object-fit: cover; }
 .home-search {
   height: 44px;
   border-radius: 30px;
@@ -144,8 +143,6 @@
 .home-category .home-arch { width: min(22vw,84px); height: 103px; margin: 0 3px 0 6px; outline-offset: 3px; }
 .home-category-title { display: block; font-size: 23px; margin-bottom: 7px; }
 .home-arrow { background: var(--home-soft); border: none; color: var(--home-gold); margin-left: auto; }
-.home-arch-tasbih { background: #f2e6d0; }
-.home-arch-tasbih img { position: absolute; top: 12%; left: -18%; width: 136%; max-width: none; height: 76%; transform: rotate(-28deg); }
 .home-meter { display: block; max-width: 115px; height: 4px; border-radius: 4px; background: var(--home-line); margin-top: 12px; }
 .home-meter span { display: block; height: 100%; border-radius: inherit; background: var(--home-gold); }
 @media(max-width: 360px) {

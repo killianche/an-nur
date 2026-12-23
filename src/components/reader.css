@@ -86,26 +86,36 @@
   padding:28px 20px calc(env(safe-area-inset-bottom) + 18px);
   background:linear-gradient(transparent,var(--edge-bottom) 92%); pointer-events:none;
 }
-.az-controls button {
+.dua-page .az-mark,.az-controls button {
   grid-row:1; pointer-events:auto; width:50px; height:50px; color:var(--nav-ink);
   border:1px solid var(--nav-edge); background:var(--nav-fill); border-radius:50%;
   font:600 14px Inter,sans-serif; font-variant-numeric:tabular-nums; touch-action:manipulation;
 }
 .az-controls .az-speed {grid-column:1;justify-self:start}
 .az-controls .az-listen {grid-column:3;justify-self:end}
-.az-controls .az-mark {grid-column:2;width:64px;height:64px;position:relative;color:var(--brand);font-size:17px}
-.az-mark span {white-space:nowrap}
-.az-mark small {display:inline;margin:0;color:inherit;font-size:11px;opacity:.8}
-.az-progress {position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.az-controls .az-mark,.dua-page .az-mark {
+  grid-column:2; width:64px; height:64px; color:var(--brand); font-size:18px;
+  display:inline-flex; align-items:center; justify-content:center; flex-direction:column; gap:6px;
+}
+.az-mark[data-repeat=true] {width:min(150px,calc(100vw - 158px));border-radius:40px}
+.az-empty {width:23px;height:23px;border:2px solid currentColor;border-radius:50%}
+.az-total,.az-beads {display:flex;align-items:center;gap:4px;line-height:1}
+.az-total small {display:inline;margin:0;color:inherit;font-size:13px;opacity:.85}
+.az-beads i {box-sizing:border-box;width:9px;height:9px;border:1px solid currentColor;border-radius:50%;opacity:.45}
+.az-beads i[data-filled=true] {
+  background:radial-gradient(circle at 32% 28%,#fff9,transparent 40%),currentColor;
+  opacity:1;
+}
 .az-mark[aria-pressed=true] {background:var(--brand);color:var(--surface)}
-.az-mark[aria-pressed=true] .az-progress {opacity:.48}
 .az-spinner {width:20px;height:20px;border:2px solid;border-right-color:transparent;border-radius:50%}
 @media (prefers-reduced-motion:no-preference) {
   .az-controls button {transition:transform .14s,background-color .18s,color .18s}
   .az-controls button:active {transform:scale(.93)}
-  .az-progress circle {transition:stroke-dashoffset .22s ease-out}
+  .az-beads i {transition:opacity .16s}
+  .az-mark[aria-pressed=true] svg {animation:az-confirm .2s ease-out}
   .az-spinner {animation:az-spin 1s linear infinite}
 }
+@keyframes az-confirm {from {transform:scale(.5);opacity:0}}
 @keyframes az-spin {to {transform:rotate(360deg)}}
 .az-ornament {display:flex;justify-content:center;align-items:center;gap:12px;color:var(--brand);margin:30px auto}
 .az-ornament::before,.az-ornament::after {content:'';width:42px;height:1px;background:linear-gradient(90deg,transparent,var(--brand-edge))}

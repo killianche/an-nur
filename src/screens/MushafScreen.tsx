@@ -351,9 +351,8 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
    *
    * 🔴 Не на середине пути. Протянул на 60 % и вернул — страница та же, и
    * ничего не должно случиться: ни закрыться лист звучащего аята, ни
-   * выключиться следование за звуком (ревью 14.09.2026). `scrollend` в Safari
-   * рассчитывать нельзя, поэтому остановку подтверждает тишина событий
-   * прокрутки и лента в пределах допуска от страницы (см. ниже).
+   * выключиться следование за звуком (ревью 14.09.2026). Если браузер не присылает
+   * scrollend, запасной таймер тоже проверяет допуск до точки привязки.
    */
   const settleStrip = () => {
     settleTimer.current = null;
@@ -397,6 +396,22 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
     }
   };
 
+  // A pause mid-drag is not a turn. Prefer the browser's end of momentum
+  // and snap, retaining the debounce on WebViews without scrollend.
+  const finishTurn = useRef(settleStrip);
+  useLayoutEffect(() => { finishTurn.current = settleStrip; });
+  useLayoutEffect(() => {
+    const track = pageTrackRef.current;
+    if (!track || !('onscrollend' in track)) return;
+    function onEnd(event: Event) {
+      if (event.target !== track || track?.dataset.turning === undefined) return;
+      if (settleTimer.current != null) clearTimeout(settleTimer.current);
+      finishTurn.current();
+    }
+    track.addEventListener('scrollend',onEnd);
+    return () => track.removeEventListener('scrollend',onEnd);
+  }, [area]);
+
   /**
    * Прокрутка ленты → номер страницы.
    *
@@ -433,7 +448,7 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
       moveWindowBase(под);
     }
     if (settleTimer.current != null) clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(settleStrip, 120);
+    settleTimer.current = setTimeout(() => finishTurn.current(), 'onscrollend' in track ? 1000 : 120);
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
@@ -483,9 +498,10 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
   };
   /** Палец убран — если лента в движении, проверить остановку после тишины. */
   const armSettle = () => {
-    if (pageTrackRef.current?.dataset.turning === undefined) return;
+    const track = pageTrackRef.current;
+    if (track?.dataset.turning === undefined) return;
     if (settleTimer.current != null) clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(settleStrip, 120);
+    settleTimer.current = setTimeout(() => finishTurn.current(), 120);
   };
 
   const onTouchEnd = (e: React.TouchEvent) => {

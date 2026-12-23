@@ -75,11 +75,6 @@ html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noo
   --home-line:var(--hairline); --home-frame:var(--hairline-strong);
   --home-paper:var(--surface); --home-soft:var(--hairline-soft);
 }
-html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) :is(.home-arch-dua,.home-arch-quran) {
-  background:var(--scene) 75% center/cover;
-}
-html:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) :is(.home-arch-dua,.home-arch-quran) img {visibility:hidden}
-
 /* One gallery, including on tablets. Text stays outside the previews. */
 [data-gallery].liquid-glass {
   --blur-chrome:26px;
@@ -114,7 +109,7 @@ html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme
 .tile-aurora {background:radial-gradient(#b9976455 1px,transparent 1.1px) 0 0/11px 11px,#f6eede}
 .tile-dark {background:linear-gradient(140deg,#25262b,#090b0f)}
 .tile-aurora2 {background:radial-gradient(ellipse 90% 60% at 64% 100%,#36daaa,transparent),linear-gradient(152deg,#010510 30%,#16816c 63%,#032523)}
-.tile-cosmos {background:radial-gradient(white .7px,transparent 1px) 0 5px/34px 39px,radial-gradient(#fffc .6px,transparent .9px) 12px 5px/26px 18px,radial-gradient(white .9px,transparent 1.2px) 35px -8px/49px 34px,radial-gradient(ellipse at 80% 110%,#35285c,#0b1028 55%,#020414)}
+.tile-cosmos {background:radial-gradient(white .7px,transparent 1px) 0 5px/34px 39px,radial-gradient(#fffc .6px,transparent .9px) 12px 5px/26px 18px,radial-gradient(white .9px,transparent 1.2px) 35px -8px/49px 34px,radial-gradient(ellipse at 80% 110%,#424242,#161616 55%,#030303)}
 .tile-noor {background:var(--noor-art) right center/cover}
 .tile-pixels {background:var(--pixels-art) right center/cover}
 .tile-minaret {background:var(--minaret-art) right center/cover}
@@ -230,7 +225,7 @@ html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=v
   & .profile-group {border-radius:var(--tile-edge)}
   & .profile-row>svg:first-child {color:var(--gold)}
   & .profile-sky {display:none}
-  & .profile-cover {background:linear-gradient(var(--sky),transparent 28%),var(--scene) 75% center/cover}
+  & .profile-cover {background:linear-gradient(var(--sky),transparent 28%),var(--art-profile) 75% center/cover}
   & .profile-cover::after {background:linear-gradient(90deg,var(--sky) 0%,transparent 68%),linear-gradient(transparent 53%,var(--canvas) 99%)}
   & .profile-icons {background:rgb(var(--surface-rgb)/.85)}
   & .profile-art svg {background:var(--gold);color:var(--surface)}
@@ -242,14 +237,7 @@ html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=v
   }
   & .q-screen:not([data-aligned=true]) {--q-gold:var(--gold)}
   & .q-dial {filter:drop-shadow(0 2px 8px rgb(var(--gold-rgb)/.12))}
-  & .night-player {background:var(--stage)}
-  & .np-stage {
-    background:linear-gradient(var(--stage) 3%,transparent 22%,transparent 32%,var(--stage) 54%),
-      linear-gradient(#02061770,#02061770),var(--scene) 75% 10%/auto 46% no-repeat,var(--stage);
-  }
-  & .np-sky {text-shadow:0 2px 6px #000c,0 1px 24px #000}
   & .np-stage footer button,& .np-titles button {border-radius:var(--tile-edge)}
-  & .reader-sheet:has(.np-picker) {--brand:var(--play-accent);background:var(--stage)}
   & .profile-row:active,& .home-row:active,& .home-category:active {background:var(--brand-wash)}
 }
 html[data-theme=pixels] {
@@ -335,7 +323,6 @@ html:is([data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) {
       linear-gradient(var(--sky) calc(100% - var(--illustration)),transparent calc(100% - var(--illustration) * .69)),
       var(--scene) 72% bottom/auto var(--illustration) no-repeat,var(--sky);
   }
-  & .home-arch-dua,& .home-arch-quran {background-position:80% center}
 }
 
 /* The icon picker can grow independently of the profile illustration. */
@@ -343,7 +330,7 @@ html:is([data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .profile-screen
   --sky:inherit;
   & .profile-cover {
     --cover-height:calc(218px + env(safe-area-inset-top));
-    background:var(--scene) 74% top/auto var(--cover-height) no-repeat,var(--canvas);
+    background:var(--art-profile) 74% top/auto var(--cover-height) no-repeat,var(--canvas);
   }
   & .profile-cover::after {
     background:linear-gradient(90deg,var(--sky) 5%,color-mix(in srgb,var(--sky) 92%,transparent) 31%,transparent 62%),

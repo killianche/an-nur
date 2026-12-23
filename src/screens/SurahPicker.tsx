@@ -206,10 +206,12 @@ function SurahList({ surahs, onSelect }: {
           </span>
           <span className="home-arabic" lang="ar" dir="rtl">{meta.arabic}</span>
         </button>
-        <button className="home-audio" disabled={!available} style={{opacity:available ? 1 : .3}} aria-pressed={sounding}
+        <button className="home-audio" disabled={!available} aria-pressed={sounding}
           onClick={() => sounding ? audio.pause() : audio.playSurah(meta.number, meta.ayahs)}
           aria-label={!available ? "Нет записи у выбранного чтеца" : sounding ? `Пауза: ${meta.transliteration}` : `Слушать суру ${meta.transliteration} целиком`}>
-          {sounding ? <Pause size={17} /> : <Play size={17} />}
+          {!available ? <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+            <circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>
+          </svg> : sounding ? <Pause size={17} /> : <Play size={17} />}
         </button>
       </div>
     );

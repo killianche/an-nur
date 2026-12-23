@@ -2,7 +2,7 @@
    scene and app icon are fetched. All artwork ships inside the app. */
 #app-launch {
   --mark: url('/app-icons/AppIcon.png');
-  --art: var(--scene, var(--dawn));
+
   --paper: var(--edge-top);
   --foil: var(--dock-light);
   --size: clamp(78px, 25vmin, 128px);
@@ -15,7 +15,7 @@
   position:absolute; content:''; inset:0; z-index:-1;
 }
 #app-launch::before {
-  background:var(--art) center bottom/cover no-repeat;
+  background:var(--art) center bottom/auto min(55dvh, 105vw) no-repeat;
   mask-image:linear-gradient(transparent 8%,#0002 35%,#0003 51%,#000 88%);
   -webkit-mask-image:linear-gradient(transparent 8%,#0002 35%,#0003 51%,#000 88%);
 }
@@ -42,9 +42,9 @@
 [data-theme=light] #app-launch {--foil:#b58a38}
 [data-theme=mushaf] #app-launch {--paper:#fff9eb}
 [data-theme=aurora] #app-launch {--paper:#ffe9bf}
-[data-theme=dark] #app-launch {--art:var(--dusk);--paper:#141721}
-[data-theme=aurora2] #app-launch {--art:var(--dusk);--paper:#052320}
-[data-theme=cosmos] #app-launch {--art:var(--dusk);--paper:#100e27}
+[data-theme=dark] #app-launch {--paper:#141721}
+[data-theme=aurora2] #app-launch {--paper:#052320}
+[data-theme=cosmos] #app-launch {--paper:#080808}
 [data-theme=mist] #app-launch {--paper:#def1ec}
 [data-theme=noor] #app-launch {--paper:#fff2db}
 [data-theme=minaret] #app-launch {--mark:url('/app-icons/Minaret.png');--paper:#090e8e}
@@ -60,19 +60,10 @@
 @media (orientation:landscape) and (max-height:520px) {
   .launch-mark {margin-top:0}
 }
-[data-theme=minaret] #app-launch::before,
-[data-theme=pixels] #app-launch::before,
-[data-theme=medina] #app-launch::before,
-[data-theme=velvet] #app-launch::before {background-position:76% bottom}
-
 [data-theme=tawaf] #app-launch {--mark:url('/app-icons/Tawaf.png');--paper:#fff5e6;--foil:#b18532}
 [data-theme=qalam] #app-launch {--mark:url('/app-icons/Qalam.png');--paper:#fff4df;--foil:#ad3520}
 [data-theme=palm] #app-launch {--mark:url('/app-icons/Palm.png');--paper:#032d2e;--foil:#ffbf68}
-:is([data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) #app-launch::before {
-  background-size:auto max(46dvh,50vw);background-position:76% bottom;
-  -webkit-mask-image:linear-gradient(transparent 54%,black 72%);
-  mask-image:linear-gradient(transparent 54%,black 72%);
-}
+
 [data-theme=tawaf] .launch-mark::after {
   position:absolute;top:-16px;margin:0;width:calc(var(--size) + 30px);height:calc(var(--size) + 30px);
   border:1px dashed var(--foil);border-radius:50%;background:none;box-shadow:0 0 0 6px #ccab6230;

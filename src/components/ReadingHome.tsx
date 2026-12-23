@@ -14,9 +14,7 @@ export function ReadingHome({ children, prayer = false }: { children: ReactNode;
 }
 
 export function Arch({ image }: { image: 'quran' | 'morning' | 'evening' | 'tasbih' | 'dua' }) {
-  return <span className={`home-arch home-arch-${image}`} aria-hidden="true">
-    {(image !== 'morning' && image !== 'evening') && <img src={`/arches/${image === 'quran' ? 'morning' : image}.svg`} alt="" />}
-  </span>;
+  return <span className={`home-arch home-arch-${image}`} aria-hidden="true" />;
 }
 
 export function ReadingCover({ label, title, subtitle, action, onClick, children }: {
