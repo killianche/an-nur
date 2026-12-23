@@ -219,7 +219,7 @@ html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=v
   & .home-number-long {font-size:14px}
   & .home-arrow,& .home-search,& .dua-tabs,& .dua-tabs button,
   & .verse-meta>span:first-child,& .prayer-home .prayer-time,
-  & .az-mark span,& .home-audio[aria-pressed=true] {border-radius:var(--tile-edge)}
+  & .home-audio[aria-pressed=true] {border-radius:var(--tile-edge)}
   & .home-sort button[aria-pressed=true]::after,& .home-meter span,& .reader-player i {background:var(--ornament);height:3px}
   & .az-ornament::after,& .az-ornament::before {background:var(--ornament)}
   & .schedule-title h2::after,& .profile-screen>h2::before,& .screen-header h1::before {

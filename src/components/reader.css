@@ -7,7 +7,7 @@
   border-radius: 40px;
   color: var(--text-primary);
 }
-.reader-head button,.reader-player button,.reader-sheet button,button.az-mark {
+.reader-head button,.reader-player button,.reader-sheet button,.az-controls button {
   display:flex; align-items:center; justify-content:center; gap:6px;
   min-height:44px; min-width:44px; padding:0; border:none; cursor:pointer;
   font:inherit; color:inherit; border-radius:30px;
@@ -46,7 +46,7 @@
 .reader-sheet .auto-row>span:nth-child(2) {flex:1}
 .reader-player .track-label {flex:1; min-width:0; padding-left:6px; display:block; text-align:left}
 .track-label>* {display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
-.reader-player .reader-play,.az-mark[aria-pressed=true] span {background:var(--brand);color:var(--surface)}
+.reader-player .reader-play {background:var(--brand);color:var(--surface)}
 .reader-player i {position:absolute; bottom:2px; left:9%; width:82%; height:2px; background:var(--brand); transform-origin:left}
 .reader-sheet {font:16px/1.35 Inter,sans-serif}
 .reader-bar,.type-controls>div:not(.font-tiles),.type-controls label {display:flex; align-items:center; justify-content:space-between; gap:6px}
@@ -57,7 +57,7 @@
 .reader-sheet .auto-row,.reader-sheet .lang-row {width:100%; padding:10px; gap:12px; text-align:left}
 .reader-sheet .lang-row {padding:15px; min-height:75px; border-radius:0}
 .reader-box button>span:nth-child(2) {flex:1}
-.reader-box .sample,.reader-box .letter,.az-mark span {border-radius:50%; background:var(--brand-wash);color:var(--brand);display:grid;place-items:center;width:32px;height:32px}
+.reader-box .sample,.reader-box .letter {border-radius:50%; background:var(--brand-wash);color:var(--brand);display:grid;place-items:center;width:32px;height:32px}
 .reader-box .letter {width:46px;height:46px;border-radius:14px;font:600 25px 'EB Garamond',serif}
 .lang-row svg,.type-controls button,.type-controls output,.type-controls label {color:var(--brand)}
 .reader-switch {background:var(--hairline); flex:none;width:50px;padding:3px;border-radius:24px}
@@ -80,7 +80,33 @@
 .font-tiles button[aria-pressed=true] {background:var(--brand-wash);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}
 .font-tiles button[aria-pressed=true]::after {content:'✓';position:absolute;right:7px;top:6px;font-size:12px}
 .type-foot {margin-top:7px;font-size:14px}
-button.az-mark {position:fixed;bottom:max(30px, calc(env(safe-area-inset-bottom) + 18px));left:50%;transform:translateX(-50%);padding:11px 22px 11px 11px;gap:12px;white-space:nowrap;z-index:30;font:500 14px Inter,sans-serif}
+.az-controls {
+  position:fixed; z-index:30; inset:auto 0 0; margin:auto; max-width:720px;
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  padding:28px 20px calc(env(safe-area-inset-bottom) + 18px);
+  background:linear-gradient(transparent,var(--edge-bottom) 92%); pointer-events:none;
+}
+.az-controls button {
+  grid-row:1; pointer-events:auto; width:50px; height:50px; color:var(--nav-ink);
+  border:1px solid var(--nav-edge); background:var(--nav-fill); border-radius:50%;
+  font:600 14px Inter,sans-serif; font-variant-numeric:tabular-nums; touch-action:manipulation;
+}
+.az-controls .az-speed {grid-column:1;justify-self:start}
+.az-controls .az-listen {grid-column:3;justify-self:end}
+.az-controls .az-mark {grid-column:2;width:64px;height:64px;position:relative;color:var(--brand);font-size:17px}
+.az-mark span {white-space:nowrap}
+.az-mark small {display:inline;margin:0;color:inherit;font-size:11px;opacity:.8}
+.az-progress {position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.az-mark[aria-pressed=true] {background:var(--brand);color:var(--surface)}
+.az-mark[aria-pressed=true] .az-progress {opacity:.48}
+.az-spinner {width:20px;height:20px;border:2px solid;border-right-color:transparent;border-radius:50%}
+@media (prefers-reduced-motion:no-preference) {
+  .az-controls button {transition:transform .14s,background-color .18s,color .18s}
+  .az-controls button:active {transform:scale(.93)}
+  .az-progress circle {transition:stroke-dashoffset .22s ease-out}
+  .az-spinner {animation:az-spin 1s linear infinite}
+}
+@keyframes az-spin {to {transform:rotate(360deg)}}
 .az-ornament {display:flex;justify-content:center;align-items:center;gap:12px;color:var(--brand);margin:30px auto}
 .az-ornament::before,.az-ornament::after {content:'';width:42px;height:1px;background:linear-gradient(90deg,transparent,var(--brand-edge))}
 .az-ornament::after {transform:rotate(180deg)}

@@ -272,7 +272,7 @@ function DuaCard({ entry, favorite, onFavorite, onClose, onText, onTheme, onStep
 }) {
   const article = useRef<HTMLElement>(null);
   const direction = useRef(0);
-  const swipe = usePageSwipe(step => { direction.current = step; onStep(step); });
+  usePageSwipe(article, step => { direction.current = step; onStep(step); });
   useLayoutEffect(() => {
     const node = article.current;
     if (!node || !direction.current) return;
@@ -317,7 +317,7 @@ function DuaCard({ entry, favorite, onFavorite, onClose, onText, onTheme, onStep
       </div>
       <button style={GLASS_BLUR} aria-label="Закрыть" onClick={close}><Close size={18}/></button>
     </div>}>
-    <article className="dua-page" ref={article} {...swipe}>
+    <article className="dua-page" ref={article}>
       <h2>{entry.title_ru}</h2>
       {prefs.showArabic && <div lang="ar" dir="rtl" style={{
         fontFamily:font.stack, fontSize:30 * font.sizeMul * prefs.arabicScale, lineHeight:Math.max(font.lineHeight, 1.95)
