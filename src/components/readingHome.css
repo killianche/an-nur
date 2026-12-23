@@ -133,8 +133,20 @@
 .home-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -.24px; }
 .home-name small { display: block; font-weight: 400; color: var(--home-muted); font-size: 13px; margin-top: 3px; letter-spacing: normal; }
 .home-arabic { font: 600 22px/1.45 'Noto Naskh Arabic SemiBold',serif; color: var(--home-gold); flex: none; max-width: 38%; }
-.home-row .home-audio { color: var(--home-gold); display: grid; width: 44px; margin-right: -9px; place-items: center; }
-.home-audio[aria-pressed="true"] { background: var(--home-soft); border-radius: 20px; }
+.home-row .home-audio { color:var(--home-gold); display:grid; place-items:center;
+  flex:none; align-self:center; width:44px; height:44px; margin:0 -6px 0 7px;
+}
+.surah-transport {
+  width:34px; height:34px; display:grid; place-items:center; border-radius:50%;
+  background:color-mix(in srgb,var(--home-gold) 9%,transparent);
+}
+.home-audio[aria-pressed=true] .surah-transport {
+  background:var(--home-gold); color:var(--surface);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .surah-transport {transition:background-color .18s,color .18s,transform .15s}
+  .home-audio:active .surah-transport {transform:scale(.91)}
+}
 .azkar-home .home-cover { min-height: 151px; }
 .home-ring { width: min(33vw,128px); margin: 0 2px 14px 0; }
 .home-ring text { fill: var(--home-gold); font: 36px 'EB Garamond', serif; }

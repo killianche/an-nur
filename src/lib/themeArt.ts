@@ -4,8 +4,8 @@ import type { Theme } from '../hooks/useTheme';
 // change, never per card, audio tick, or frame.
 const colours: Record<Theme, [string, string, string, string, string]> = {
   // zenith, horizon, distant ridge, foreground, light
-  light:   ['a3d6ee','fff5d4','7da8b6','254e68','fff8d7'],
-  mushaf:  ['c9b896','fff4cf','988260','493d2e','fff5cf'],
+  light:   ['fffefa','fff1c9','d7b982','624720','ffdf8a'],
+  mushaf:  ['fdfdfb','f5f4f1','babab6','343431','eceae3'],
   aurora:  ['f09d66','ffe9af','cf7d41','713722','ffedb2'],
   dark:    ['11141c','838ea0','47546a','151924','eceef6'],
   aurora2: ['032338','53e8bd','0b7466','042532','c1ffd5'],
@@ -22,7 +22,7 @@ const colours: Record<Theme, [string, string, string, string, string]> = {
   palm:    ['04252c','eb883b','b85a25','071e21','ffcc72'],
 };
 
-type Scene = 'quran' | 'dua' | 'tasbih' | 'player' | 'profile' | 'prayer' | 'launch';
+type Scene = 'quran' | 'dua' | 'tasbih' | 'profile' | 'prayer' | 'launch';
 const series = (n: number, draw: (i: number) => string) => Array.from({length:n}, (_,i) => draw(i)).join('');
 const circle = (x:number,y:number,r:number,fill:string,opacity=1) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="${opacity}"/>`;
@@ -101,7 +101,7 @@ export function illustration(theme: Theme, scene: Scene) {
   const sun = circle(x,100,62,light,.12)+circle(x,100,47,light,.19)+circle(x,100,33,light,.94);
   const ridges = series(4,i=>{
     const y=158+i*32;
-    const shift=scene==='profile'?60:scene==='player'?20:scene==='dua'?-40:0;
+    const shift=scene==='profile'?60:scene==='dua'?-40:0;
     const d= theme==='pixels' ? `M0 ${y}h${w*.3}v-18h${w*.35}v30H${w}` :
       `M0 ${y} Q${w*.25} ${y-80+shift} ${w*.51} ${y-3} T${w} ${y-19-i*8+shift/3}`;
     return path(d+'V308H0Z',i%2?ink:mid,.34+i*.12)+line(d,light,1.3,.56);
@@ -115,9 +115,6 @@ export function illustration(theme: Theme, scene: Scene) {
       art+=group('translate(74 255) scale(.86)',motif)+circle(145,121,57,light,.25)+group('translate(145 121) scale(1.4)',lantern(ink,light))+group('translate(62 72) scale(.58)',lantern(ink,light));break;
     case 'tasbih':
       art=path('M0 0H240V300H0Z',ink,.68)+group('translate(107 131) scale(.52)',motif)+group('translate(108 129) scale(1.19)',beads(ink,light));break;
-    case 'player':
-      art+=group('translate(462 205) scale(1.36)',motif)+
-        series(11,i=>line(`M${45+i*4} ${200+i*6}q42 -4 ${100-i*8} 0`,light,1.7,.55));break;
     case 'profile':
       art=group('translate(600 0) scale(-1 1)',ridges)+circle(468,111,92,light,.27)+
         series(4,i=>`<circle cx="468" cy="111" r="${85+i*14}" fill="none" stroke="${light}" stroke-opacity=".65" stroke-dasharray="${i%2?'2 6':'1 0'}"/>`)+

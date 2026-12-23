@@ -1,12 +1,13 @@
 /* The tint travels with the theme, the geometry belongs to the bar. */
 html[data-theme="light"] {
-  --edge-top:#ffffff; --edge-bottom:#f2f6fb; --nav-solid:#ffffff; --nav-fill:#ffffffd9;
-  --dock-active:#232938; --dock-muted:#525969; --dock-pill:#e2e9f1; --dock-light:#8eabd2;
+  --edge-top:#ffffff; --edge-bottom:#fcfaf6; --nav-solid:#ffffff; --nav-fill:#ffffffd9;
+  --dock-active:#805718; --dock-muted:#595651; --dock-pill:#f4eddf; --dock-light:#c79c55;
+  --nav-edge:#65492516;
   --dawn:url('/themes/azkar/light-morning.webp'); --dusk:url('/themes/azkar/light-evening.webp');
 }
 html[data-theme="mushaf"] {
-  --edge-top:#fffdf4; --edge-bottom:#efe6d3; --nav-solid:#fbf7ec; --nav-fill:#fbf7ecd9;
-  --dock-active:#483820; --dock-muted:#675c4e; --dock-pill:#e6dcc5; --dock-light:#ac9055;
+  --edge-top:#fff; --edge-bottom:#fafaf9; --nav-solid:#fff; --nav-fill:#ffffffdf;
+  --dock-active:#343431; --dock-muted:#5d5c59; --dock-pill:#eeedea; --dock-light:#a9a7a1;
   --dawn:url('/themes/azkar/mushaf-morning.webp'); --dusk:url('/themes/azkar/mushaf-evening.webp');
 }
 html[data-theme="aurora"] {
@@ -124,16 +125,20 @@ html[data-theme] .reader-sheet:not(:has(.np-picker,.np-stage)),html[data-theme] 
 }
 
 /* The original six sets also get independent player and reading accents. */
-html[data-theme=light] {--stage:#112e43;--play-accent:#bfe6fc;--sky:#e8f5fc;--tile-edge:20px;--arch:68px 68px 12px 12px}
-html[data-theme=mushaf] {--stage:#342e24;--play-accent:#f2ddb3;--sky:#f8f2df;--tile-edge:9px;--arch:10px 26px}
-html[data-theme=aurora] {--stage:#422217;--play-accent:#ffc892;--sky:#fff0d5;--tile-edge:24px 9px;--arch:64px 64px 6px 6px}
-html[data-theme=dark] {--stage:#13171e;--play-accent:#d4dff5;--sky:#1b202a;--tile-edge:18px;--arch:24px}
+html[data-theme=light] {--stage:#fff;--play-accent:#1c1c1e;--sky:#fff;--tile-edge:20px;--arch:68px 68px 12px 12px}
+html[data-theme=mushaf] {--stage:#fff;--play-accent:#343431;--sky:#fafaf9;--tile-edge:9px;--arch:10px 26px}
+html[data-theme=aurora] {--stage:#f7f4ec;--play-accent:#704e22;--sky:#fff0d5;--tile-edge:24px 9px;--arch:64px 64px 6px 6px}
+html[data-theme=dark] {--stage:#090909;--play-accent:#f2f2f2;--sky:#1b202a;--tile-edge:18px;--arch:24px}
 html[data-theme=aurora2] {--stage:#031f22;--play-accent:#84f1cc;--sky:#062625;--tile-edge:26px;--arch:62px 62px 27px 27px}
 html[data-theme=cosmos] {
   --stage:#080808;--play-accent:#f2f2f2;--sky:#090909;--tile-edge:30px;--arch:60px;
   --nav-ink:#fafafa;--nav-edge:#ffffff24;--nav-selection:#ffffff22;
   --brand:#eee;--brand-edge:#ffffff4d;--brand-wash:#ffffff1a;
   --ayah-audio-fill:#ffffff1c;--ayah-audio-halo:#ffffff12;
+}
+html[data-theme=mushaf] .reading-home {
+  --home-gold:#3b3a38;--home-line:#00000019;--home-edge:#cececb;
+  --home-frame:#adadaa;--home-soft:#1818180b;--home-muted:#636360;
 }
 html[data-theme=cosmos] .reading-home {
   --home-gold:#ededed;--home-line:#ffffff22;--home-edge:#474747;

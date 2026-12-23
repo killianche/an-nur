@@ -213,8 +213,7 @@ html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=v
   & .home-number {font-size:17px;display:grid;place-items:center;width:31px;height:32px;border-radius:var(--tile-edge);background:var(--home-soft);font-variant-numeric:tabular-nums}
   & .home-number-long {font-size:14px}
   & .home-arrow,& .home-search,& .dua-tabs,& .dua-tabs button,
-  & .verse-meta>span:first-child,& .prayer-home .prayer-time,
-  & .home-audio[aria-pressed=true] {border-radius:var(--tile-edge)}
+  & .verse-meta>span:first-child,& .prayer-home .prayer-time {border-radius:var(--tile-edge)}
   & .home-sort button[aria-pressed=true]::after,& .home-meter span,& .reader-player i {background:var(--ornament);height:3px}
   & .az-ornament::after,& .az-ornament::before {background:var(--ornament)}
   & .schedule-title h2::after,& .profile-screen>h2::before,& .screen-header h1::before {
@@ -237,7 +236,14 @@ html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=v
   }
   & .q-screen:not([data-aligned=true]) {--q-gold:var(--gold)}
   & .q-dial {filter:drop-shadow(0 2px 8px rgb(var(--gold-rgb)/.12))}
+  & .night-player {background:var(--stage)}
+  & .np-stage {
+    background:linear-gradient(var(--stage) 3%,transparent 22%,transparent 32%,var(--stage) 54%),
+      linear-gradient(#02061770,#02061770),var(--scene) 75% 10%/auto 46% no-repeat,var(--stage);
+  }
+  & .np-sky {text-shadow:0 2px 6px #000c,0 1px 24px #000}
   & .np-stage footer button,& .np-titles button {border-radius:var(--tile-edge)}
+  & .reader-sheet:has(.np-picker) {--brand:var(--play-accent);background:var(--stage)}
   & .profile-row:active,& .home-row:active,& .home-category:active {background:var(--brand-wash)}
 }
 html[data-theme=pixels] {

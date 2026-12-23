@@ -1,6 +1,6 @@
 .night-player {
   color:white; background:var(--stage); text-align:center;
-  --night-muted:color-mix(in srgb,var(--play-accent) 36%,#dadada);
+  --night-muted:#c4c4d5;
 }
 .reader-sheet:has(.night-player) {
   background:var(--stage,#0c1125);
@@ -18,10 +18,7 @@
 .np-stage {
   box-sizing:border-box; max-width:600px; margin:auto;
   display:flex; flex-direction:column; gap:clamp(12px,2.7dvh,26px);
-  background:linear-gradient(var(--stage) 2%,transparent 18%,transparent 31%,var(--stage) 48%),
-    linear-gradient(90deg,#0002,#0007 47%,#0002),
-    var(--art-player) center top / 100% 48% no-repeat,var(--stage);
-  background-blend-mode:normal;
+  background:var(--stage);
 }
 .np-stage header,.np-stage footer,.np-controls,.np-wave,.np-times,.np-titles {
   display:flex; justify-content:space-between; align-items:center;
@@ -35,12 +32,12 @@
 .np-stage button:active:not(:disabled) {opacity:.65}
 .np-stage header {font:600 16px Inter,sans-serif}
 .np-stage header button,.np-stage footer button,.np-titles button {
-  background:color-mix(in srgb,var(--play-accent) 10%,transparent); border:1px solid color-mix(in srgb,var(--play-accent) 25%,transparent); backdrop-filter:blur(16px);
+  background:#ffffff12; border:1px solid #ffffff38; backdrop-filter:blur(16px);
 }
 .np-sky {
   flex:1; min-height:125px; display:grid; place-items:center;
   font:600 clamp(36px,12vw,52px)/1.55 'Noto Naskh Arabic SemiBold',serif;
-  text-shadow:0 2px 6px #0009,0 1px 24px #000;
+  text-shadow:0 2px 14px #14162d66;
 }
 .np-titles {gap:8px}
 .np-titles h1 {margin:0 0 5px; font:700 clamp(23px,7.5vw,34px)/1.2 Inter,sans-serif;letter-spacing:-.035em}
@@ -69,28 +66,27 @@
 .np-picker b,.np-picker svg {color:var(--brand)}
 .np-picker em {font:600 21px 'Noto Naskh Arabic SemiBold',serif}
 .reader-sheet:has(.np-picker) {
-  --brand:var(--play-accent);
-  --brand-wash:color-mix(in srgb,var(--play-accent) 13%,transparent);
-  --surface:var(--stage);
+  --brand:#ffdc94;
+  --brand-wash:#ffdc941a;
+  --surface:#191e35;
   --hairline:#ffffff20;
-  color:#fff; background:var(--stage);
+  color:#fff; background:rgb(16 21 43 / .93);
   overscroll-behavior:contain; color-scheme:dark;
 }
 .reader-sheet:has(.np-picker) .reader-bar {
   position:sticky; top:-9px; z-index:2; margin:0 -8px 8px;
-  padding:8px; border-radius:24px; background:var(--stage);
+  padding:8px; border-radius:24px; background:#141932;
 }
 .np-picker label {top:51px;z-index:1}
-.np-picker input::placeholder {color:#ddd}
+.np-picker input::placeholder {color:#c4c4d5}
 @media (max-height:660px) {
-  .np-stage {background-position:center,center,center top}
   .np-titles {text-shadow:0 1px 8px #0c1125}
   .np-stage footer button {padding:6px 10px;font-size:13px}
 }
 .np-repeat {display:flex;justify-content:center;gap:8px}
 .np-stage .np-repeat button {
   flex:1;max-width:210px;min-height:44px;font-size:clamp(12px,3.4vw,14px);
-  background:color-mix(in srgb,var(--play-accent) 8%,transparent);border:1px solid color-mix(in srgb,var(--play-accent) 24%,transparent);gap:6px;border-radius:var(--tile-edge);
+  background:#ffffff0d;border:1px solid #ffffff38;gap:6px;
 }
 .np-repeat b {font-size:15px;font-variant-numeric:tabular-nums}
 .np-stage .np-repeat button:is([aria-pressed=true],[data-active=true]) {
@@ -100,4 +96,99 @@
   .reader-sheet .np-stage {gap:7px}
   .reader-sheet .np-sky {min-height:56px;font-size:34px}
   .np-wave {height:32px}
+}
+
+/* The six reading palettes inherit the same controls and spacing as Minaret.
+   The illustrated themes keep their own scenery and controls in appearance.css. */
+html:is([data-theme=light],[data-theme=mushaf],[data-theme=aurora]) {
+  & .reader-sheet:has(.night-player,.np-picker) {
+    color-scheme:light;
+    --night-muted:#636361;
+    --hairline-strong:#0003;
+    --hairline:#0001;
+    --surface:var(--stage);
+    --brand:var(--play-accent);
+    --brand-wash:#00000008;
+    color:var(--ink);
+    background:var(--stage);
+  }
+  & .night-player {
+    --wave-rest:#1c1c1e40;
+    --night-muted:#656565;
+    --nav-ink:var(--ink);
+    --nav-fill:#ffffffb8;
+    --nav-edge:#18181812;
+    --nav-glint:#fff;
+    color:var(--ink);
+    background:transparent;
+  }
+  & .np-stage {background:transparent}
+  & .np-sky,& .np-titles {text-shadow:none}
+  & .np-titles h1 {font-weight:650}
+  & .np-stage :is(.np-titles,footer,.np-repeat) button {
+    border:1px solid #00000007;
+    background:rgb(var(--ink-rgb) / .045);
+  }
+  & .np-stage .np-play {
+    background:var(--play-accent);color:#fff;
+    box-shadow:0 5px 15px #0001;
+  }
+  & .np-stage .np-play svg {stroke-width:2.8}
+  & .np-stage .np-repeat button:is([aria-pressed=true],[data-active=true]) {
+    background:rgb(var(--ink-rgb) / .095);border-color:rgb(var(--ink-rgb) / .18);
+    color:var(--play-accent);
+  }
+  & .reader-sheet:has(.np-picker) .reader-bar {background:var(--stage)}
+  & .np-picker input::placeholder {color:var(--night-muted)}
+}
+html[data-theme=mushaf] {
+  & .reader-sheet:has(.night-player,.np-picker) {
+    background:#fff url('/textures/paper-mushaf.webp') top center/100% auto repeat-y;
+  }
+  & .np-titles h1 {font:600 clamp(29px,9vw,38px)/1 'EB Garamond',serif}
+  & .np-sky {position:relative}
+  & .np-sky::after {
+    content:'';position:absolute;bottom:0;width:44%;border-block:1px solid #1a191936;height:3px;
+  }
+  & .np-stage :is(footer,.np-repeat) button {background:#ffffff80;border-color:#34343125;border-radius:14px}
+}
+html[data-theme=aurora] {
+  & .np-stage {
+    background:radial-gradient(circle,#a2855536 .8px,transparent 1px) center top/17px 17px;
+    background-clip:content-box;
+  }
+  & .np-sky {color:var(--play-accent)}
+  & .night-player {--wave-rest:#9b78445e}
+  & .np-stage :is(footer,.np-repeat) button {background:#f2ecdf;border-color:#704e2224}
+}
+html[data-theme=dark] {
+  & .np-stage {background:radial-gradient(ellipse at 50% 20%,#222,transparent 45%)}
+  & .night-player {--night-muted:#c2c2c2}
+}
+html[data-theme=aurora2] {
+  & .np-stage {
+    background:linear-gradient(var(--stage) 3%,transparent 22%,transparent 32%,var(--stage) 54%),
+      radial-gradient(ellipse 50% 20% at 82% 32%,#20a98190,transparent),
+      radial-gradient(ellipse 68% 22% at 18% 35%,#22c9ab75,transparent),#020e10;
+  }
+  & .night-player {--night-muted:#b9d9d0}
+}
+html[data-theme=cosmos] {
+  & .np-stage {
+    background:linear-gradient(var(--stage),transparent 17%,transparent 32%,var(--stage) 52%),
+      radial-gradient(circle,#ffffffe6 .6px,transparent 1px) 8px 12px/49px 61px,
+      radial-gradient(circle,#ffffff75 .65px,transparent 1px) 2px 6px/31px 37px,
+      radial-gradient(ellipse at 70% 22%,#272727,#040404 48%);
+  }
+  & .night-player {--night-muted:#c5c5c5}
+}
+html:is([data-theme=dark],[data-theme=aurora2],[data-theme=cosmos]) {
+  & .night-player {--nav-fill:rgb(255 255 255 / .09);--nav-ink:#fff}
+  & .np-stage .np-play,& .np-repeat button:is([aria-pressed=true],[data-active=true]) {color:#101010}
+  & .reader-sheet:has(.np-picker) {
+    --brand:var(--play-accent);--brand-wash:#ffffff12;--surface:var(--stage);
+    background:var(--stage);
+  }
+  & .reader-sheet:has(.np-picker) .reader-bar {background:var(--stage)}
+  & .np-sky,& .np-titles {text-shadow:0 2px 10px #0008}
 }

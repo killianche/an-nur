@@ -110,7 +110,7 @@ export function useTheme() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', theme);
-    for (const section of ['quran', 'dua', 'tasbih', 'player', 'profile', 'prayer'] as const) {
+    for (const section of ['quran', 'dua', 'tasbih', 'profile', 'prayer'] as const) {
       root.style.setProperty('--art-' + section, illustration(theme, section));
     }
     localStorage.setItem(STORAGE_KEY, theme);

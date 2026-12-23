@@ -7,7 +7,7 @@ import { Arch, ReadingCover, ReadingHome } from '../components/ReadingHome';
 import { readRecents } from '../lib/recents';
 import { search, snippet, type AyahHit } from '../lib/search';
 import { useQuranSources } from '../content/quran-sources-lazy';
-import { Appearance, Search, Close, Bookmark as BookmarkIcon, Person, Play, Pause } from '../components/icons';
+import { Appearance, Search, Close, Bookmark as BookmarkIcon, Person } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
 import { reciterHasSurah } from '../lib/reciters';
 import { useAudioActions, useAudioState } from '../hooks/AudioProvider';
@@ -211,7 +211,14 @@ function SurahList({ surahs, onSelect }: {
           aria-label={!available ? "Нет записи у выбранного чтеца" : sounding ? `Пауза: ${meta.transliteration}` : `Слушать суру ${meta.transliteration} целиком`}>
           {!available ? <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
             <circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>
-          </svg> : sounding ? <Pause size={17} /> : <Play size={17} />}
+          </svg> : <span className="surah-transport" aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+              {sounding ? <>
+                <rect x="4.5" y="3" width="4" height="14" rx="1.4"/>
+                <rect x="11.5" y="3" width="4" height="14" rx="1.4"/>
+              </> : <path d="M5 4.55Q5 2.4 6.9 3.45L16 8.85Q17.9 10 16 11.15L6.9 16.55Q5 17.6 5 15.45Z"/>}
+            </svg>
+          </span>}
         </button>
       </div>
     );

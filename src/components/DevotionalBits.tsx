@@ -38,7 +38,12 @@ export function TasbihPill({
       onClick={e => { e.stopPropagation(); done ? onReset() : onTap(); }}
       onContextMenu={e => { e.preventDefault(); if (!single) onReset(); }}>
       {single
-        ? done ? <Check size={26}/> : <span className="az-empty" aria-hidden/>
+        ? done ? <Check size={32}/> : <span className="az-book" aria-hidden>
+            <BookOpen size={31}/>
+            <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 8h8M8 4v8"/>
+            </svg>
+          </span>
         : <>
           <span className="az-total">{done && <Check size={18}/>}{current}<small>/{target}</small></span>
           <span className="az-beads" aria-hidden>
