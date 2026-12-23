@@ -594,6 +594,21 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
 
   // Active queue: surah + bounds + current pointer
   const queueRef = useRef<{ surah: number; last: number; current: number } | null>(null);
+  // Media callbacks may outlive many renders, including while the phone is locked.
+  const [loopSurah, setLoopSurah] = useState(false);
+  const [ayahPlays, setAyahPlays] = useState<1 | 2 | 3>(1);
+  const repeat = useRef({ loop: false, plays: 1, pass: 1 });
+  const toggleSurahLoop = () => {
+    repeat.current.loop = !repeat.current.loop;
+    // An explicit choice in the player also applies when starting mid-surah.
+    startedWholeSurah = true;
+    setLoopSurah(repeat.current.loop);
+  };
+  const cycleAyahPlays = () => {
+    const plays = repeat.current.plays === 1 ? 2 : repeat.current.plays === 2 ? 3 : 1;
+    repeat.current.plays = plays;
+    setAyahPlays(plays);
+  };
   const reciterRef = useRef<ReciterId>(reciter);
   reciterRef.current = reciter;
   const playbackRateRef = useRef(playbackRate);
@@ -771,6 +786,17 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       const q = queueRef.current;
       if (!q) { остановить(); return; }
 
+      if (q.surah !== surah || q.current !== ayah) return;
+      const wholeFile = reciterById(reciterRef.current).timelineOnly;
+      if (!wholeFile && repeat.current.pass < repeat.current.plays) {
+        repeat.current.pass++;
+        // A step seeks to the verse boundary, even for the first verse
+        // after an introduction and when the decoder is reused.
+        void playOne(surah, ayah, 'step');
+        return;
+      }
+      repeat.current.pass = 1;
+
       // 🔴 Конец суры берём из данных, а не только из очереди.
       //
       // `handlePlay` без `lastAyah` кладёт в очередь 9999 — «до конца». С
@@ -788,6 +814,16 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
           playbackMode = 'surah';
         }
         playOne(q.surah, q.current, 'automatic');
+        return;
+      }
+
+      if (repeat.current.loop) {
+        // Restart the entire recording, including the opening, even if
+        // playback was first started from the middle of this surah.
+        startedWholeSurah = true;
+        q.current = 1;
+        q.last = wholeFile ? 1 : мета?.ayahs ?? q.last;
+        void playOne(surah, 1, 'restart');
         return;
       }
 
@@ -1024,6 +1060,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     if (whole) { ayah = 1; lastAyah = 1; }
     const k = cacheKey(reciterRef.current, surah, ayah);
 
+    if (activeKey !== k) repeat.current.pass = 1;
     if (queueRef.current?.surah !== surah) {
       queueRef.current = { surah, last: lastAyah ?? 9999, current: ayah };
     } else {
@@ -1111,6 +1148,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     забытьНеудачи();
     playbackMode = hasSurahAudio(reciterRef.current) ? 'surah' : 'ayah';
     startedWholeSurah = mode === 'surah';
+    repeat.current.pass = 1;
     queueRef.current = { surah, last: lastAyah, current: fromAyah };
     playOne(surah, fromAyah, startedWholeSurah && fromAyah === 1 ? 'restart' : 'manual');
   }, [playOne]);
@@ -1197,7 +1235,10 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       //
       // Непрерывной записи это не касается: там ветка `range` выше и швов
       // нет вовсе.
-      if (!range && !reciterById(reciterId as ReciterId).timelineOnly && !completedRange.has(audio) && !audio.paused
+      const repeatVerse = repeat.current.pass < repeat.current.plays;
+      // With one file per verse, let the current file finish fully before
+      // rewinding it. Never overlap a recording with itself.
+      if (!range && !repeatVerse && !reciterById(reciterId as ReciterId).timelineOnly && !completedRange.has(audio) && !audio.paused
         && Number.isFinite(audio.duration) && audio.duration > 0
         && audio.duration - audio.currentTime <= EARLY_ADVANCE_SECONDS) {
         completedRange.add(audio);
@@ -1211,7 +1252,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       }
 
       // Последний аят перед следующей сурой: заранее грузим её файл.
-      if (!прогретаСледующая && range && !completedRange.has(audio)
+      if (!repeat.current.loop && !прогретаСледующая && range && !completedRange.has(audio)
         && Number.isFinite(audio.duration)
         && audio.duration - audio.currentTime <= PREWARM_NEXT_SURAH_SECONDS
         && уходитВСледующуюСуру(queueRef.current, Number(surahPart), Number(ayahPart))) {
@@ -1229,7 +1270,9 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
           // В непрерывном файле суры не останавливаем звук на границе.
           // onended здесь означает конец ЛОГИЧЕСКОГО аята; физический
           // HTMLAudioElement продолжает читать следующий байт потока.
-          if (!hasNextInSameSurah) {
+          // Repetition seeks in the same file. A cross-surah tail listener
+          // would pause that very file when the next surah begins later.
+          if (!hasNextInSameSurah && !repeatVerse && !repeat.current.loop) {
             if (уходитВСледующуюСуру(q, Number(surahPart), Number(ayahPart))) {
               // 🔴 Не глушим перед следующей сурой. Раньше здесь стояла
               // пауза, и следующая сура запускалась в тишине — в фоне iOS
@@ -1311,6 +1354,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     }
     const target = adjacentAyah(q, step);
     if (target === null) return;
+    repeat.current.pass = 1;
     q.current = target;
     void playOne(q.surah, target, 'step');
   }, [playOne, playFrom]);
@@ -1391,6 +1435,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     timeline,
     progress: timeline.duration ? timeline.position / timeline.duration : 0,
     playbackRate,
+    loopSurah, toggleSurahLoop, ayahPlays, cycleAyahPlays,
     cyclePlaybackRate,
     currentSurah: queueRef.current?.surah ?? null,
     currentAyah: reciterById(reciter).timelineOnly ? null : queueRef.current?.current ?? null,

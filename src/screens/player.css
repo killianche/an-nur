@@ -85,3 +85,17 @@
   .np-titles {text-shadow:0 1px 8px #0c1125}
   .np-stage footer button {padding:6px 10px;font-size:13px}
 }
+.np-repeat {display:flex;justify-content:center;gap:8px}
+.np-stage .np-repeat button {
+  flex:1;max-width:210px;min-height:44px;font-size:clamp(12px,3.4vw,14px);
+  background:#ffffff0d;border:1px solid #ffffff38;gap:6px;
+}
+.np-repeat b {font-size:15px;font-variant-numeric:tabular-nums}
+.np-stage .np-repeat button:is([aria-pressed=true],[data-active=true]) {
+  background:var(--play-accent,#ffdc94);color:#10152b;border-color:transparent;
+}
+@media(max-height:700px) {
+  .reader-sheet .np-stage {gap:7px}
+  .reader-sheet .np-sky {min-height:56px;font-size:34px}
+  .np-wave {height:32px}
+}

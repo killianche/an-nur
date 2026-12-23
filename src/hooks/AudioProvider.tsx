@@ -54,6 +54,8 @@ export type AudioSession = {
   activeKey: string | null;
   audioState: 'idle' | 'loading' | 'playing' | 'paused';
   playbackRate: PlaybackRate;
+  loopSurah: boolean;
+  ayahPlays: 1 | 2 | 3;
   currentSurah: number | null;
   currentAyah: number | null;
   reciter: ReciterId;
@@ -83,6 +85,8 @@ export type AudioActions = {
   skipSeconds: (delta: number) => void;
   stopAll: () => void;
   cyclePlaybackRate: () => void;
+  toggleSurahLoop: () => void;
+  cycleAyahPlays: () => void;
   dismissFailure: () => void;
   currentMode: () => PlaybackMode;
   getRemainingSeconds: () => number;
@@ -161,6 +165,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     resume: () => live.current.resume(),
     stopAll: () => live.current.stopAll(),
     cyclePlaybackRate: () => live.current.cyclePlaybackRate(),
+    toggleSurahLoop: () => live.current.toggleSurahLoop(),
+    cycleAyahPlays: () => live.current.cycleAyahPlays(),
     dismissFailure: () => live.current.dismissFailure(),
     currentMode: () => live.current.currentMode(),
     getRemainingSeconds: () => live.current.getRemainingSeconds(),
@@ -172,11 +178,13 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     audioState: audio.audioState,
     failure: audio.failure,
     playbackRate: audio.playbackRate,
+    loopSurah: audio.loopSurah,
+    ayahPlays: audio.ayahPlays,
     currentSurah: audio.currentSurah,
     currentAyah: audio.currentAyah,
     reciter,
   }), [
-    audio.activeKey, audio.audioState, audio.playbackRate, audio.failure,
+    audio.activeKey, audio.audioState, audio.playbackRate, audio.failure, audio.loopSurah, audio.ayahPlays,
     audio.currentSurah, audio.currentAyah, reciter,
   ]);
 

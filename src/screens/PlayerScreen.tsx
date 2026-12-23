@@ -15,7 +15,7 @@ const bars = Array.from({ length: 69 }, (_, j) =>
   6 + Math.round(Math.abs(Math.cos(j * .24) * Math.sin(j * 7.9) * 35)));
 
 export function PlayerScreen({ onBack }: { onBack: () => void }) {
-  const { currentSurah, currentAyah, audioState, playbackRate, reciter } = useAudioState();
+  const { currentSurah, currentAyah, audioState, playbackRate, reciter, loopSurah, ayahPlays } = useAudioState();
   const audio = useAudioActions();
   const [sheet, setSheet] = useState<keyof typeof sheets | null>(null);
   const [query, setQuery] = useState('');
@@ -77,6 +77,18 @@ export function PlayerScreen({ onBack }: { onBack: () => void }) {
           </button>
           {whole ? <button aria-label="Вперёд на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(10)}><SkipTime forward size={35}/></button>
             : <button aria-label="Следующий аят" disabled={!currentSurah || ayah >= total} onClick={audio.next}><SkipForward size={28}/></button>}
+        </section>
+        <section className="np-repeat" aria-label="Повтор">
+          <button aria-pressed={loopSurah} aria-label="Повторять суру целиком" onClick={audio.toggleSurahLoop}>
+            <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3M21 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/>
+            </svg>
+            {loopSurah ? 'Сура по кругу' : 'Повтор суры'}
+          </button>
+          {!whole && <button aria-label={`Чтений каждого аята: ${ayahPlays}. Изменить`}
+            data-active={ayahPlays > 1} onClick={audio.cycleAyahPlays}>
+            Каждый аят <b>{ayahPlays}×</b>
+          </button>}
         </section>
         </>}
       </>}
