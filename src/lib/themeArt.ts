@@ -1,8 +1,9 @@
 import type { Theme } from '../hooks/useTheme';
 
-// Illustrations are local vector drawings. One set is constructed per theme
+// One set of local illustrations is selected or constructed per theme
 // change, never per card, audio tick, or frame.
-const colours: Record<Theme, [string, string, string, string, string]> = {
+type VectorTheme = Exclude<Theme, 'velvet'>;
+const colours: Record<VectorTheme, [string, string, string, string, string]> = {
   // zenith, horizon, distant ridge, foreground, light
   light:   ['fffefa','fff1c9','d7b982','624720','ffdf8a'],
   mushaf:  ['fdfdfb','f5f4f1','babab6','343431','eceae3'],
@@ -13,7 +14,6 @@ const colours: Record<Theme, [string, string, string, string, string]> = {
   noor:    ['dd9940','fff6bf','b58332','563413','fff1b0'],
   pixels:  ['351470','ff947c','bd417d','32144e','ffec87'],
   minaret: ['031675','4173f5','253495','080d39','ffb468'],
-  velvet:  ['440a25','e99182','972044','39071d','ffdaae'],
   medina:  ['062144','7fbdbf','287161','062730','ffdc95'],
   lapis:   ['0c4dae','adf1ff','3489c7','0b356e','ddfaff'],
   mist:    ['a9cfcb','f1f7e9','72a199','234948','f5fff4'],
@@ -31,7 +31,7 @@ const line = (d:string,stroke:string,width=1,opacity=1) =>
   `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}"/>`;
 const group = (transform:string, body:string) => `<g transform="${transform}">${body}</g>`;
 
-function symbol(theme: Theme, ink: string, light: string, mid: string): string {
+function symbol(theme: VectorTheme, ink: string, light: string, mid: string): string {
   const leaf = 'M0 0Q-29 -8 -29 -41Q-4 -33 0 0';
   const pine = 'M0 -66L-13 -34H-7L-19 -12H-11L-24 10H24L11 -12H19L7 -34H13Z';
   const tower = 'M-7 14L-5 -53H-10V-58H-5V-77L0 -96L5 -77V-58H10V-53H5L7 14Z';
@@ -50,7 +50,6 @@ function symbol(theme: Theme, ink: string, light: string, mid: string): string {
     case 'pixels': return series(10,i=>path(`M${i*14-70} 20v-${[32,50,64,48,72,86,61,42,54,33][i]}h14V20Z`,ink))+
       series(14,i=>path(`M${i*9-64} ${-i%4*7-6}h4v4h-4Z`,light));
     case 'minaret': return path(tower,ink)+group('translate(-37 4) scale(.63)',path(tower,mid))+line('M-9 -56H9M0 -90V-107',light,2);
-    case 'velvet': return group('translate(0 -37)',series(10,i=>group(`rotate(${i*36})`,path('M0 0Q-29 -30 0 -63Q29 -30 0 0',mid)+line('M0 0Q-29 -30 0 -63Q29 -30 0 0',light,1.2))))+circle(0,-37,10,light);
     case 'medina': return group('translate(49 -3) scale(.95)',path(tower,light))+path('M-42 12V-26Q-42 -52 0 -73Q42 -52 42 -26V12Z',ink)+line('M0 -72V-85M-41 -20H41',light,2)+series(5,i=>line(`M0 -72 Q${(i-2)*21} -53 ${(i-2)*17} -24`,mid,2));
     case 'lapis': return series(3,i=>group(`translate(${i*51-51} 0)`,path('M-26 10V-86H26V10H20V-36Q20 -54 0 -66Q-20 -54 -20 -36V10Z',ink)+line('M-23 0V-35Q-23 -57 0 -70Q23 -57 23 -35V0',light,2)));
     case 'tawaf': return path('M-44 -58L0 -80 44 -58V-3L0 18 -44 -3Z','#191719')+path('M-44 -58L0 -36V18L-44 -3Z','#363231')+path('M-44 -58L0 -80 44 -58 0 -36Z','#474343')+line('M-44 -47L0 -25 44 -47',light,5);
@@ -82,7 +81,18 @@ function beads(ink:string,light:string) {
     series(11,i=>line(`M0 104Q${i-5} 123 ${i*2-10} 137`,light,2)));
 }
 
+// Velvet uses the app emblem and silk photography in place of the vector scenes.
+const velvetArt: Record<Scene, string> = {
+  quran: 'var(--velvet-art)',
+  prayer: 'var(--velvet-art)',
+  profile: 'var(--velvet-silk)',
+  launch: 'var(--velvet-silk)',
+  dua: 'url("/themes/velvet-dua.webp")',
+  tasbih: 'url("/themes/velvet-tasbih.webp")',
+};
+
 export function illustration(theme: Theme, scene: Scene) {
+  if (theme === 'velvet') return velvetArt[scene];
   const [sky,horizon,mid,ink,light]=colours[theme].map(c=>'#'+c);
   const card = scene === 'quran' || scene === 'dua' || scene === 'tasbih';
   const w = card ? 240 : 600;
@@ -92,7 +102,7 @@ export function illustration(theme: Theme, scene: Scene) {
     <radialGradient id="pearl" cx=".34" cy=".21" r=".8"><stop stop-color="#fff"/><stop offset=".38" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></radialGradient>
     <linearGradient id="silk" x2="0" y2="1"><stop stop-color="${light}" stop-opacity="0"/><stop offset="1" stop-color="${horizon}"/></linearGradient>
   </defs>`;
-  const night = ['cosmos','aurora2','dark','medina','minaret','velvet','pixels','palm'].includes(theme);
+  const night = ['cosmos','aurora2','dark','medina','minaret','pixels','palm'].includes(theme);
   const dust = series(night?38:15,i=>circle((i*79+11)%w,9+(i*i*19+27*i)%181,i%4?1:2,light,.68));
   const skyDetail = theme==='aurora2' ? path(`M0 12Q${w*.7} 149 ${w} 5V80Q${w*.64} 215 0 70Z`,'url(#silk)') :
     theme==='mushaf'||theme==='qalam' ? series(16,i=>line(`M0 ${12+i*19}h${w}`,ink,.6,.16)) :

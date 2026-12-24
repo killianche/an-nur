@@ -144,7 +144,7 @@ export function DuaScreen({ theme, setTheme }: Props) {
       </header>
 
       {!data && <Skeleton />}
-      {data && !total && <EmptyAll />}
+      {data && !total && <EmptyAll theme={theme} />}
       {cover && !term && (
         <ReadingCover label={saved ? 'Вы остановились' : 'Дуа из Корана'}
           title={cover.title_ru} subtitle={cover.refs?.join(' · ') ?? ''}
@@ -393,16 +393,17 @@ function Rosette({ size = 76 }: { size?: number }) {
   );
 }
 
-function EmptyAll() {
+function EmptyAll({ theme }: { theme: Theme }) {
   return (
-    <EmptyShell
+    <EmptyShell theme={theme}
       title="Тексты готовятся"
       text="Раздел собран и ждёт наполнения. Дуа переносятся из проверенного источника дословно, поэтому добавляются вручную, а не берутся откуда придётся."
     />
   );
 }
 
-function EmptyShell({ title, text, action }: {
+function EmptyShell({ theme, title, text, action }: {
+  theme: Theme;
   title: string;
   text: string;
   action?: { label: string; onClick: () => void };
@@ -416,7 +417,7 @@ function EmptyShell({ title, text, action }: {
       <span style={{
         color: 'var(--text-tertiary)', marginBottom: 'var(--space-section)',
       }}>
-        <Rosette />
+        {theme === 'velvet' ? <Arch image="dua" /> : <Rosette />}
       </span>
       <p className="display-serif" style={{
         margin: 0, fontSize: 'var(--font-title2)',

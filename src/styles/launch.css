@@ -50,7 +50,12 @@
 [data-theme=minaret] #app-launch {--mark:url('/app-icons/Minaret.png');--paper:#090e8e}
 [data-theme=medina] #app-launch {--mark:url('/app-icons/Medina.png');--paper:#061531}
 [data-theme=lapis] #app-launch {--mark:url('/app-icons/Azure.png');--paper:#d8edff}
-[data-theme=velvet] #app-launch {--mark:url('/app-icons/Velvet.png');--paper:#390215}
+[data-theme=velvet] #app-launch {--mark:url('/app-icons/Velvet.png');--paper:#30030c}
+[data-theme=velvet] #app-launch::before {
+  background:var(--art) right bottom/cover no-repeat;
+  mask-image:linear-gradient(transparent 25%,#000 89%);
+  -webkit-mask-image:linear-gradient(transparent 25%,#000 89%);
+}
 [data-theme=pixels] #app-launch {--mark:url('/app-icons/Pixels.png');--paper:#220c3b}
 [data-theme=pixels] .launch-mark::before {border-radius:12%;image-rendering:pixelated}
 @media (prefers-reduced-motion:no-preference) {

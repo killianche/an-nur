@@ -46,8 +46,8 @@ html[data-theme="minaret"] {
   --dawn:url('/themes/azkar/minaret-morning.webp'); --dusk:url('/themes/azkar/minaret-evening.webp');
 }
 html[data-theme="velvet"] {
-  --edge-top:#450b1d; --edge-bottom:#1b0411; --nav-solid:#320c1a; --nav-fill:#320c1ad9;
-  --dock-active:#ffdfbd; --dock-muted:#e5c2c0; --dock-pill:#6a1e39; --dock-light:#f4be98;
+  --edge-top:#40040f; --edge-bottom:#190207; --nav-solid:#340710; --nav-fill:#340710df;
+  --dock-active:#ffe7bc; --dock-muted:#e7ccc4; --dock-pill:#66182a; --dock-light:#f8dba8;
   --dawn:url('/themes/azkar/velvet-morning.webp'); --dusk:url('/themes/azkar/velvet-evening.webp');
 }
 html[data-theme="medina"] {

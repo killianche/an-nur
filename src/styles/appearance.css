@@ -36,12 +36,13 @@
   --gold:#ffa470; --gold-rgb:255 164 112; --gold-soft:#ffa470; --qcf-active:#9de7ff;
 }
 [data-theme="velvet"] {
-  --scene:var(--velvet-art); --sky:#2b020a;
-  --canvas:#250710; --canvas-soft:#320c17; --surface:#250710; --surface-rgb:37 7 16;
-  --surface-strong:#47172b; --ink:#fff4e2; --ink-rgb:255 244 226;
-  --ink-soft:#f5ceac; --ink-soft-rgb:245 206 172; --body:#f2e1db; --muted:#d9bcb8;
-  --hairline:#693843; --hairline-soft:#501528; --hairline-strong:#c5917d;
-  --gold:#f5ceac; --gold-rgb:245 206 172; --gold-soft:#f5ceac; --qcf-active:#9bedd3;
+  --velvet-silk:url('/themes/velvet-silk.webp');
+  --scene:var(--velvet-art); --sky:#30020b; color-scheme:dark;
+  --canvas:#200309; --canvas-soft:#340610; --surface:#200309; --surface-rgb:32 3 9;
+  --surface-strong:#410b16; --ink:#fff7ea; --ink-rgb:255 247 234;
+  --ink-soft:#f7dbb1; --ink-soft-rgb:247 219 177; --body:#f9eae2; --muted:#d9beb6;
+  --hairline:#603338; --hairline-soft:#490f1a; --hairline-strong:#c69977;
+  --gold:#f7dbb1; --gold-rgb:247 219 177; --gold-soft:#f7dbb1; --qcf-active:#9bedd3;
 }
 [data-theme="mist"] {
   --scene:var(--mist-art); --sky:#c2e1dd;
@@ -187,9 +188,9 @@ html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] :is(svg,button)
   --mark:circle(48%); --ornament:linear-gradient(90deg,#ff5205 66%,#818cff 66%);
 }
 [data-theme=velvet] {
-  --tile-edge:24px; --arch:60% 40% 50% 50% / 60% 60% 40% 40%; --play-accent:#f5ceac; --stage:#250710;
-  --mark:polygon(50% 0,66% 37%,100% 50%,66% 63%,50% 100%,34% 63%,0 50%,34% 37%);
-  --ornament:linear-gradient(120deg,#bd7f65,#fff0cb,#c9857c);
+  --tile-edge:20px; --arch:24%; --play-accent:var(--gold); --stage:var(--canvas);
+  --mark:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  --ornament:linear-gradient(128deg,#c39568,#fff4d6 40%,#edc18e 73%,#ffedca);
 }
 [data-theme=medina] {
   --tile-edge:18px; --arch:50% 50% 8px 8px / 44% 44% 8px 8px; --play-accent:#f6d596; --stage:#061924;
@@ -259,7 +260,60 @@ html[data-theme=minaret] {
 html[data-theme=velvet] {
   & .home-name,& .prayer-name {font:600 19px/1.1 'EB Garamond',serif}
   & .home-name small {font-family:Inter,sans-serif}
-  & .prayer-time[data-next=true] {background:linear-gradient(105deg,#641631,#3c101f,#651e30);box-shadow:inset 0 0 0 1px #edc59c5e}
+  /* Let the illustration fill the right side without competing with long titles. */
+  & .home-cover:has(.home-arch) {
+    position:relative; isolation:isolate; min-height:164px;
+    border:0; border-radius:var(--tile-edge); background:#31040b;
+    box-shadow:inset 0 0 0 1px #ffdfac38;
+  }
+  & .home-cover .home-copy {padding:19px 0 19px clamp(14px,4vw,24px);min-width:0}
+  & .home-cover .home-arch {
+    margin:0; width:min(37%,148px); height:auto; align-self:stretch;
+    outline:none; background:none; overflow:visible;
+  }
+  & .home-cover .home-arch::before {
+    content:""; position:absolute; z-index:-1; right:1px; top:50%; transform:translateY(-50%);
+    width:196%; aspect-ratio:3/2;
+    background:var(--art-quran) center/cover;
+    mask-image:radial-gradient(ellipse 70% 62% at 76% 50%,black 53%,transparent 82%);
+  }
+  & .home-cover .home-arch-dua::before {
+    width:105%; aspect-ratio:4/5;
+    background-image:var(--art-dua);
+    mask-image:radial-gradient(ellipse 58% 63% at 57% 50%,black 69%,transparent 80%);
+  }
+  & .home-category .home-arch {outline-offset:2px;outline-color:#efca9261}
+  & .home-number {background:transparent;box-shadow:inset 0 0 0 1px #edc69847;color:var(--gold)}
+  & .prayer-home .prayer-hero:not(:has(.schedule-source[aria-expanded=true]))::before {
+    --art-height:clamp(212px,64vw,336px);
+    background:linear-gradient(transparent 89%,var(--canvas)),
+      linear-gradient(90deg,var(--sky),transparent 55%),
+      linear-gradient(var(--sky) calc(100% - var(--art-height)),transparent calc(100% - var(--art-height) * .76)),
+      var(--art-prayer) right bottom/auto var(--art-height) no-repeat,var(--sky);
+  }
+  & .prayer-home .prayer-time[data-next=true] {
+    background:linear-gradient(94deg,#480a13 24%,#48091373 52%,#30030ece 82%),var(--velvet-silk) center 82%/cover;
+    box-shadow:inset 0 0 0 1px #edc59c5e;
+  }
+  & .profile-screen {--sky:inherit}
+  & .profile-screen .profile-cover {
+    --silk-height:calc(236px + env(safe-area-inset-top));
+    background:var(--art-profile) right top/100% var(--silk-height) no-repeat,var(--canvas);
+  }
+  & .profile-screen .profile-cover::after {
+    background:linear-gradient(90deg,#200309ad,transparent 70%),
+      linear-gradient(transparent calc(var(--silk-height) - 55px),var(--canvas) var(--silk-height));
+  }
+  & .night-player {
+    --night-muted:var(--muted); color:var(--ink);
+    background:linear-gradient(var(--stage) 5%,#2003096b 28%,var(--stage) 46%),
+      var(--velvet-silk) center top/100% 48% no-repeat,var(--stage);
+  }
+  & .np-cover {
+    --cover-anchor:right center; background-size:auto 123%;
+    box-shadow:0 0 0 1px #e8bd827a,0 10px 26px #1600027d;
+  }
+  & .np-controls .np-play {background:var(--ornament);color:var(--stage)}
 }
 html[data-theme=noor] .prayer-home .prayer-time[data-next=true] {border-left:3px solid #ae802d}
 html[data-theme=mist] .prayer-time[data-next=true] .prayer-dot {box-shadow:0 0 0 5px #cfe7df,0 0 0 9px #dff1e966}
