@@ -11,13 +11,13 @@ import { CosmicLayer } from './components/CosmicLayer';
 import { PaperLayer } from './components/PaperLayer';
 import { StatusBarScrim } from './components/StatusBarScrim';
 import { AudioErrorPlate } from './components/AudioErrorPlate';
-import { PlaybackPanel } from './components/MiniPlayer';
+import { MiniPlayer } from './components/MiniPlayer';
 import {
   IosEdgeBackGesture, TabPage,
   type IosBackPreview,
 } from './components/IosEdgeBackGesture';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import type { TabId } from './components/TabBar';
+import { TabBar, type TabId } from './components/TabBar';
 import { applyHighlightVars } from './lib/audioPrefs';
 import { applyPaletteToDocument } from './lib/tajweedPalette';
 import { syncStatusBarToTheme } from './lib/nativeStatusBar';
@@ -34,6 +34,7 @@ import { SurahScreen } from './screens/SurahScreen';
 const MushafScreen = lazy(() => import('./screens/MushafScreen').then(m => ({ default: m.MushafScreen })));
 const TasbihScreen = lazy(() => import('./screens/TasbihScreen'));
 import { AzkarScreen } from './screens/AzkarScreen';
+import { PlayerScreen } from './screens/PlayerScreen';
 import { DuaScreen } from './screens/DuaScreen';
 import { AzkarCategoryScreen } from './screens/AzkarCategoryScreen';
 const BookmarksScreen = lazy(() => import('./screens/BookmarksScreen').then(m => ({ default: m.BookmarksScreen })));
@@ -120,6 +121,9 @@ export default function App() {
    * длину прямо в обработчике события, до того как React перерисует.
    */
   const stackRef = useRef<Screen[]>([INITIAL_SCREEN]);
+  // A player visit unmounts the reader. Return to the page or ayah at the
+  // moment of departure, even when the reader started at a bookmark.
+  const readerPositions = useRef(new WeakMap<Screen, number>());
   const previews = useRef(new WeakMap<Screen, IosBackPreview>());
   const backPreview = previews.current.get(screen);
   const pendingBack = useRef(false);
@@ -193,6 +197,12 @@ export default function App() {
     stackRef.current = updated;
     const switchReader = returnsToQuran && (screen.name === 'surah' || screen.name === 'mushaf');
     routeMotion(next.name === 'tabs' ? 'tabs' : switchReader ? 'reader' : 'push', () => setStack(updated));
+  };
+
+  const openPlayer = () => navigate({ name: 'tabs', tab: 'player' });
+  const openPlayerFromReader = (position: number) => {
+    readerPositions.current.set(screen, position);
+    openPlayer();
   };
 
   /** Шаг назад: снимаем одну запись истории, стек выровняет popstate. */
@@ -396,7 +406,8 @@ export default function App() {
         <ErrorBoundary name="SurahScreen" onReset={goQuranHome}>
           <SurahScreen
             surahNumber={screen.number}
-            initialAyah={screen.initialAyah}
+            initialAyah={readerPositions.current.get(screen) ?? screen.initialAyah}
+            onOpenPlayer={openPlayerFromReader}
             theme={theme}
             setTheme={setTheme}
             onBack={goQuranHome}
@@ -404,7 +415,6 @@ export default function App() {
           />
         </ErrorBoundary>
         </Suspense>
-        <PlaybackPanel theme={theme} setTheme={setTheme} reader />
       </Shell>
     );
   }
@@ -415,7 +425,8 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="MushafScreen" onReset={goQuranHome}>
           <MushafScreen
-            initialPage={screen.page}
+            onOpenPlayer={openPlayerFromReader}
+            initialPage={readerPositions.current.get(screen) ?? screen.page}
             theme={theme}
             setTheme={setTheme}
             /* «Назад» из книжного вида ведёт к выбору суры, а не по истории.
@@ -524,6 +535,8 @@ export default function App() {
 
   // ── Корневые вкладки ─────────────────────────────────────────────────────
   const tab = screen.tab;
+  const previous = stack[stack.length - 2];
+  const fromReader = previous?.name === 'surah' || previous?.name === 'mushaf';
   return (
     <Shell key="tabs" isCosmic={isCosmic} isPaper={isPaper} isDotted={isDotted} cosmicVariant={cosmicVariant}>
       {/* Вкладки под одним Suspense, а TabBar снаружи: иначе панель
@@ -551,6 +564,11 @@ export default function App() {
           />
         </ErrorBoundary>
       )}
+      {tab === 'player' && (
+        <ErrorBoundary name="PlayerScreen" onReset={goQuranHome}>
+          <PlayerScreen theme={theme} setTheme={setTheme} onBack={fromReader ? goBack : undefined} />
+        </ErrorBoundary>
+      )}
       {tab === 'prayer' && (
         <ErrorBoundary name="PrayerTimesScreen">
           <PrayerTimesScreen
@@ -570,17 +588,14 @@ export default function App() {
       {/* Отказ звука говорит словами: чтение идёт из сети, и молчаливая
           остановка читается как поломка приложения. */}
       <AudioErrorPlate />
-      <PlaybackPanel theme={theme} setTheme={setTheme} navigation={{
-        active: tab,
-        onSelect: next => {
-          if (next === tab) {
-            // TabBar вызывает этот путь только после двух быстрых тапов
-            // по активной вкладке «Коран» или «Дуа» — прокручиваем к началу.
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
-          navigate({ name: 'tabs', tab: next });
-        },
+      {tab !== 'player' && <MiniPlayer onOpen={openPlayer} />}
+      <TabBar active={tab} onSelect={next => {
+        if (next === tab) {
+          // Двойной тап по активной вкладке «Коран» или «Дуа».
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        navigate({ name: 'tabs', tab: next });
       }} />
     </Shell>
   );

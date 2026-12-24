@@ -1,4 +1,4 @@
-import { PlaybackPanel } from '../components/MiniPlayer';
+import { MiniPlayer } from '../components/MiniPlayer';
 /**
  * MushafScreen — чтение мусхафа страницами, только арабский.
  *
@@ -89,6 +89,7 @@ export const MUSHAF_LAST_PAGE = 604;
 
 type Props = {
   initialPage: number;
+  onOpenPlayer: (page: number) => void;
   onBack: () => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
@@ -112,7 +113,7 @@ export function readMushafPage(): number {
     ? n : MUSHAF_FIRST_PAGE;
 }
 
-export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed }: Props) {
+export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenPlayer, onOpenFeed }: Props) {
   const [page, setPageS] = useState(() => clampPage(initialPage));
   const [selected, setSelected] = useState<string | null>(null);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -794,7 +795,7 @@ export function MushafScreen({ initialPage, onBack, theme, setTheme, onOpenFeed 
 
       </div>
 
-      <PlaybackPanel theme={theme} setTheme={setTheme} reader onClear={clearSelection} selection={preview && selected ? {
+      <MiniPlayer reader onOpen={() => onOpenPlayer(page)} onClear={clearSelection} selection={preview && selected ? {
         surah: chosenSurah, ayah: Number(selected.split(':')[1]),
         unavailable: !reciterHasSurah(reciter, chosenSurah),
         play: () => {

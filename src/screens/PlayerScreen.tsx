@@ -2,7 +2,7 @@ import { type Theme, isLightTheme } from '../hooks/useTheme';
 import { syncStatusBarToTheme } from '../lib/nativeStatusBar';
 import { SkipTime } from '../components/SkipTime';
 import { GLASS_BLUR } from '../lib/glass';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TAB_BAR_BODY, TAB_BAR_BOTTOM } from '../components/TabBar';
 import { SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
 import { BookOpen, Appearance, SkipBack, SkipForward, ChevronDown, Check, Microphone, Search } from '../components/icons';
@@ -17,8 +17,8 @@ const sheets = { reciters: 'Чтец', surahs: 'Суры' };
 const bars = Array.from({ length: 73 }, (_, i) =>
   7 + Math.round((Math.abs(Math.cos(i / 5.8) * Math.cos(i * 1.22)) * .64 + Math.abs(Math.sin(i * .6) * Math.sin(i * .18)) * .36) * 79));
 
-export function PlayerScreen({ onBack, tabs, theme, setTheme }: {
-  onBack: () => void; tabs?: ReactNode; theme: Theme; setTheme: (theme: Theme) => void;
+export function PlayerScreen({ onBack, theme, setTheme }: {
+  onBack?: () => void; theme: Theme; setTheme: (theme: Theme) => void;
 }) {
   const { currentSurah, currentAyah, audioState, playbackRate, reciter, loopSurah, ayahPlays } = useAudioState();
   const audio = useAudioActions();
@@ -58,62 +58,58 @@ export function PlayerScreen({ onBack, tabs, theme, setTheme }: {
     [s.transliteration, s.russian, s.arabic].some(t => t.toLowerCase().includes(term)))) : [];
 
   return <>
-    <SettingsSheet reader fullScreen title="Плеер" onClose={onBack} dock={tabs}
-      readerHeader={closePlayer =>
-        <div className="night-player" style={{paddingBottom:tabs
-          ? `calc(${TAB_BAR_BOTTOM} + ${TAB_BAR_BODY + 6}px)`
-          : 'max(8px, env(safe-area-inset-bottom))'}}>
-          <div className="np-stage">
-            <header>
-              {!tabs && <button className="glass-control" style={GLASS_BLUR} aria-label="Свернуть плеер" onClick={closePlayer}><ChevronDown/></button>}
-              <h1>Плеер</h1>
-              <button className="glass-control" style={GLASS_BLUR} aria-label="Оформление" onClick={() => setThemeOpen(true)}><Appearance size={20}/></button>
-            </header>
-            {surah && meta && <>
-              <div className="np-cover" aria-hidden="true" />
-              <section className="np-select" aria-label="Выбор записи">
-                <button aria-haspopup="dialog" aria-label={`Выбрать суру. ${meta.transliteration}`} onClick={() => setSheet('surahs')}>
-                  <BookOpen size={23}/><span key={surah} className="np-title">{meta.transliteration}</span><ChevronDown size={17}/>
-                </button>
-                <button aria-haspopup="dialog" aria-label={`Выбрать чтеца. ${reciterById(reciter).label}`} onClick={() => setSheet('reciters')}>
-                  <Microphone size={23}/><span>{reciterById(reciter).label}</span><ChevronDown size={17}/>
-                </button>
-              </section>
-              <SurahProgress whole={whole} status={!available ? 'Нет записи' : loading ? 'Загрузка…' : !currentSurah && !idle ? 'Сура дочитана' : whole ? `Сура ${surah}` : `Аят ${ayah} из ${total}`} />
-              <section className="np-controls" aria-label="Воспроизведение">
-                {whole ? <button aria-label="Назад на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(-10)}><SkipTime size={31}/>10 сек.</button>
-                  : <button aria-label="Предыдущий аят" disabled={!currentSurah || ayah <= 1} onClick={audio.prev}><AyahIcon back/>Аят</button>}
-                <button aria-label="Предыдущая сура" disabled={!previous} onClick={() => previous && playSurah(previous)}><SkipBack size={33}/>Сура</button>
-                <button className="np-play" disabled={loading || !available}
-                  aria-label={loading ? 'Загрузка' : playing ? 'Пауза' : 'Воспроизвести'}
-                  onClick={() => playing ? audio.pause() : currentSurah ? audio.resume() : playSurah(surah)}>
-                  <svg width="34" height="34" viewBox="0 0 32 32" fill="currentColor" aria-hidden>
-                    {playing ? <path d="M7 6Q7 4 9 4H12Q14 4 14 6V26Q14 28 12 28H9Q7 28 7 26ZM19 6Q19 4 21 4H24Q26 4 26 6V26Q26 28 24 28H21Q19 28 19 26Z"/>
-                      : <path d="M8 6Q8 3 11 4.5l16 10q2 1.5 0 3l-16 10Q8 29 8 26Z"/>}
-                  </svg>
-                </button>
-                <button aria-label="Следующая сура" disabled={!next} onClick={() => next && playSurah(next)}><SkipForward size={33}/>Сура</button>
-                {whole ? <button aria-label="Вперёд на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(10)}><SkipTime forward size={31}/>10 сек.</button>
-                  : <button aria-label="Следующий аят" disabled={!available || ayah >= total}
-                    onClick={() => currentSurah ? audio.next() : audio.playFrom(surah, 2, total, 'surah')}><AyahIcon/>Аят</button>}
-              </section>
-              <section className="np-tools" aria-label="Параметры воспроизведения">
-                <button data-active={playbackRate !== 1} onClick={audio.cyclePlaybackRate}>
-                  <strong>{String(playbackRate).replace('.', ',')}×</strong>Скорость
-                </button>
-                <button disabled={!available || (whole && loading)} data-active={!whole && ayahPlays > 1}
-                  onClick={() => whole ? playSurah(surah) : audio.cycleAyahPlays()}>
-                  {whole ? <><strong>0:00</strong>С начала</> : <><strong>{ayahPlays}×</strong>Повтор аята</>}
-                </button>
-                <button aria-pressed={loopSurah} aria-label="Повтор суры" data-active={loopSurah} onClick={audio.toggleSurahLoop}>
-                  <strong><svg aria-hidden width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3M21 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/>
-                  </svg></strong>Повтор суры
-                </button>
-              </section>
-            </>}
-          </div>
-        </div>} />
+    <main className="night-player" style={{paddingBottom: `calc(${TAB_BAR_BOTTOM} + ${TAB_BAR_BODY + 6}px)`}}>
+      <div className="np-stage">
+        <header>
+          {onBack && <button className="glass-control" style={GLASS_BLUR} aria-label="Вернуться к чтению" onClick={onBack}><ChevronDown/></button>}
+          <h1>Плеер</h1>
+          <button className="glass-control" style={GLASS_BLUR} aria-label="Оформление" onClick={() => setThemeOpen(true)}><Appearance size={20}/></button>
+        </header>
+        {surah && meta && <>
+          <div className="np-cover" aria-hidden="true" />
+          <section className="np-select" aria-label="Выбор записи">
+            <button aria-haspopup="dialog" aria-label={`Выбрать суру. ${meta.transliteration}`} onClick={() => setSheet('surahs')}>
+              <BookOpen size={23}/><span key={surah} className="np-title">{meta.transliteration}</span><ChevronDown size={17}/>
+            </button>
+            <button aria-haspopup="dialog" aria-label={`Выбрать чтеца. ${reciterById(reciter).label}`} onClick={() => setSheet('reciters')}>
+              <Microphone size={23}/><span>{reciterById(reciter).label}</span><ChevronDown size={17}/>
+            </button>
+          </section>
+          <SurahProgress whole={whole} status={!available ? 'Нет записи' : loading ? 'Загрузка…' : !currentSurah && !idle ? 'Сура дочитана' : whole ? `Сура ${surah}` : `Аят ${ayah} из ${total}`} />
+          <section className="np-controls" aria-label="Воспроизведение">
+            {whole ? <button aria-label="Назад на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(-10)}><SkipTime size={31}/>10 сек.</button>
+              : <button aria-label="Предыдущий аят" disabled={!currentSurah || ayah <= 1} onClick={audio.prev}><AyahIcon back/>Аят</button>}
+            <button aria-label="Предыдущая сура" disabled={!previous} onClick={() => previous && playSurah(previous)}><SkipBack size={33}/>Сура</button>
+            <button className="np-play" disabled={loading || !available}
+              aria-label={loading ? 'Загрузка' : playing ? 'Пауза' : 'Воспроизвести'}
+              onClick={() => playing ? audio.pause() : currentSurah ? audio.resume() : playSurah(surah)}>
+              <svg width="34" height="34" viewBox="0 0 32 32" fill="currentColor" aria-hidden>
+                {playing ? <path d="M7 6Q7 4 9 4H12Q14 4 14 6V26Q14 28 12 28H9Q7 28 7 26ZM19 6Q19 4 21 4H24Q26 4 26 6V26Q26 28 24 28H21Q19 28 19 26Z"/>
+                  : <path d="M8 6Q8 3 11 4.5l16 10q2 1.5 0 3l-16 10Q8 29 8 26Z"/>}
+              </svg>
+            </button>
+            <button aria-label="Следующая сура" disabled={!next} onClick={() => next && playSurah(next)}><SkipForward size={33}/>Сура</button>
+            {whole ? <button aria-label="Вперёд на 10 секунд" disabled={!currentSurah || loading} onClick={() => audio.skipSeconds(10)}><SkipTime forward size={31}/>10 сек.</button>
+              : <button aria-label="Следующий аят" disabled={!available || ayah >= total}
+                onClick={() => currentSurah ? audio.next() : audio.playFrom(surah, 2, total, 'surah')}><AyahIcon/>Аят</button>}
+          </section>
+          <section className="np-tools" aria-label="Параметры воспроизведения">
+            <button data-active={playbackRate !== 1} onClick={audio.cyclePlaybackRate}>
+              <strong>{String(playbackRate).replace('.', ',')}×</strong>Скорость
+            </button>
+            <button disabled={!available || (whole && loading)} data-active={!whole && ayahPlays > 1}
+              onClick={() => whole ? playSurah(surah) : audio.cycleAyahPlays()}>
+              {whole ? <><strong>0:00</strong>С начала</> : <><strong>{ayahPlays}×</strong>Повтор аята</>}
+            </button>
+            <button aria-pressed={loopSurah} aria-label="Повтор суры" data-active={loopSurah} onClick={audio.toggleSurahLoop}>
+              <strong><svg aria-hidden width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3M21 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/>
+              </svg></strong>Повтор суры
+            </button>
+          </section>
+        </>}
+      </div>
+    </main>
     {themeOpen && <ThemeSettings theme={theme} setTheme={setTheme} onClose={() => setThemeOpen(false)}/>}
 
     {sheet && <SettingsSheet reader title={sheets[sheet]} onClose={close}>{closePicker =>

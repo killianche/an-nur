@@ -74,7 +74,7 @@ function useNarrowViewport(): boolean {
 }
 
 export function SettingsSheet({
-  onClose: dismiss, reader, onPrevious, readerHeader, gallery, dock, fullScreen,
+  onClose: dismiss, reader, onPrevious, readerHeader, gallery,
   children,
   title,
   placement = 'bottom-sheet',
@@ -85,8 +85,6 @@ export function SettingsSheet({
   reader?: boolean;
   gallery?: boolean;
   readerHeader?: (close: () => void) => ReactNode;
-  dock?: ReactNode;
-  fullScreen?: boolean;
   onPrevious?: () => void;
   /** Заголовок панели.  Раньше попап открывался вовсе без подписи, и
    *  единственным способом его закрыть был тап по невидимой подложке
@@ -186,7 +184,7 @@ export function SettingsSheet({
   }, []);
 
   const { sheetRef, backdrop } = useSheetPull({
-    enabled: isBottom && open, headerOnly: fullScreen, onTop, close: onClose,
+    enabled: isBottom && open, onTop, close: onClose,
   });
 
   // Track the anchor's viewport rect so the popover follows when the
@@ -320,7 +318,7 @@ export function SettingsSheet({
         ref={sheetRef}
         data-reading-sheet=""
         data-gallery={gallery || undefined}
-        role="dialog" aria-modal={!dock} aria-label={title}
+        role="dialog" aria-modal="true" aria-label={title}
         className={reader ? 'reader-sheet reader-pane' : 'liquid-glass'}
         onClick={e => e.stopPropagation()}
         style={{
@@ -349,18 +347,13 @@ export function SettingsSheet({
             maxHeight:'min(82vh, calc(100% - env(safe-area-inset-top) - 60px))',
             padding:'9px 16px 18px', borderRadius:34, border:0, boxShadow:'var(--sheet-shadow)',
             opacity: open ? 1 : 0 } : {}),
-          ...(fullScreen && {
-            bottom: 0, width: '100%', height: '100dvh', maxHeight: 'none',
-            borderRadius: 0, padding: 0, boxShadow: 'none', overflow: 'hidden',
-            backdropFilter: 'none', WebkitBackdropFilter: 'none',
-          }),
         }}
       >
         {/* Хваталка.  Без неё смах вниз — тайное знание: человек видит
             панель, но не видит, что её можно стянуть.  Полоска и есть
             подсказка, поэтому она рисуется только там, где жест
             работает. */}
-        {isBottom && !fullScreen && (
+        {isBottom && (
           <div data-sheet-header=""
             aria-hidden
             style={{
@@ -402,7 +395,6 @@ export function SettingsSheet({
         )}
         {typeof children === 'function' ? children(onClose) : children}
       </div>
-      {dock && <div style={{position:'relative',zIndex:layer + 1}}>{dock}</div>}
     </>,
     document.body,
   );

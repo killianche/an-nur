@@ -1,6 +1,6 @@
 .night-player {
   color:#fff; background:var(--stage); --night-muted:#d0d0d5;
-  height:100%;box-sizing:border-box;
+  height:100dvh;box-sizing:border-box;
   padding:max(6px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));
   --line:color-mix(in srgb,currentColor 13%,transparent);
   --wash:color-mix(in srgb,var(--play-accent) 10%,transparent);

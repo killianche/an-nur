@@ -1,3 +1,4 @@
+import { MiniPlayer } from '../components/MiniPlayer';
 import { useSheetExit } from '../hooks/useSheetExit';
 /**
  * SurahScreen — ayah-feed reading view (QCF V4 glyphs).
@@ -96,6 +97,7 @@ type Props = {
    * Honoured once per surah change.
    */
   initialAyah?: number;
+  onOpenPlayer: (ayah: number) => void;
   /** Переключиться в режим мусхафа на странице, где стоит читатель. */
   onOpenMushaf?: (page: number) => void;
 };
@@ -127,7 +129,7 @@ function migrateLegacyScale() {
 }
 
 export function SurahScreen({
-  surahNumber, theme, setTheme, onBack, initialAyah, onOpenMushaf,
+  surahNumber, theme, setTheme, onBack, initialAyah, onOpenMushaf, onOpenPlayer,
 }: Props) {
   migrateLegacyScale();
 
@@ -936,6 +938,7 @@ export function SurahScreen({
 
   return (
     <div style={{ background: 'transparent', minHeight: '100dvh', position: 'relative' }}>
+      <MiniPlayer reader onOpen={() => onOpenPlayer(lastTrackedAyahRef.current ?? eagerAnchor)} />
       <ReaderHeader visible={headerVisible} title={meta?.transliteration ?? `Сура ${surahNumber}`}
         onBack={onBack} onBook={onOpenMushaf ? () => {
           const ayah = lastTrackedAyahRef.current ?? (audio.currentSurah === surahNumber ? audio.currentAyah : null) ?? initialAyah ?? 1;

@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from 'react';
 type Options = {
   close: () => void;
   enabled: boolean;
-  headerOnly?: boolean;
   onTop?: () => boolean;
 };
 
@@ -56,7 +55,7 @@ export function bindSheetPull(sheet: HTMLElement, shade: HTMLElement | null, opt
     if (target.closest('input,textarea,select,[contenteditable=true],[role=slider]')) return;
     const { clientX: x, clientY: y, identifier: id } = e.touches[0];
     const header = target.closest('[data-sheet-header],.reader-bar,.dua-meta,header');
-    if ((target === shade || (options().headerOnly && !header)) && x > 24) return;
+    if (target === shade && x > 24) return;
     const scroll = header ? null : target.closest<HTMLElement>('[data-sheet-scroll]') ?? sheet;
     contact = { id, x, y, scroll, offset: Math.max(0, scroll?.scrollTop ?? 0),
       axis: 'pending', lastY: y, lastTime: e.timeStamp, speed: 0 };
@@ -71,8 +70,7 @@ export function bindSheetPull(sheet: HTMLElement, shade: HTMLElement | null, opt
     if (c.axis === 'pending') {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
       if (c.x <= 24 && dx > Math.abs(dy) * 1.3) c.axis = 'back';
-      else if (dy > Math.abs(dx) * 1.2 && e.target !== shade &&
-        (!options().headerOnly || (e.target as Element).closest('header'))) c.axis = 'down';
+      else if (dy > Math.abs(dx) * 1.2 && e.target !== shade) c.axis = 'down';
       else return cancel(); // native upward scroll, text selection or horizontal paging
     }
     // Keep ownership from the first downward move. Once WebKit takes over

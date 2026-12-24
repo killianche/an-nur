@@ -111,7 +111,7 @@ html[data-theme] .edge-glass.bottom.dock {
   height:calc(env(safe-area-inset-bottom,0px) + 99px + var(--mini-player-space,0px));
   --edge-mask:linear-gradient(to top,black 15%,#000b 55%,transparent);
 }
-html[data-theme] .reader-sheet:not(:has(.np-picker,.np-stage)),html[data-theme] [data-gallery].liquid-glass {
+html[data-theme] .reader-sheet:not(:has(.np-picker)),html[data-theme] [data-gallery].liquid-glass {
   background:linear-gradient(145deg,var(--nav-fill),var(--surface) 78%),var(--nav-fill);
 }
 @media (prefers-reduced-motion:no-preference) {
