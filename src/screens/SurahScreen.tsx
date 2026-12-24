@@ -1,3 +1,4 @@
+import { useSheetExit } from '../hooks/useSheetExit';
 /**
  * SurahScreen — ayah-feed reading view (QCF V4 glyphs).
  *
@@ -1073,7 +1074,7 @@ export function SurahScreen({
             resetKey={surahNumber}
           >
           {(visibleCount) => (
-          <div>
+          <div className="ayah-feed">
             {feed.ayahs.slice(0, visibleCount).map(entry => {
               const isActiveAyah = activeVerseKey === entry.verseKey;
               return (
@@ -1505,6 +1506,11 @@ const JumpPopover = memo(function JumpPopover({
   onClose: () => void;
 }) {
   const [val, setVal] = useState(1);
+  const target = useRef<number>();
+  const { closing, onClose: close } = useSheetExit(() => {
+    if (target.current) onJump(target.current);
+    else onClose();
+  });
   // Direct-edit mode: clicking the big number turns it into a text
   // input so the user can type the target ayah number instead of
   // dragging the slider or hunting through chips.  Confirmed on
@@ -1537,8 +1543,8 @@ const JumpPopover = memo(function JumpPopover({
 
   return (
     <>
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 39 }} />
-      <div
+      <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 39 }} />
+      <div className="reader-jump" data-closing={closing} role="dialog" aria-label="Перейти к аяту"
         onClick={e => e.stopPropagation()}
         style={{
           position: 'fixed', top: '60px', right: '12px', zIndex: 40,
@@ -1658,7 +1664,7 @@ const JumpPopover = memo(function JumpPopover({
         </div>
 
         <button
-          onClick={() => onJump(val)}
+          onClick={() => { if (!closing) { target.current = val; close(); } }}
           style={{
             marginTop: '16px', width: '100%', minHeight: '44px',
             padding: '11px 0', borderRadius: '9999px', border: 'none',

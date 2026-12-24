@@ -13,8 +13,10 @@ import { Capacitor } from '@capacitor/core';
 import { lockReaderOrientation } from './lib/screenOrientation';
 
 import { showLaunchScreen } from './lib/nativeSplash';
+import { installPressMotion } from './lib/pressMotion';
 
 showLaunchScreen();
+installPressMotion();
 
 // Отметка «мы внутри нативной обёртки» на <html>.
 //

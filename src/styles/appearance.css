@@ -97,7 +97,6 @@ html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme
   position:relative;height:clamp(46px,min(18vw,8.8dvh),88px);
   border-radius:clamp(13px,4.9vw,20px);box-shadow:inset 0 0 0 1px rgb(var(--ink-rgb)/.10),0 3px 7px #142f4808;
 }
-.theme-tiles button:active .theme-tile {transform:scale(.96)}
 .theme-tiles button[aria-pressed=true] {font-weight:650}
 .theme-tiles button[aria-pressed=true] .theme-tile {outline:1.5px solid;outline-offset:2px}
 .theme-tick {
@@ -126,11 +125,11 @@ html:is([data-theme=medina],[data-theme=pixels],[data-theme=minaret],[data-theme
 :is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-hero {
   position:relative;isolation:isolate;
 }
-:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-hero:not(:has(.schedule-options))::before {
+:is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-hero:not(:has(.schedule-source[aria-expanded=true]))::before {
   content:'';position:absolute;inset:calc(-10px - env(safe-area-inset-top)) -18px 0;
   z-index:-1;background:linear-gradient(var(--sky) calc(100% - 240px),transparent calc(100% - 190px)),var(--scene) center bottom/100% 240px no-repeat,var(--sky);
 }
-html[data-theme=mist] .prayer-hero:not(:has(.schedule-options))::before {
+html[data-theme=mist] .prayer-hero:not(:has(.schedule-source[aria-expanded=true]))::before {
   background:linear-gradient(transparent calc(100% - 66px),var(--surface)),
     radial-gradient(ellipse 65% 92px at 4% calc(100% - 128px),#f2f7eaed 8%,#f2f7ead9 55%,transparent 100%),
     var(--scene) center bottom/100% 337px no-repeat,var(--sky);
@@ -164,7 +163,7 @@ html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] {background:lin
 html[data-theme=lapis] .prayer-home .prayer-time[data-next=true] :is(svg,button) {color:white}
 @media (min-width:520px) {
   :is([data-theme=mist],[data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-home .prayer-countdown {min-height:250px}
-  :is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-home .prayer-hero:not(:has(.schedule-options))::before {
+  :is([data-theme=medina],[data-theme=lapis],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=velvet],[data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) .prayer-home .prayer-hero:not(:has(.schedule-source[aria-expanded=true]))::before {
     background:linear-gradient(var(--sky) calc(100% - 320px),transparent calc(100% - 255px)),var(--scene) center bottom/100% 320px no-repeat,var(--sky);
   }
 }
@@ -316,7 +315,7 @@ html[data-theme=palm] {
   & .prayer-home .prayer-time[data-next=true] {background:linear-gradient(109deg,#194542,#103535);box-shadow:inset 0 0 0 1px #ecab6066}
 }
 html:is([data-theme=tawaf],[data-theme=qalam],[data-theme=palm]) {
-  & .prayer-hero:not(:has(.schedule-options))::before {
+  & .prayer-hero:not(:has(.schedule-source[aria-expanded=true]))::before {
     --illustration:clamp(210px,54vw,340px);
     background:linear-gradient(transparent 92%,var(--canvas)),
       linear-gradient(90deg,var(--sky) 2%,color-mix(in srgb,var(--sky) 85%,transparent) 34%,transparent 65%),

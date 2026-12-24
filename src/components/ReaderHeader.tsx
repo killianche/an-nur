@@ -25,7 +25,10 @@ export function ReaderHeader({title, subtitle, visible = true, onBack, onBook, b
     const scroll = (e?: Event) => {
       const target = e?.target;
       if (target instanceof HTMLElement && !target.matches('[data-azkar-card][aria-current]')) return;
-      setScrolled((target instanceof HTMLElement ? target.scrollTop : window.scrollY) > 12);
+      // A revisited azkar card may already be scrolled. Its scroll event
+      // fired on the earlier visit, so read it once on a page change.
+      const card = !e ? ref.current?.parentElement?.querySelector('[data-azkar-card][aria-current]') : null;
+      setScrolled((target instanceof HTMLElement ? target.scrollTop : card?.scrollTop ?? window.scrollY) > 12);
     };
     scroll();
     document.addEventListener('scroll', scroll, true);

@@ -38,7 +38,6 @@
 .profile-cover header button:last-child {grid-column:3}
 .profile-cover header h1 {grid-column:2;text-align:center;font:600 17px/1.25 Inter,sans-serif;margin:0}
 .profile-cover .glass-control {width:44px;height:44px;display:grid;place-items:center;padding:0}
-.profile-cover .glass-control:active {transform:scale(.95)}
 .profile-identity {display:flex;align-items:center;min-height:137px;padding:0 6px}
 .profile-identity h1 {margin:16px 0 0;font:600 38px/1 'EB Garamond',serif;letter-spacing:-1px}
 .profile-identity div button {background:none;color:inherit;border:none;padding:0;min-height:44px;font:500 14px/1.2 Inter,sans-serif}
@@ -70,7 +69,6 @@
 }
 .profile-art {position:relative;display:block;width:100%;max-width:60px;aspect-ratio:1}
 .profile-art img {width:100%;height:100%;border-radius:24%;display:block;box-shadow:0 2px 5px #0002,0 0 0 1px #0001}
-.profile-grid button:active .profile-art {transform:scale(.94)}
 .profile-art svg {
   position:absolute;bottom:0;right:0;width:18px;height:18px;
   background:var(--nav-ink);color:var(--panel);border:2px solid var(--panel);border-radius:50%;

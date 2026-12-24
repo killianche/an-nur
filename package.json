@@ -20,7 +20,7 @@
     "sync": "npm run build && npx cap sync",
     "test:tasbih": "node --experimental-strip-types --no-warnings scripts/test-tasbih.mjs",
     "test:offline": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-offline-upgrade.mjs",
-    "test": "node --experimental-strip-types --no-warnings scripts/test-page-swipe.mjs && npm run test:tasbih && npm run test:offline && node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-ayah-controls.mjs && TZ=Europe/Moscow node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-audio-model.mjs",
+    "test": "node --experimental-strip-types --no-warnings scripts/test-page-swipe.mjs && node --experimental-strip-types --no-warnings scripts/test-route-motion.mjs && npm run test:tasbih && npm run test:offline && node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-ayah-controls.mjs && TZ=Europe/Moscow node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-audio-model.mjs",
     "check": "npm run test && npm run check:sacred && npm run check:mushaf-pages && npm run build"
   },
   "dependencies": {

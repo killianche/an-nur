@@ -53,7 +53,6 @@
 }
 @media(prefers-reduced-motion:no-preference) {
   .offline-library button {transition:transform 140ms ease,background-color 160ms}
-  .offline-library button:active {transform:scale(.96)}
   .offline-confirm {animation:offline-show .18s ease-out}
   .offline-item progress::-webkit-progress-value {transition:width 180ms ease}
 }

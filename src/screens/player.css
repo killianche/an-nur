@@ -19,7 +19,7 @@
   display:flex;align-items:center;justify-content:center;gap:8px;
 }
 .np-stage button:disabled {opacity:.39}
-.np-stage button:active:not(:disabled) {opacity:.72;transform:scale(.96)}
+.np-stage button:active:not(:disabled) {opacity:.72}
 .np-stage header {gap:10px;padding:0 5px}
 .np-stage h1 {flex:1;margin:0;font:550 36px/1.15 'EB Garamond',serif;letter-spacing:-.6px}
 .np-cover {

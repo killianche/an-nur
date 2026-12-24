@@ -197,25 +197,27 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
         </button>
         <span>{now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
       </div>
-      {sourceOpen && <div className="schedule-options">
-        <SourcePicker
-          value={city.settings.source}
-          primary={primarySource}
-          onChange={source => {
-            setCitiesOpen(false);
-            updateCitySettings(city.id, { ...city.settings, source });
-          }}
-          onMakePrimary={() => {
-            writePrimaryPrayerSource(city.settings.source);
-            setPrimarySource(city.settings.source);
-          }}
-        />
+      <div className="schedule-fold" aria-hidden={!sourceOpen} ref={node => { if (node) node.inert = !sourceOpen; }}>
+        <div className="schedule-options">
+          <SourcePicker
+            value={city.settings.source}
+            primary={primarySource}
+            onChange={source => {
+              setCitiesOpen(false);
+              updateCitySettings(city.id, { ...city.settings, source });
+            }}
+            onMakePrimary={() => {
+              writePrimaryPrayerSource(city.settings.source);
+              setPrimarySource(city.settings.source);
+            }}
+          />
 
-        {city.settings.source === 'calculated' && (
-          <CalculationCityButton city={city} onClick={() => setCitiesOpen(true)} />
-        )}
+          {city.settings.source === 'calculated' && (
+            <CalculationCityButton city={city} onClick={() => setCitiesOpen(true)} />
+          )}
 
-      </div>}
+        </div>
+      </div>
       <NextPrayerCard next={next} now={now} progress={progress} />
       </div>
       <section aria-label="Расписание намаза">

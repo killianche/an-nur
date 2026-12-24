@@ -1,6 +1,7 @@
 import { GLASS_BLUR } from '../lib/glass';
 import { useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createPortal } from 'react-dom';
+import { routeMotion } from '../lib/routeMotion';
 import { ALL_THEMES, THEME_LABELS, isLightTheme, type Theme } from '../hooks/useTheme';
 import {
   AURORA_COLOURS, readAuroraPalette, writeAuroraPalette,
@@ -572,14 +573,9 @@ export function SettingsSheet({
  * её без чтения.
  */
 function SheetCloseButton({ onClose }: { onClose: () => void }) {
-  const [pressed, setPressed] = useState(false);
   return (
     <button
       onClick={onClose}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      onPointerLeave={() => setPressed(false)}
-      onPointerCancel={() => setPressed(false)}
       aria-label="Закрыть"
       title="Закрыть"
       style={{
@@ -601,7 +597,6 @@ function SheetCloseButton({ onClose }: { onClose: () => void }) {
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           borderRadius: '9999px',
           ...GLASS_BLUR,
-          transform: pressed ? 'scale(0.92)' : 'scale(1)',
           transition: 'background 140ms ease, transform 140ms ease, color 140ms ease',
         }}
       >
@@ -846,9 +841,7 @@ function ThemePicker({ theme, setTheme }: Pick<ThemeProps, 'theme' | 'setTheme'>
         <button key={id} type="button" aria-pressed={theme === id}
           onClick={() => {
             if (id === theme) return;
-            if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-              document.startViewTransition(() => flushSync(() => setTheme(id)));
-            } else setTheme(id);
+            routeMotion('theme', () => setTheme(id));
           }}>
           <span aria-hidden className={`theme-tile tile-${id}`}>
             {theme === id && <span className="theme-tick"><Check size={14} /></span>}

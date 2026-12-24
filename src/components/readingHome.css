@@ -145,7 +145,6 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .surah-transport {transition:background-color .18s,color .18s,transform .15s}
-  .home-audio:active .surah-transport {transform:scale(.91)}
 }
 .azkar-home .home-cover { min-height: 151px; }
 .home-ring { width: min(33vw,128px); margin: 0 2px 14px 0; }
@@ -194,7 +193,14 @@
 .schedule-source { min-height: 40px; gap: 4px; font-weight: 600; text-align: left; }
 .schedule-source svg { flex-shrink: 0; }
 .schedule-source[aria-expanded="true"] svg { transform: rotate(90deg); }
-.schedule-options { margin: 10px 0; }
+.schedule-fold { display:grid; grid-template-rows:1fr; }
+.schedule-fold[aria-hidden=true] { grid-template-rows:0fr; opacity:0; visibility:hidden; }
+.schedule-options { overflow:hidden; min-height:0; }
+.schedule-options::before, .schedule-options::after { content:'';display:block;height:10px; }
+@media(prefers-reduced-motion:no-preference) {
+  .schedule-fold {transition:grid-template-rows 270ms cubic-bezier(.22,.78,.25,1),opacity .2s,visibility .25s}
+  .schedule-source svg {transition:transform .22s ease}
+}
 .prayer-countdown { min-height: 141px; border-bottom: 1px solid var(--home-edge); }
 .prayer-countdown .home-copy { padding-bottom: 8px; }
 .prayer-countdown .home-ring { width: min(31vw,118px); margin: 0 5px 0 0; }

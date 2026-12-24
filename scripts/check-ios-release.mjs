@@ -125,6 +125,21 @@ for (const nativeIndex of [
   add(`Синхронизация ${nativeIndex}`, pass);
 }
 
+// In production the CSS optimizer can turn an unnamed animation shorthand
+// into "none". Checking source CSS would miss zero-duration navigation.
+const html = existsSync('dist/index.html') ? text('dist/index.html') : '';
+const css = [...html.matchAll(/href="\/?(assets\/[\w.-]+\.css)"/g)]
+  .map(([, file]) => existsSync(join(root, 'dist', file)) ? text('dist/' + file) : '').join('\n');
+for (const direction of ['push', 'pop']) {
+  const animated = ['old', 'new'].every(layer => {
+    const selector = '[data-motion=' + direction + ']::view-transition-' + layer + '(root)';
+    const declaration = css.split(selector)[1]?.split('}')[0]?.match(/\banimation:\s*([^;}]+)/)?.[1];
+    const duration = declaration?.match(/(?:^|\s)([\d.]+)m?s\b/);
+    return duration && Number(duration[1]) > 0 && /\broute-(in|behind)\b/.test(declaration);
+  });
+  add('Анимация перехода в собранном CSS — ' + direction, animated);
+}
+
 for (const [folder, width, height] of [
   ['iphone-6.9', 1320, 2868],
   ['ipad-13', 2064, 2752],

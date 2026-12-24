@@ -20,13 +20,13 @@
 }
 .reader-head {
   top:calc(env(safe-area-inset-top) + 5px); height:48px;
-  pointer-events:none; transition:opacity .18s, visibility .18s;
+  pointer-events:none; transition:opacity .18s, visibility .18s, transform .24s cubic-bezier(.22,.78,.26,1);
 }
 .reader-head::before {
   content:''; position:absolute; inset:calc(-6px - env(safe-area-inset-top)) -14px -6px;
   background:linear-gradient(var(--edge-top),transparent); z-index:-1; pointer-events:none;
 }
-.reader-head[aria-hidden=true] {opacity:0; visibility:hidden}
+.reader-head[aria-hidden=true] {opacity:0; visibility:hidden; transform:translateY(-10px)}
 .reader-head .reader-pane {pointer-events:auto}
 .reader-title {flex:1; min-width:0; font:600 20px/1.1 'EB Garamond',serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:opacity .18s}
 .reader-head[data-compact=true] .reader-title {opacity:0}
@@ -136,7 +136,6 @@
 .az-spinner {width:20px;height:20px;border:2px solid;border-right-color:transparent;border-radius:50%}
 @media (prefers-reduced-motion:no-preference) {
   .az-controls button {transition:transform .14s,background-color .18s,color .18s}
-  .az-controls button:active {transform:scale(.93)}
   .az-check {transition:fill .18s}
   .az-beads i {transition:opacity .16s,box-shadow .16s}
   .az-mark[aria-pressed=true] svg {animation:az-confirm .42s ease-out}

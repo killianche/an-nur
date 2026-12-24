@@ -211,6 +211,10 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const current = entries[currentIndex];
+  // Each page keeps its snap position. Mount the text of the visible page
+  // and its neighbours first, and retain visited pages with their scroll.
+  const visited = useRef(new Set<number>());
+  useLayoutEffect(() => { visited.current.add(currentIndex); }, [currentIndex]);
 
   usePageSwipe(scrollerRef, step => {
     const el = scrollerRef.current;
@@ -459,6 +463,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
         >
           {entries.map((entry, idx) => {
             const isVisible = idx === currentIndex;
+            const prepared = Math.abs(idx - currentIndex) <= 1 || visited.current.has(idx);
             return (
               <article
                 key={entry.id}
@@ -502,7 +507,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   boxSizing: 'border-box',
                 }}
               >
-                <div style={{
+                {prepared && <div style={{
                   textAlign: 'center', maxWidth: '680px',
                   margin: '0 auto',
                 }}>
@@ -661,7 +666,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                       {entry.source}
                     </p>
                   ) : null}
-                </div>
+                </div>}
               </article>
             );
           })}

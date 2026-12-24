@@ -148,7 +148,8 @@ html[data-theme=cosmos] :is(.edge-glass,.app-tabs,.mini-player,.reader-head .rea
   --saturate-chrome:0%;
   box-shadow:inset 0 1px 1px #ffffff35,0 7px 26px #0005;
 }
-html[data-theme=cosmos] .edge-glass {box-shadow:none}
+html[data-theme=cosmos] .edge-glass {box-shadow:none;--edge-saturation:0%}
+.screen-content:has(.reader-head[data-compact=true]) > .edge-glass.top {opacity:.94}
 html[data-theme=cosmos] .edge-glass.top {background:radial-gradient(ellipse at 50% 0%,#303030bb,transparent 82%),linear-gradient(#080808,#090909bb)}
 html[data-theme=cosmos] .edge-glass.bottom {background:radial-gradient(ellipse at 50% 100%,#282828b0,transparent 80%),linear-gradient(transparent,#030303)}
 html[data-theme] .home-arch {border-radius:var(--arch)}
@@ -162,7 +163,7 @@ html:is([data-theme=light],[data-theme=mushaf],[data-theme=aurora],[data-theme=d
   & .profile-cover {background:linear-gradient(90deg,var(--sky),transparent),var(--art-profile) center 35%/cover}
   & .profile-group {border-radius:var(--tile-edge)}
   & .prayer-hero {position:relative;isolation:isolate}
-  & .prayer-hero:not(:has(.schedule-options))::before {
+  & .prayer-hero:not(:has(.schedule-source[aria-expanded=true]))::before {
     content:'';position:absolute;inset:calc(-10px - env(safe-area-inset-top)) -18px 0;z-index:-1;
     background:linear-gradient(180deg,var(--sky) 12%,transparent 70%,var(--canvas)),
       linear-gradient(90deg,var(--sky) 6%,color-mix(in srgb,var(--sky) 76%,transparent) 45%,transparent),
@@ -171,4 +172,36 @@ html:is([data-theme=light],[data-theme=mushaf],[data-theme=aurora],[data-theme=d
   & .prayer-home .home-ring {background:rgb(var(--surface-rgb)/.85);border-radius:50%}
   & .home-meter span,& .reader-player i {background:linear-gradient(90deg,var(--dock-active),var(--dock-light))}
   & .az-ornament {color:var(--dock-active)}
+}
+
+/* Keep inert previews static even when they contain animated tabs or badges. */
+.back-preview *, .back-preview *::before, .back-preview *::after {
+  animation:none !important;
+  transition:none !important;
+}
+.route-loading {
+  min-height:100dvh;
+  padding:calc(28px + env(safe-area-inset-top)) 22px 0;
+  box-sizing:border-box;
+  max-width:720px;
+  margin:auto;
+}
+.route-loading > div {height:96px;border-radius:20px;margin-bottom:18px}
+.route-loading > div:first-child {height:36px;width:48%}
+@media (prefers-reduced-motion:no-preference) {
+  .route-loading {animation:route-fade 160ms 85ms both}
+  .ayah-feed, .azkar-home, .profile-icons {animation:content-in 185ms ease-out}
+  .tab-page[data-restored] :is(.azkar-home,.home-arch) {animation:none}
+  .azkar-source-disclosure[open] > div {animation:content-in 170ms ease-out}
+  .reader-jump {transform-origin:top right; animation:menu-in .2s ease-out}
+  .reader-jump[data-closing=true] {animation:menu-in .18s ease-in reverse forwards}
+  .profile-label, .dua-tabs button, .reader-tools button, .home-sort button {
+    transition:color 150ms, background-color 170ms, box-shadow 170ms;
+  }
+  html[data-theme] .reader-head .reader-menu {
+    transition:opacity .16s ease-out,transform .2s ease-out,visibility .2s;
+  }
+  html[data-theme] .edge-glass {
+    transition:opacity 190ms ease, height 250ms cubic-bezier(.22,.78,.25,1);
+  }
 }

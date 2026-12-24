@@ -73,15 +73,14 @@ type Screen =
   // лежат в пакете и обязаны открываться без интернета.
   | { name: 'document'; doc: DocumentId };
 
-/**
- * Заглушка на время подгрузки чанка экрана.
- *
- * Пустой блок в полную высоту, без спиннера: чанки лежат в пакете
- * приложения и приезжают за десятки миллисекунд, а мелькнувший индикатор
- * читается как сбой. Высоту держим, чтобы фон темы не схлопывался.
- */
+// Keep the full viewport while an offline chunk is being imported. The
+// delayed skeleton stays invisible for a cache hit.
 function ScreenFallback() {
-  return <div style={{ minHeight: '100dvh' }} aria-hidden="true" />;
+  return <div className="route-loading" role="status" aria-label="Загрузка">
+    <div className="skeleton" />
+    <div className="skeleton" />
+    <div className="skeleton" />
+  </div>;
 }
 
 const INITIAL_SCREEN: Screen = { name: 'tabs', tab: 'quran' };
@@ -180,7 +179,6 @@ export default function App() {
     if (node) {
       const clone = node.cloneNode(true) as HTMLElement;
       clone.removeAttribute('data-app-screen');
-      clone.querySelector('.tab-changing')?.classList.remove('tab-changing');
       clone.setAttribute('inert', '');
       captured = { node: clone, scrollY: window.scrollY };
     }
@@ -193,7 +191,8 @@ export default function App() {
     history.pushState({ depth: current.length }, '');
     const updated = [...current, next];
     stackRef.current = updated;
-    routeMotion(next.name === 'tabs' ? 'tabs' : 'push', () => setStack(updated));
+    const switchReader = returnsToQuran && (screen.name === 'surah' || screen.name === 'mushaf');
+    routeMotion(next.name === 'tabs' ? 'tabs' : switchReader ? 'reader' : 'push', () => setStack(updated));
   };
 
   /** Шаг назад: снимаем одну запись истории, стек выровняет popstate. */
@@ -606,7 +605,6 @@ function Shell({
   cosmicVariant: 'aurora' | 'aurora2' | 'cosmos';
   onEdgeBack?: () => void;
   edgeBackPreview?: IosBackPreview | null;
-  /** Проигрывать короткое появление. Только на переходах вперёд. */
   children: ReactNode;
 }) {
   const currentScreenRef = useRef<HTMLDivElement>(null);

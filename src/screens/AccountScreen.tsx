@@ -320,23 +320,26 @@ const appIcons = registerPlugin<{
 
 // Для каждого одобренного набора X.appiconset используется миниатюра /app-icons/X.png.
 function AppIconPicker() {
-  const [icons, setIcons] = useState<AppIconList>();
+  // Reserve the actual grid while the native bridge resolves. The rows
+  // below it must not jump after the profile transition has finished.
+  const [icons, setIcons] = useState<AppIconList | null | undefined>(() =>
+    Capacitor.isPluginAvailable('AppIcons') ? undefined : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!Capacitor.isPluginAvailable('AppIcons')) return;
-    void appIcons.list().then(setIcons).catch(() => setIcons(undefined));
+    void appIcons.list().then(setIcons).catch(() => setIcons(null));
   }, []);
 
-  if (!icons) return null;
+  if (icons === null) return null;
   const choices = Object.entries(appIconLabels).filter(([name]) =>
-    name === icons.primary || icons.names.includes(name),
+    !icons || name === icons.primary || icons.names.includes(name),
   );
   if (choices.length < 2) return null;
 
   async function select(name: string) {
-    if (busy || name === icons?.selected) return;
+    if (!icons || busy || name === icons.selected) return;
     setBusy(true);
     setError(false);
     try {
@@ -350,15 +353,15 @@ function AppIconPicker() {
   }
 
   return (
-    <section className="profile-icons" style={GLASS_BLUR} aria-label="Выбор иконки">
-      <h2>Иконка приложения <small>{choices.find(([id]) => id === icons.selected)?.[1]}</small></h2>
+    <section className="profile-icons" style={GLASS_BLUR} aria-label="Выбор иконки" aria-busy={!icons || busy}>
+      <h2>Иконка приложения <small>{choices.find(([id]) => id === icons?.selected)?.[1]}</small></h2>
       <div className="profile-grid">
         {choices.map(([name, label]) => (
-          <button key={name} type="button" disabled={busy} aria-label={label}
-            aria-pressed={icons.selected === name} onClick={() => void select(name)}>
+          <button key={name} type="button" disabled={busy || !icons} aria-label={label}
+            aria-pressed={icons?.selected === name} onClick={() => void select(name)}>
             <span className="profile-art">
               <img src={`/app-icons/${encodeURIComponent(name)}.png`} alt="" width="68" height="68"/>
-              {icons.selected === name && <svg viewBox="0 0 18 18" aria-hidden="true">
+              {icons?.selected === name && <svg viewBox="0 0 18 18" aria-hidden="true">
                 <path d="M4.5 9l3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>}
             </span>

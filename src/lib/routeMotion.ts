@@ -1,42 +1,70 @@
 import { flushSync } from 'react-dom';
 
+type Direction = 'push' | 'pop' | 'reader' | 'theme' | 'tabs';
 let generation = 0;
-export function routeMotion(direction: 'push' | 'pop' | 'tabs', render: () => void) {
+let active: ViewTransition | undefined;
+let fallback: Animation | undefined;
+
+// A fade on the live tree is also safe when the reader has restored scroll.
+// Transforming its ancestor would unpin the header and the player.
+function reveal(direction: Direction) {
+  const target = document.querySelector(direction === 'tabs'
+    ? '[data-app-screen] .tab-page' : '[data-app-screen="current"]');
+  fallback = target?.animate([{ opacity: direction === 'theme' ? .75 : .35 }, { opacity: 1 }], {
+    duration: direction === 'tabs' ? 185 : 220, easing: 'cubic-bezier(.2,.7,.3,1)',
+  });
+}
+
+export function routeMotion(direction: Direction, render: () => void) {
   const id = ++generation;
   const root = document.documentElement;
-  const interactive = document.querySelector('[data-returning=true]');
-  if (direction === 'tabs' || interactive || !document.startViewTransition ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    delete root.dataset.motion;
-    if (interactive) {
-      // The outgoing DOM is gone by the time TabPage mounts. Keep the flag
-      // across the whole commit so it cannot run a second entry animation.
-      root.dataset.motion = 'interactive';
-      try { flushSync(render); } finally { delete root.dataset.motion; }
-    } else render();
+  active?.skipTransition();
+  active = undefined;
+  fallback?.cancel();
+  delete root.dataset.motion;
+
+  // The finger already finished the whole transition. Render the destination
+  // under the last frame of the gesture, without a second entrance.
+  if (document.querySelector('[data-returning=true]')) {
+    flushSync(render);
+    document.querySelector('[data-app-screen] .tab-page')?.setAttribute('data-restored', '');
     return;
   }
-  root.dataset.motion = direction;
-  // Animate viewport snapshots, never transform the scrollable reading
-  // surface or change the containing block of fixed controls.
-  const transition = document.startViewTransition(async () => {
-    if (id !== generation) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     flushSync(render);
-    // Let the local first page replace the skeleton before taking the
-    // incoming snapshot. Never block a slow network on a full chapter.
-    const placeholder = document.querySelector('[data-ayah-placeholder]');
-    if (placeholder) await new Promise<void>(resolve => {
-      const observer = new MutationObserver(() => { if (!placeholder.isConnected) finish(); });
-      function finish() {
-        observer.disconnect();
-        clearTimeout(timer);
-        resolve();
-      }
-      const timer = window.setTimeout(finish, 140);
-      observer.observe(placeholder.parentElement!, { childList:true });
-    });
-  });
-  void transition.finished.finally(() => {
-    if (id === generation) delete root.dataset.motion;
-  });
+    return;
+  }
+  if (direction === 'tabs' || !document.startViewTransition) {
+    flushSync(render);
+    reveal(direction);
+    return;
+  }
+
+  root.dataset.motion = direction;
+  let rendered = false;
+  const update = () => {
+    if (id !== generation || rendered) return;
+    rendered = true;
+    flushSync(render);
+  };
+  function recover() {
+    if (id !== generation) return;
+    delete root.dataset.motion;
+    update();
+    reveal(direction);
+  }
+  try {
+    // Never hold a frozen frame waiting for a font, a chunk or network data.
+    const transition = active = document.startViewTransition(update);
+    // WebKit can expose the API but skip capture, e.g. on a viewport resize.
+    void transition.ready.catch(recover);
+    const done = () => {
+      if (id !== generation) return;
+      active = undefined;
+      delete root.dataset.motion;
+    };
+    void transition.finished.then(done, done);
+  } catch {
+    recover();
+  }
 }

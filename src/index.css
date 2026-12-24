@@ -945,7 +945,7 @@ body {
     transform  var(--dur-fast) var(--ease-standard);
   -webkit-tap-highlight-color: transparent;
 }
-.icon-btn:active { transform: scale(0.94); }
+
 .icon-btn[aria-pressed="true"], .icon-btn[data-active="true"] {
   color: var(--text-primary);
 }
@@ -1080,7 +1080,6 @@ body {
 
 .ios-tab-item:active,
 .ios-header-button:active {
-  transform: scale(0.92);
   opacity: 0.78;
 }
 
@@ -1625,31 +1624,37 @@ body {
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .edge-glass { background: var(--nav-fill); }
 }
-@keyframes route-in { from { transform: translate3d(100%,0,0); } }
+@keyframes route-in { from { transform: translate3d(100%,0,0); } to { transform: translate3d(0,0,0); } }
+@keyframes route-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes route-behind { to { transform: translate3d(-18%,0,0); opacity: .72; } }
 @keyframes content-in { from { opacity: .62; } }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-motion]::view-transition-old(root),
   :root[data-motion]::view-transition-new(root) {
     mix-blend-mode: normal;
-    animation: 260ms cubic-bezier(.22,.74,.22,1) both;
   }
-  :root[data-motion=push]::view-transition-old(root) { animation-name: route-behind; }
-  :root[data-motion=push]::view-transition-new(root) { animation-name: route-in; }
+  /* Keep name and duration together. A nameless shorthand is optimized
+     to animation:none in the bundled CSS, resetting the duration to zero. */
+  :root[data-motion=push]::view-transition-old(root) {
+    animation: route-behind 310ms cubic-bezier(.25,.78,.25,1) both;
+  }
+  :root[data-motion=push]::view-transition-new(root) {
+    animation: route-in 310ms cubic-bezier(.25,.78,.25,1) both;
+  }
   :root[data-motion=pop]::view-transition-old(root) {
     z-index: 2;
-    animation-name: route-in;
-    animation-direction: reverse;
-    animation-timing-function: cubic-bezier(.78,0,.78,.26);
+    animation: route-in 310ms cubic-bezier(.75,0,.75,.22) reverse both;
   }
   :root[data-motion=pop]::view-transition-new(root) {
-    animation-name: route-behind;
-    animation-direction: reverse;
-    animation-timing-function: cubic-bezier(.78,0,.78,.26);
+    animation: route-behind 310ms cubic-bezier(.75,0,.75,.22) reverse both;
   }
-  .tab-page.tab-changing { animation: content-in 150ms ease-out; }
-  @supports not selector(::view-transition-new(root)) {
-    .screen-content:not(:has(.tab-page)) { animation: content-in 160ms ease-out; }
+  /* The destination fades over an opaque old frame. No flash of the
+     document background when changing between light and dark themes. */
+  :root:is([data-motion=reader],[data-motion=theme])::view-transition-new(root) {
+    animation: route-fade 225ms ease-out both;
+  }
+  :root:is([data-motion=reader],[data-motion=theme])::view-transition-old(root) {
+    animation: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -1664,6 +1669,8 @@ body {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    animation-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
