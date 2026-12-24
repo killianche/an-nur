@@ -83,15 +83,15 @@ for (const size of [16, 32, 48, 72, 96, 128, 180, 192, 256, 512]) {
 add('PWA name an-Nur', manifest.name === 'an-Nur' && manifest.short_name === 'an-Nur');
 add('PWA icon paths', manifest.icons.every(icon => icon.src.endsWith('.png')));
 
-const primary = 'Azure';
+const primary = 'Velvet';
 const primaryConfigs = [...project.matchAll(/ASSETCATALOG_COMPILER_APPICON_NAME = (\w+);/g)];
-add('Лазурь — основная иконка iOS и профиля', primaryConfigs.length === 2 &&
+add('Бархат — основная иконка iOS и профиля', primaryConfigs.length === 2 &&
   primaryConfigs.every(([, name]) => name === primary) &&
   text('ios/App/App/MainViewController.swift').includes(`private let primaryIcon = "${primary}"`));
-add('Лазурь — первая тема до и после загрузки React',
-  text('index.html').includes("var FIRST_RUN = 'lapis'") &&
-  text('src/hooks/useTheme.ts').includes("FIRST_RUN_DEFAULT: Theme = 'lapis'"));
-const appIcon = picture('ios/App/App/Assets.xcassets/Azure.appiconset/Azure.png');
+add('Бархат — первая тема до и после загрузки React',
+  text('index.html').includes("var FIRST_RUN = 'velvet'") &&
+  text('src/hooks/useTheme.ts').includes("FIRST_RUN_DEFAULT: Theme = 'velvet'"));
+const appIcon = picture('ios/App/App/Assets.xcassets/Velvet.appiconset/Velvet.png');
 add('App Store icon 1024×1024', appIcon?.width === 1024 && appIcon?.height === 1024);
 // Прозрачность в иконке App Store — отказ на загрузке, а не на ревью.
 add('App Store icon без alpha', appIcon?.hasAlpha === false);

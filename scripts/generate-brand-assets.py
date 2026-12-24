@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export launcher sizes from Azure. Keep logo.png for the splash wordmark."""
+"""Export launcher sizes from Velvet. Keep logo.png for the splash wordmark."""
 
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def save_splash(wordmark: Image.Image, target: Path, size: tuple[int, int]) -> N
 
 def export_icons() -> None:
     # Use the approved iOS asset as-is, keeping the classic alternate intact.
-    artwork = ROOT / "ios/App/App/Assets.xcassets/Azure.appiconset/Azure.png"
+    artwork = ROOT / "ios/App/App/Assets.xcassets/Velvet.appiconset/Velvet.png"
     source = opaque_rgb(Image.open(artwork))
     shutil.copyfile(artwork, ROOT / "assets/icon.png")
     for size in (16, 32, 48, 72, 96, 128, 180, 192, 256, 512):
@@ -110,7 +110,7 @@ def export_icons() -> None:
         save_square(source, folder / "ic_launcher.png", legacy_size)
         save_square(source, folder / "ic_launcher_round.png", legacy_size)
         # Android crops the adaptive foreground to its central safe zone.
-        background = Image.new("RGB", (adaptive_size, adaptive_size), "#a8d9fc")
+        background = Image.new("RGB", (adaptive_size, adaptive_size), "#490311")
         foreground = background.copy()
         side = round(adaptive_size * 0.74)
         inset = (adaptive_size - side) // 2

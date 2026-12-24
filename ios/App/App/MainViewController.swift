@@ -162,7 +162,7 @@ public class AppIconsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // iOS uses nil when restoring the primary icon. Keep the artwork names
     // stable so previously selected alternatives still refer to the same art.
-    private let primaryIcon = "Azure"
+    private let primaryIcon = "Velvet"
 
     private func alternatives() -> [String] {
         let info = Bundle.main.infoDictionary

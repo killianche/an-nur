@@ -32,10 +32,10 @@ const config: CapacitorConfig = {
     // ~60 pt пустоты над заголовком.  Один источник истины надёжнее:
     // теперь safe-area знает только CSS.
     contentInset: 'never',
-    backgroundColor: '#d8edff',
+    backgroundColor: '#390215',
   },
   android: {
-    backgroundColor: '#d8edff',
+    backgroundColor: '#390215',
   },
   plugins: {
     LocalNotifications: {
@@ -54,9 +54,9 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       // Тон статус-бара синхронится с темой в App.tsx через
-      // StatusBar.setStyle().  При первом запуске фон светлый.
-      style: 'LIGHT',
-      backgroundColor: '#d8edff',
+      // StatusBar.setStyle().  При первом запуске фон тёмный.
+      style: 'DARK',
+      backgroundColor: '#390215',
     },
   },
 };

@@ -56,7 +56,7 @@ export const THEME_LABELS: Record<Theme, string> = {
   palm: 'Пальма',
 };
 
-export const FIRST_RUN_DEFAULT: Theme = 'lapis';
+export const FIRST_RUN_DEFAULT: Theme = 'velvet';
 
 const STORAGE_KEY = 'theme';
 
