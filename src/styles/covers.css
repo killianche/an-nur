@@ -1,0 +1,109 @@
+/* Each landscape has a different focal point. Keep these coordinates in
+   one place so the subject stays in frame on both the card and the player. */
+html[data-theme=light] {
+  --cover-base:#fafafa; --cover-key:#222225; --cover-ink:#171719;
+  --cover-soft:#f4f4f6; --cover-rule:#e2e2e5; --cover-muted:#606067;
+  --dock-active:#131316; --dock-pill:#e8e8ec; --dock-light:#83838a; --edge-bottom:#fff;
+}
+html[data-theme=mushaf] {
+  --cover-base:#fff; --cover-key:#343431; --cover-ink:#121212;
+  --cover-rule:#c8c6c0; --cover-muted:#54544e;
+}
+html[data-theme=aurora] {--cover-base:#f7e9d1; --cover-key:#77501b; --cover-ink:#342315}
+html[data-theme=dark] {
+  --cover-base:#17181b; --cover-key:#ebebee; --cover-ink:#fff;
+  --cover-soft:#212124; --cover-rule:#36363a; --cover-muted:#bfbfc5;
+}
+html[data-theme=aurora2] {
+  --cover-base:#042a30; --cover-key:#a0fadd; --cover-ink:#f0fffb;
+  --cover-soft:#103133; --cover-rule:#224747; --cover-muted:#b6d8d3;
+}
+html[data-theme=cosmos] {--cover-base:#0a0a0a; --cover-key:#eee; --cover-ink:#fff}
+html[data-theme=noor] {--cover-anchor:right center; --cover-base:#f8ebd7}
+html[data-theme=pixels] {--cover-anchor:97% center; --cover-base:#170333}
+html[data-theme=minaret] {--cover-anchor:right center; --cover-base:#090ad0; --cover-ink:#fff; --cover-key:#ffcfac}
+html[data-theme=medina] {--cover-anchor:right center; --cover-base:#061129}
+html[data-theme=lapis] {--cover-anchor:86% center; --cover-base:#d9edff; --cover-ink:#0a2250}
+html[data-theme=mist] {--cover-base:#d8ece4; --cover-ink:#0f332d; --cover-key:#20554c}
+html[data-theme=tawaf] {--cover-anchor:91% center; --cover-base:#f7ebd5}
+html[data-theme=qalam] {--cover-anchor:82% center; --cover-base:#f9ebd1}
+html[data-theme=palm] {--cover-anchor:96% center; --cover-base:#062e2d}
+
+html[data-theme]:not([data-theme=velvet]) {
+  & .reading-home .home-cover:has(.home-arch) {
+    isolation:isolate; position:relative; min-height:164px;
+    color:var(--cover-ink,var(--ink)); background:var(--cover-base);
+    border-radius:var(--tile-edge); border:0;
+  }
+  & .home-cover:has(.home-arch)::after {
+    content:"";pointer-events:none;position:absolute;inset:0;
+    border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:inherit;
+  }
+  & .home-cover:has(.home-arch) .home-copy {
+    min-width:0; padding:20px 0 20px clamp(14px,4vw,25px);
+  }
+  & .home-cover:has(.home-arch) :is(.home-action,.home-label) {color:var(--cover-key,var(--home-gold))}
+  & .home-cover:has(.home-arch) .home-secondary {color:color-mix(in srgb,currentColor 80%,var(--cover-base))}
+  /* Limit the art independently of a multi-line title. */
+  & .home-cover .home-arch {
+    align-self:stretch; width:min(38%,168px); height:auto; margin:0;
+    background:none; overflow:visible; outline:none; box-shadow:none; clip-path:none;
+  }
+  & .home-cover .home-arch::before {
+    content:""; position:absolute; right:0; top:0; height:100%;
+    z-index:-1; width:116%;
+    background:var(--art-quran) var(--cover-anchor,center)/cover;
+    mask-image:linear-gradient(90deg,transparent,#000 36%);
+  }
+  & .home-cover .home-arch-dua::before {background:var(--art-dua) center/cover; width:108%}
+  & .home-category .home-arch-tasbih {aspect-ratio:1;height:auto;border-radius:var(--tile-edge)}
+  & .home-category .home-arch {outline-color:color-mix(in srgb,var(--home-frame) 60%,transparent);outline-offset:2px}
+  & .profile-screen {--sky:inherit}
+  & .profile-screen .profile-cover {
+    --art-height:calc(clamp(222px,40vw,302px) + env(safe-area-inset-top));
+    background:var(--art-profile) right top/var(--art-height) var(--art-height) no-repeat,var(--canvas);
+  }
+  & .profile-screen .profile-cover::after {
+    background:linear-gradient(90deg,var(--canvas) max(28%,100% - var(--art-height)),transparent 90%),
+      linear-gradient(transparent calc(var(--art-height) * .64),var(--canvas) var(--art-height));
+  }
+  & .profile-screen .profile-identity {color:var(--ink);text-shadow:0 1px 5px var(--canvas)}
+  & #app-launch::before {
+    background:var(--art) center 73%/cover no-repeat;top:44%;
+    mask-image:linear-gradient(transparent,#000 87%);
+  }
+  & .night-player .np-cover {
+    background-position:var(--cover-anchor,center);
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--play-accent) 26%,transparent),0 12px 30px #0002;
+  }
+}
+html:is([data-theme=dark],[data-theme=light],[data-theme=aurora2]) .reading-home {
+  --home-gold:var(--cover-key); --home-muted:var(--cover-muted);
+  --home-line:var(--cover-rule); --home-edge:var(--cover-rule);
+  --home-frame:var(--cover-muted); --home-soft:var(--cover-soft);
+}
+html:is([data-theme=light],[data-theme=mushaf],[data-theme=aurora],[data-theme=dark],[data-theme=aurora2],[data-theme=cosmos]) {
+  & .home-number {color:var(--home-gold);font-variant-numeric:tabular-nums}
+  & .home-row .surah-transport {background:var(--home-soft)}
+  & .home-row [aria-pressed=true] .surah-transport {background:var(--home-gold);color:var(--canvas)}
+  & .prayer-hero:not(:has(.schedule-source[aria-expanded=true]))::before {
+    background:linear-gradient(90deg,var(--sky) max(38%,100% - 244px),transparent 94%),
+      linear-gradient(180deg,var(--sky) 9%,transparent 54%,var(--canvas)),
+      var(--art-prayer) right 52%/244px auto no-repeat,var(--sky);
+  }
+  & #app-launch {--mark:var(--art-quran,var(--art))}
+}
+html:is([data-theme=cosmos],[data-theme=mushaf]) .home-category .home-arch,
+html:is([data-theme=cosmos],[data-theme=mushaf]) .prayer-hero::before {filter:grayscale(1)}
+html[data-theme=mushaf] .reading-home .home-cover:has(.home-arch) {
+  background:var(--canvas) url('/textures/paper-mushaf.webp') center/cover;
+}
+html[data-theme=cosmos] .home-cover .home-arch-quran::before {mask-image:linear-gradient(90deg,transparent,#000 23%)}
+html[data-theme=pixels] .night-player .np-cover {border-radius:15%;image-rendering:pixelated}
+html[data-theme=tawaf] .night-player .np-cover {border-radius:24%}
+html[data-theme=lapis] .night-player .np-cover {border-radius:37% 12%}
+html[data-theme=qalam] .night-player .np-cover {border-radius:9% 26%}
+html:is([data-theme=dark],[data-theme=aurora2],[data-theme=cosmos],[data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=lapis],[data-theme=medina],[data-theme=mist],[data-theme=tawaf],[data-theme=qalam]) .night-player {
+  background:linear-gradient(var(--stage),color-mix(in srgb,var(--stage) 77%,transparent) 19%,var(--stage) 44%),
+    var(--art-profile) center top/100% 44% no-repeat,var(--stage);
+}

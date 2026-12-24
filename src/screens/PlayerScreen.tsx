@@ -2,7 +2,7 @@ import { type Theme, isLightTheme } from '../hooks/useTheme';
 import { syncStatusBarToTheme } from '../lib/nativeStatusBar';
 import { SkipTime } from '../components/SkipTime';
 import { GLASS_BLUR } from '../lib/glass';
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TAB_BAR_BODY, TAB_BAR_BOTTOM } from '../components/TabBar';
 import { SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
 import { BookOpen, Appearance, SkipBack, SkipForward, ChevronDown, Check, Microphone, Search } from '../components/icons';
@@ -70,7 +70,7 @@ export function PlayerScreen({ onBack, tabs, theme, setTheme }: {
               <button className="glass-control" style={GLASS_BLUR} aria-label="Оформление" onClick={() => setThemeOpen(true)}><Appearance size={20}/></button>
             </header>
             {surah && meta && <>
-              <div className="np-cover" aria-hidden="true"><CoverArt theme={theme}/></div>
+              <div className="np-cover" aria-hidden="true" />
               <section className="np-select" aria-label="Выбор записи">
                 <button aria-haspopup="dialog" aria-label={`Выбрать суру. ${meta.transliteration}`} onClick={() => setSheet('surahs')}>
                   <BookOpen size={23}/><span key={surah} className="np-title">{meta.transliteration}</span><ChevronDown size={17}/>
@@ -136,64 +136,6 @@ export function PlayerScreen({ onBack, tabs, theme, setTheme }: {
     </SettingsSheet>}
   </>;
 }
-
-// The illustrated themes use their own --scene. The six reading themes
-// have no landscape asset, so their covers are drawn at the screen resolution.
-const CoverArt = memo(function CoverArt({ theme }: { theme: Theme }) {
-  let motif: ReactNode;
-  switch (theme) {
-    case 'light':
-      motif = <>
-        {Array.from({length:9}, (_, i) => <path key={i} transform={`translate(${i*5} ${i*6}) scale(${1-i/16})`}
-          d="M10 180V85Q10 39 80 6Q150 39 150 85V180"/>)}
-        <path fill="currentColor" stroke="none" d="M94 96a17 17 0 1 1-17-24 15 15 0 0 0 17 24"/>
-      </>;
-      break;
-    case 'mushaf':
-      motif = <>
-        <circle cx="83" cy="74" r="55" strokeDasharray="1 4"/>
-        <circle cx="83" cy="74" r="47" opacity=".5"/>
-        <path d="M83 122V68M74 127h18M64 134h38"/>
-        {[1,-1].map(side => <g key={side} transform={`translate(83 0) scale(${side} 1)`}>
-          {Array.from({length:6}, (_, i) => <path key={i} d={`M0 120 Q19 ${106+i} ${34+6*i} ${95+4*i} v-49 Q15 ${54+i*3} 0 71`}/>)}
-        </g>)}
-      </>;
-      break;
-    case 'aurora':
-      motif = <>
-        <circle cx="98" cy="52" r="24" fill="currentColor" opacity=".6"/>
-        {Array.from({length:13}, (_, i) =>
-          <path key={i} d={`M0 ${72+i*8} Q45 ${126+i*2} 90 ${89+i*6} T175 ${71+i*8}`}/>)}
-      </>;
-      break;
-    case 'dark':
-      motif = <>
-        {Array.from({length:11}, (_, i) => <circle key={i} cx="83" cy="78" r={30+i*4} opacity={1-i*.08}/>)}
-        <path fill="currentColor" d="M101 91a23 23 0 1 1-26-35 23 23 0 0 0 26 35"/>
-      </>;
-      break;
-    case 'aurora2':
-      motif = <>
-        {Array.from({length:36}, (_, i) => <path key={i} opacity=".7"
-          d={`M0 ${136-i*2} Q56 ${107-i*4} 92 ${92-i*1.25} T178 ${78-i*2.3}`}/>)}
-        <path d="M0 155 31 130 48 136 72 110 93 129 124 97 166 137V162H0Z" fill="var(--stage)" />
-      </>;
-      break;
-    case 'cosmos':
-      motif = <g transform="rotate(-24 80 80)">
-        <circle cx="80" cy="80" r="42" fill="var(--stage)" />
-        <path d="M58 44Q108 79 58 116A42 42 0 1 0 58 44" fill="currentColor"/>
-        {[0,4,8].map(n => <path key={n} d={`M38 ${67-n} C-26 ${69-n} 0 ${96+n} 80 ${96+n} S186 ${69-n} 122 ${67-n}`}/>)}
-        <circle cx="33" cy="34" r="7" fill="currentColor"/>
-      </g>;
-      break;
-    default: return null;
-  }
-  return <div className="np-art" aria-hidden="true">
-    <svg viewBox="0 0 160 160" fill="none" stroke="currentColor">{motif}</svg>
-  </div>;
-});
-
 
 function AyahIcon({ back }: { back?: boolean }) {
   return <svg width="29" height="33" viewBox="0 0 32 32" fill="currentColor" aria-hidden>

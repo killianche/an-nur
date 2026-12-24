@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import './styles/appearance.css';
 import './styles/chrome.css';
+import './styles/covers.css';
 import App from './App.tsx';
 import { AudioProvider } from './hooks/AudioProvider';
 import { initSentry } from './lib/sentry';

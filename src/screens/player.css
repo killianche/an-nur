@@ -26,12 +26,10 @@
   position:relative;align-self:center;box-sizing:border-box;
   --cover-size:clamp(92px,min(45vw,21dvh),244px);
   width:var(--cover-size);height:var(--cover-size);border-radius:50%;
-  background:var(--scene,linear-gradient(130deg,var(--stage),var(--wash))) var(--cover-anchor,center)/cover;
+  background:var(--art-quran) var(--cover-anchor,center)/cover;
   border:6px solid transparent;background-clip:padding-box;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--play-accent) 22%,transparent),0 10px 28px #0002;
 }
-.np-art {height:100%;width:100%;overflow:hidden;border-radius:50%;color:var(--play-accent)}
-.np-art svg {height:100%;display:block}
 .np-select,.np-time {margin:0 12px}
 .np-stage .np-select button {
   width:100%;display:grid;grid-template-columns:30px 1fr 24px;justify-items:start;
@@ -89,19 +87,6 @@ html:is([data-theme=light],[data-theme=mushaf],[data-theme=aurora]) .night-playe
 }
 html[data-theme=mushaf] {
   & .night-player {background:#fff url('/textures/paper-mushaf.webp') top center/100% auto repeat-y}
-}
-html[data-theme=aurora] .np-cover {
-  background:radial-gradient(circle,#a2855536 .8px,transparent 1px) center top/17px 17px,#f1e3c7;
-}
-html[data-theme=dark] .np-cover {background:radial-gradient(ellipse at 75% 20%,#383838,#121212)}
-html[data-theme=aurora2] .np-cover {
-  background:radial-gradient(ellipse at 92% 72%,#20a981ca,transparent 50%),
-    radial-gradient(ellipse at 44% 22%,#1d9e8eaa,transparent 62%),#020e10;
-}
-html[data-theme=cosmos] .np-cover {
-  background:radial-gradient(circle,#ffffffe6 .6px,transparent 1px) 8px 12px/49px 61px,
-    radial-gradient(circle,#ffffff75 .65px,transparent 1px) 2px 6px/31px 37px,
-    radial-gradient(ellipse at 70% 22%,#272727,#040404 68%);
 }
 html[data-theme=medina] .np-cover {--cover-anchor:95% 60%}
 html[data-theme=mist] .np-cover {--cover-anchor:center 68%}
