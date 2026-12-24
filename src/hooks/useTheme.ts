@@ -50,13 +50,13 @@ export const THEME_LABELS: Record<Theme, string> = {
   velvet: 'Бархат',
   mist: 'Туман',
   medina: 'Медина',
-  lapis: 'Лазурит',
+  lapis: 'Лазурь',
   tawaf: 'Таваф',
   qalam: 'Калам',
   palm: 'Пальма',
 };
 
-export const FIRST_RUN_DEFAULT: Theme = 'light';
+export const FIRST_RUN_DEFAULT: Theme = 'lapis';
 
 const STORAGE_KEY = 'theme';
 
@@ -113,6 +113,8 @@ export function useTheme() {
     for (const section of ['quran', 'dua', 'tasbih', 'profile', 'prayer'] as const) {
       root.style.setProperty('--art-' + section, illustration(theme, section));
     }
+    const canvas = getComputedStyle(root).getPropertyValue('--canvas').trim();
+    if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
     localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);
 

@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Generate an-Nur assets from logo.png and the separate iOS icon.
-
-The iOS icon has its own approved artwork. All App Store icons must be opaque.
-"""
+"""Export launcher sizes from Azure. Keep logo.png for the splash wordmark."""
 
 from __future__ import annotations
 
 import argparse
+import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -91,6 +89,37 @@ def save_splash(wordmark: Image.Image, target: Path, size: tuple[int, int]) -> N
     canvas.save(target, "PNG", optimize=True)
 
 
+def export_icons() -> None:
+    # Use the approved iOS asset as-is, keeping the classic alternate intact.
+    artwork = ROOT / "ios/App/App/Assets.xcassets/Azure.appiconset/Azure.png"
+    source = opaque_rgb(Image.open(artwork))
+    shutil.copyfile(artwork, ROOT / "assets/icon.png")
+    for size in (16, 32, 48, 72, 96, 128, 180, 192, 256, 512):
+        save_square(source, ROOT / f"public/icons/icon-{size}.png", size)
+
+    android_scales = {
+        "ldpi": (36, 81),
+        "mdpi": (48, 108),
+        "hdpi": (72, 162),
+        "xhdpi": (96, 216),
+        "xxhdpi": (144, 324),
+        "xxxhdpi": (192, 432),
+    }
+    for density, (legacy_size, adaptive_size) in android_scales.items():
+        folder = ROOT / f"android/app/src/main/res/mipmap-{density}"
+        save_square(source, folder / "ic_launcher.png", legacy_size)
+        save_square(source, folder / "ic_launcher_round.png", legacy_size)
+        # Android crops the adaptive foreground to its central safe zone.
+        background = Image.new("RGB", (adaptive_size, adaptive_size), "#a8d9fc")
+        foreground = background.copy()
+        side = round(adaptive_size * 0.74)
+        inset = (adaptive_size - side) // 2
+        foreground.paste(source.resize((side, side), RESAMPLE), (inset, inset))
+        foreground.save(folder / "ic_launcher_foreground.png", "PNG", optimize=True)
+
+        background.save(folder / "ic_launcher_background.png", "PNG", optimize=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -98,7 +127,11 @@ def main() -> None:
         action="store_true",
         help="Generate only the iOS splash, shared splash previews and web wordmark",
     )
+    parser.add_argument("--icons-only", action="store_true", help="Export only launcher icons")
     args = parser.parse_args()
+    if args.icons_only:
+        export_icons()
+        return
 
     if not SOURCE.is_file():
         raise SystemExit(f"Missing canonical logo: {SOURCE}")
@@ -132,34 +165,7 @@ def main() -> None:
         print("Generated iOS splash and web wordmark from logo.png")
         return
 
-    save_square(source, ROOT / "assets/icon.png", 1024)
-    save_square(
-        opaque_rgb(Image.open(ROOT / "assets/ios-icon.png")),
-        ROOT / "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
-        1024,
-    )
-
-    for size in (16, 32, 48, 72, 96, 128, 180, 192, 256, 512):
-        save_square(source, ROOT / f"public/icons/icon-{size}.png", size)
-
-    android_scales = {
-        "ldpi": (36, 81),
-        "mdpi": (48, 108),
-        "hdpi": (72, 162),
-        "xhdpi": (96, 216),
-        "xxhdpi": (144, 324),
-        "xxxhdpi": (192, 432),
-    }
-    for density, (legacy_size, adaptive_size) in android_scales.items():
-        folder = ROOT / f"android/app/src/main/res/mipmap-{density}"
-        save_square(source, folder / "ic_launcher.png", legacy_size)
-        save_square(source, folder / "ic_launcher_round.png", legacy_size)
-        save_square(source, folder / "ic_launcher_foreground.png", adaptive_size)
-
-        # Kept for the generated Android project even though the opaque
-        # supplied foreground fully covers it on current launchers.
-        background = Image.new("RGB", (adaptive_size, adaptive_size), "#f4dfc0")
-        background.save(folder / "ic_launcher_background.png", "PNG", optimize=True)
+    export_icons()
 
     android_splashes = {
         "drawable/splash.png": (320, 480),
@@ -187,7 +193,7 @@ def main() -> None:
             night = relative.replace("drawable-land-", "drawable-land-night-")
             save_splash(wordmark, android_res / night, size)
 
-    print("Generated Web, PWA, iOS and Android brand assets from logo.png")
+    print("Generated launcher icons and splash assets")
 
 
 if __name__ == "__main__":

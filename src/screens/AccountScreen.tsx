@@ -312,7 +312,7 @@ function Skyline() {
   </svg>;
 }
 
-type AppIconList = { names: string[]; selected: string };
+type AppIconList = { names: string[]; primary: string; selected: string };
 const appIcons = registerPlugin<{
   list(): Promise<AppIconList>;
   select(options: { name: string }): Promise<void>;
@@ -331,7 +331,7 @@ function AppIconPicker() {
 
   if (!icons) return null;
   const choices = Object.entries(appIconLabels).filter(([name]) =>
-    name === 'AppIcon' || icons.names.includes(name),
+    name === icons.primary || icons.names.includes(name),
   );
   if (choices.length < 2) return null;
 

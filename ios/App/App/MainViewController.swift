@@ -160,6 +160,10 @@ public class AppIconsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "select", returnType: CAPPluginReturnPromise)
     ]
 
+    // iOS uses nil when restoring the primary icon. Keep the artwork names
+    // stable so previously selected alternatives still refer to the same art.
+    private let primaryIcon = "Azure"
+
     private func alternatives() -> [String] {
         let info = Bundle.main.infoDictionary
         let icons = (UIDevice.current.userInterfaceIdiom == .pad ? info?["CFBundleIcons~ipad"] : nil)
@@ -173,7 +177,8 @@ public class AppIconsPlugin: CAPPlugin, CAPBridgedPlugin {
             let app = UIApplication.shared
             call.resolve([
                 "names": app.supportsAlternateIcons ? self.alternatives() : [],
-                "selected": app.alternateIconName ?? "AppIcon"
+                "primary": self.primaryIcon,
+                "selected": app.alternateIconName ?? self.primaryIcon
             ])
         }
     }
@@ -182,11 +187,11 @@ public class AppIconsPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             let app = UIApplication.shared
             guard app.supportsAlternateIcons, let name = call.getString("name"),
-                  name == "AppIcon" || self.alternatives().contains(name) else {
+                  name == self.primaryIcon || self.alternatives().contains(name) else {
                 call.reject("Icon unavailable")
                 return
             }
-            let alternate = name == "AppIcon" ? nil : name
+            let alternate = name == self.primaryIcon ? nil : name
             if app.alternateIconName == alternate {
                 call.resolve()
                 return

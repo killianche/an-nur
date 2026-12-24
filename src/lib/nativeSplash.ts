@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import '../styles/launch.css';
 import { illustration } from './themeArt';
-import { ALL_THEMES, type Theme } from '../hooks/useTheme';
+import { ALL_THEMES, FIRST_RUN_DEFAULT, type Theme } from '../hooks/useTheme';
 
 // One clock for the whole themed screen, including the exit. The system
 // launch screen is only a bridge until the first local frame is ready.
@@ -20,7 +20,7 @@ export function showLaunchScreen() {
   const cover = document.createElement('div');
   cover.id = 'app-launch';
   const theme = document.documentElement.dataset.theme as Theme;
-  cover.style.setProperty('--art', illustration(ALL_THEMES.includes(theme) ? theme : 'light', 'launch'));
+  cover.style.setProperty('--art', illustration(ALL_THEMES.includes(theme) ? theme : FIRST_RUN_DEFAULT, 'launch'));
   cover.setAttribute('aria-hidden', 'true');
   const mark = document.createElement('div');
   mark.className = 'launch-mark';
