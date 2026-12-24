@@ -1894,10 +1894,10 @@ await groupAsync('Быстрая прокрутка: палец → номер',
   const mod = await import(
     pathToFileURL(resolve(ROOT, 'src/lib/fastScroll.ts')).href
   );
-  const { scrubIndex, FAST_SCROLL, atLeftEdge } = mod;
-  check('полоса слева от 0 до 64 px, правый край свободен',
-    [-1, 0, 22, 64, 65, 392].map(atLeftEdge),
-    [false, true, true, true, false, false]);
+  const { scrubIndex, FAST_SCROLL, atRightEdge } = mod;
+  check('полоса справа шириной 64 px, левый край свободен',
+    [-1, 0, 64, 327, 328, 370, 392, 393].map(x => atRightEdge(x, 392)),
+    [false, false, false, false, true, true, true, false]);
   const дорожка = { top: 100, bottom: 700, count: 114 };
 
   // 🔴 Главное: в момент включения под пальцем та же позиция, на которой

@@ -134,7 +134,7 @@ export function SurahPicker({ searchRef, onSelectSurah, onBookmarks, onAccount, 
             <FastScrubber enabled={FAST_SCROLL.surahList} count={SURAHS.length}
                 topInset={72} bottomInset={TAB_BAR_HEIGHT + 24}
                 startAt={сураПодПальцем} onScrub={кСуре} canStart={(t, y) =>
-                  !!t?.closest('[data-surah]') || (!!t?.matches('.reading-home') &&
+                  !!t?.closest('[data-surah]') || (!!t?.matches('.reading-home,.tab-page') &&
                     !!document.elementFromPoint(window.innerWidth / 2, y)?.closest('[data-surah]'))}
                 label={n => ({ big: String(n), small: SURAH_BY_NUMBER[n]?.transliteration })} />
           </>

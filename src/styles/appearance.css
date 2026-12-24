@@ -228,7 +228,6 @@ html:is([data-theme=noor],[data-theme=pixels],[data-theme=minaret],[data-theme=v
   & .profile-icons {background:rgb(var(--surface-rgb)/.85)}
   & .profile-art svg {background:var(--gold);color:var(--surface)}
   & .tasbih {--jade:var(--gold);background:radial-gradient(ellipse at center,var(--brand-wash),transparent 69%)}
-  & .fast-scroll {--accent-scroll:var(--brand)}
   & .q-screen {
     --q-base:var(--canvas);--q-text:var(--ink);--q-accent:var(--gold);
     background:radial-gradient(ellipse at center,var(--brand-wash),transparent 66%),var(--canvas);

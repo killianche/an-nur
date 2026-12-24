@@ -1,3 +1,4 @@
+import { useSheetPull } from '../hooks/useSheetPull';
 import { GLASS_BLUR } from '../lib/glass';
 import { useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -107,7 +108,6 @@ export function SettingsSheet({
 }) {
   // Both placements share the same React-state-driven entrance animation;
   // bottom-sheet additionally supports swipe-down dismissal.
-  const sheetRef = useRef<HTMLDivElement>(null);
   const [level] = useState(() => document.querySelectorAll('[data-reading-sheet]').length);
   const layer = 110 + level * 2;
   const onTop = () => {
@@ -121,11 +121,6 @@ export function SettingsSheet({
     closing.current = window.setTimeout(dismiss, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
   };
   const [open, setOpen]         = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [dragY, setDragY]       = useState(0);
-  const dragStartX = useRef(0);
-  const dragStartY              = useRef<number | null>(null);
-
   // На телефоне «привязанная к кнопке карточка» вырождается: панель
   // занимает почти весь экран, и закрыть её можно только крестиком или
   // тапом по узкой полоске подложки.  Системный «назад» тут не помогает
@@ -190,144 +185,9 @@ export function SettingsSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Скорость последнего движения — чтобы короткий резкий смах закрывал
-  // панель так же, как медленное протягивание на треть экрана.  Без
-  // этого быстрый флик «не считается», и жест ощущается тугим.
-  const lastMove = useRef<{ y: number; t: number } | null>(null);
-  const velocity = useRef(0);
-
-  // dragY нужен и в обработчике конца жеста, и в нативном touchmove —
-  // держим копию в ref, чтобы не пересоздавать слушатель на каждый кадр.
-  const dragYRef = useRef(0);
-
-  const edge = useRef<{ x: number; y: number } | null>(null);
-  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    edge.current = null;
-    if (e.touches.length !== 1) {
-      dragStartY.current = null;
-      dragYRef.current = 0;
-      setDragY(0);
-      setDragging(false);
-      return;
-    }
-    if (!isBottom || !onTop() || (e.target as Element).closest('button,a,summary,input,textarea,select,[role=slider]')) return;
-    const { clientX: x, clientY: startY } = e.touches[0];
-    if (x <= 24) { edge.current = { x, y: startY }; return; }
-    // The full player owns a separate, native scrolling queue. Only its header can be pulled down.
-    if (fullScreen && !(e.target as Element).closest('header')) return;
-    if (e.currentTarget.scrollTop > 0) return;
-    const y = e.touches[0].clientY;
-    dragStartX.current = e.touches[0].clientX;
-    dragStartY.current = y;
-    lastMove.current = { y, t: e.timeStamp };
-    velocity.current = 0;
-    setDragging(true);
-  };
-
-  /**
-   * touchmove вешаем вручную с `passive: false`.
-   *
-   * Почему не onTouchMove у React: React подписывается пассивно, а
-   * панель — сама скролл-контейнер.  WebKit, увидев вертикальный жест,
-   * решает, что это прокрутка (точнее — оверскролл, ведь мы уже
-   * наверху), забирает касание себе и присылает touchcancel.  Смах
-   * вниз просто не срабатывал: тапы внутри панели проходили, а
-   * перетаскивание — нет.  Проверено на симуляторе.
-   *
-   * preventDefault на движении вниз оставляет жест нам.  Вверх не
-   * перехватываем — там начинается обычная прокрутка содержимого.
-   */
-  useEffect(() => {
-    const el = sheetRef.current;
-    if (!el || !isBottom) return;
-
-    const onMove = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
-      const t = e.touches[0];
-      if (edge.current) {
-        const dx = t.clientX - edge.current.x;
-        const dy = Math.abs(t.clientY - edge.current.y);
-        if (Math.max(Math.abs(dx),dy) >= 7 && dx < dy * 1.3) edge.current = null;
-        return;
-      }
-      if (dragStartY.current == null) return;
-      const y = t.clientY;
-      const dy = y - dragStartY.current;
-
-      const dx = Math.abs(e.touches[0].clientX - dragStartX.current);
-      if (!dragYRef.current && Math.max(dx,Math.abs(dy)) < 7) return;
-      if (!dragYRef.current && (dx * 1.3 > Math.abs(dy) || e.defaultPrevented)) {
-        dragStartY.current = null;
-        setDragging(false);
-        return;
-      }
-      if (dy <= 0) {
-        // Палец пошёл вверх — отдаём жест прокрутке и забываем drag.
-        if (dragYRef.current === 0) {
-          dragStartY.current = null;
-          setDragging(false);
-        }
-        return;
-      }
-      if (e.cancelable) e.preventDefault();
-
-      const prev = lastMove.current;
-      if (prev) {
-        const dt = e.timeStamp - prev.t;
-        if (dt > 0) velocity.current = (y - prev.y) / dt;   // px/ms, вниз > 0
-      }
-      lastMove.current = { y, t: e.timeStamp };
-      dragYRef.current = dy;
-      setDragY(dy);
-    };
-
-    el.addEventListener('touchmove', onMove, { passive: false });
-    return () => el.removeEventListener('touchmove', onMove);
-  }, [isBottom]);
-
-  /**
-   * Проглотить один клик после перетаскивания.
-   *
-   * WebKit после touchend с preventDefault всё равно синтезирует клик по
-   * элементу под пальцем.  Поймано на симуляторе: смах вниз закрывал
-   * панель и заодно переключал тему на ту карточку, над которой палец
-   * оторвался.  Жест не должен ничего нажимать.
-   *
-   * Слушатель на фазе перехвата и одноразовый; таймер снимает его, если
-   * клика так и не пришло (палец оторвали вне интерактивного элемента).
-   */
-  const swallowNextClick = () => {
-    const swallow = (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      window.clearTimeout(timer);
-    };
-    const timer = window.setTimeout(() => {
-      document.removeEventListener('click', swallow, true);
-    }, 400);
-    document.addEventListener('click', swallow, { capture: true, once: true });
-  };
-
-  const onTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    const start = edge.current;
-    edge.current = null;
-    if (start && onTop() && !dragYRef.current) {
-      const { clientX: x, clientY: y } = e.changedTouches[0];
-      if (x - start.x > Math.max(56, Math.abs(y - start.y) * 1.5)) onClose();
-    }
-    if (!isBottom || dragStartY.current == null) return;
-    const dy = dragYRef.current;
-    if (dy > 6) swallowNextClick();
-    if (dy > 100 || (lastMove.current && e.timeStamp - lastMove.current.t < 90 && velocity.current > 0.5 && dy > 18)) {
-      onClose();
-    } else {
-      setDragY(0);
-    }
-    dragYRef.current = 0;
-    dragStartY.current = null;
-    lastMove.current = null;
-    setDragging(false);
-  };
+  const { sheetRef, backdrop } = useSheetPull({
+    enabled: isBottom && open, headerOnly: fullScreen, onTop, close: onClose,
+  });
 
   // Track the anchor's viewport rect so the popover follows when the
   // user scrolls or rotates the device. We refresh on scroll/resize
@@ -376,7 +236,7 @@ export function SettingsSheet({
     ? {
         left: '50%',
         bottom: '0',
-        transform: `translate(-50%, ${!open ? '100%' : `${dragY}px`})`,
+        transform: `translate(-50%, ${!open ? '100%' : 'var(--sheet-pull, 0px)'})`,
         width: 'min(480px, 100vw)',
         // 86dvh, а не 70vh: в панели чтения живут чтец, офлайн-загрузки
         // и шрифты — на 70 % экрана из них видно полтора блока, и панель
@@ -444,17 +304,15 @@ export function SettingsSheet({
           смена шрифта видна, но панель теперь явно «поверх». */}
       <div
         onClick={onClose}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={() => { edge.current = null; dragStartY.current = null; }}
+        ref={backdrop}
         aria-hidden
         style={{
           position: 'fixed', inset: 0, zIndex: layer, touchAction: 'none',
           background: reader && !readerHeader ? 'transparent' : 'rgba(0,0,0,0.18)',
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
-          opacity: open ? Math.max(0, 1 - dragY / 240) : 0,
-          transition: dragging ? 'none' : 'opacity 200ms ease',
+          opacity: open ? 'var(--sheet-dim, 1)' : 0,
+          transition: 'opacity 200ms ease',
         }}
       />
 
@@ -465,25 +323,17 @@ export function SettingsSheet({
         role="dialog" aria-modal={!dock} aria-label={title}
         className={reader ? 'reader-sheet reader-pane' : 'liquid-glass'}
         onClick={e => e.stopPropagation()}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={() => {
-          edge.current = null;
-          dragYRef.current = 0;
-          dragStartY.current = lastMove.current = null;
-          setDragY(0);
-          setDragging(false);
-        }}
         style={{
           position: 'fixed',
-          zIndex: layer + 1, overscrollBehavior: 'contain',
+          pointerEvents: open ? 'auto' : 'none',
+          zIndex: layer + 1, overscrollBehavior: 'none',
           // Материал, грань, блик и тени приходят классом `.liquid-glass`;
           // размытие — инлайном оттуда же, где и у остальных панелей: из CSS
           // его съедает минификатор (см. `src/lib/glass.ts`).
           ...GLASS_BLUR,
           overflowY: 'auto',
           touchAction: 'pan-y',
-          transition: dragging || matchMedia('(prefers-reduced-motion: reduce)').matches
+          transition: matchMedia('(prefers-reduced-motion: reduce)').matches
             ? 'none'
             : 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease',
           ...positionStyles,
@@ -511,7 +361,7 @@ export function SettingsSheet({
             подсказка, поэтому она рисуется только там, где жест
             работает. */}
         {isBottom && !fullScreen && (
-          <div
+          <div data-sheet-header=""
             aria-hidden
             style={{
               display: 'flex', justifyContent: 'center',
@@ -521,7 +371,7 @@ export function SettingsSheet({
             <span style={{
               width: '38px', height: '5px', borderRadius: '3px',
               background: 'var(--hairline-strong, var(--hairline))',
-              opacity: dragging ? 1 : 0.75,
+              opacity: 0.75,
               transition: 'opacity 140ms ease',
             }} />
           </div>
@@ -533,7 +383,7 @@ export function SettingsSheet({
           <strong>{title}</strong><button style={GLASS_BLUR} onClick={onClose}>Готово</button>
         </div>}
         {!reader && title && (
-          <div style={{
+          <div data-sheet-header="" style={{
             display: 'flex', alignItems: 'center', gap: '8px',
             marginBottom: '12px',
           }}>

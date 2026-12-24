@@ -1,3 +1,4 @@
+import { useSheetPull } from '../hooks/useSheetPull';
 import { GLASS_BLUR } from '../lib/glass';
 import { useSheetExit } from '../hooks/useSheetExit';
 /**
@@ -566,6 +567,7 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose: dismiss }: {
   onClose: () => void;
 }) {
   const { closing, onClose } = useSheetExit(dismiss);
+  const { sheetRef, backdrop } = useSheetPull({enabled: !closing, close: onClose});
   const editing = false;
   const [adding, setAdding] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -602,19 +604,21 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose: dismiss }: {
   return createPortal(
     <>
       <div
-        onClick={onClose}
+        ref={backdrop} onClick={onClose}
         style={{
+          opacity: 'var(--sheet-dim, 1)', transition: 'opacity 180ms ease',
           position: 'fixed', inset: 0, zIndex: 60,
           background: 'rgba(0,0,0,0.45)',
           animation: closing ? 'fade-in 180ms ease-in reverse forwards' : 'fade-in var(--dur-base) var(--ease-standard)',
         }}
       />
       <div
-        role="dialog"
+        ref={sheetRef} role="dialog"
         aria-label="Город для расчёта"
         style={{
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61,
-          maxHeight: '82vh',
+          maxHeight: '82vh', transform: 'translateY(var(--sheet-pull, 0px))',
+          transition: 'transform 210ms ease-out',
           display: 'flex', flexDirection: 'column',
           background: 'var(--surface)',
           borderTopLeftRadius: 'var(--radius-shell)',
@@ -651,7 +655,7 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose: dismiss }: {
           </button>
         </div>
 
-        <div style={{ overflowY: 'auto', minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
+        <div data-sheet-scroll="" style={{ overflowY: 'auto', overscrollBehavior: 'none', minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
           {!adding && (
             <>
               {cities.map((c, i) => (

@@ -1676,3 +1676,5 @@ body {
 }
 
 @keyframes sheet-out { to { transform: translateY(100%); opacity: 0; } }
+
+[data-sheet-pulling] { transition: none !important; }

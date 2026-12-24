@@ -81,7 +81,7 @@ import {
   arabicFontConfig,
   type LatinFontId, type ArabicFontId,
 } from '../lib/typography';
-import { reciterHasSurah, reciterById, usesWholeAyahHighlight } from '../lib/reciters';
+import { RECITERS, reciterHasSurah, reciterById, usesWholeAyahHighlight } from '../lib/reciters';
 import { fontFamilyForPage } from '../content/quran-tajweed-meta';
 
 type Props = {
@@ -194,6 +194,7 @@ export function SurahScreen({
   const [themeOpen,      setThemeOpen]      = useState(false);
   const [typographyOpen, setTypographyOpen] = useState(false);
   const [headerVisible,  setHeaderVisible]  = useState(true);
+  const [chooseVoiceFor, setChooseVoiceFor] = useState<number | null>(null);
   const [listenOpen, setListenOpen] = useState(false);
   const [offlineOpen, setOfflineOpen] = useState(false);
   const feedRef = useRef<HTMLDivElement>(null);
@@ -251,7 +252,7 @@ export function SurahScreen({
     scrollY: number;
     moved: boolean;
   } | null>(null);
-  const closeAll = () => { setOfflineOpen(false); setListenOpen(false); setJumpOpen(false); setThemeOpen(false); setTypographyOpen(false); };
+  const closeAll = () => { setChooseVoiceFor(null); setOfflineOpen(false); setListenOpen(false); setJumpOpen(false); setThemeOpen(false); setTypographyOpen(false); };
   /** Когда лента последний раз прокручивалась. */
   const lastScrollAtRef = useRef(0);
 
@@ -350,9 +351,13 @@ export function SurahScreen({
   const metaRef = useRef(meta);
   metaRef.current = meta;
   const handleAyahPlay = useCallback((surah: number, ayah: number) => {
+    if (whole && (ayah !== 1 || !reciterHasSurah(reciter, surah))) {
+      setChooseVoiceFor(ayah);
+      return;
+    }
     updateRecentAyah(surah, ayah);
     audioRef.current.handlePlay(surah, ayah, metaRef.current?.ayahs ?? 9999);
-  }, []);
+  }, [whole, reciter]);
 
   /**
    * Аят, с которого человек начнёт читать, — он и несколько следующих
@@ -808,7 +813,7 @@ export function SurahScreen({
   // «Чтение»/«Оформление» на телефоне, ползунок перехода к аяту. Удержание
   // на них прокручивало ленту под ними и глотало клик (ревью 10.09.2026).
   const canStartScrub = useCallback((t: Element | null) =>
-    !!t && !!feedRef.current?.contains(t)
+    !!t && (!!feedRef.current?.contains(t) || t === feedRef.current?.parentElement)
     && !t.closest('a, input, textarea, select, [role="dialog"], [role="slider"]')
     && (!t.closest('button, [role="button"]') || !!t.closest('[data-ayah-anchor]')),
   []);
@@ -964,6 +969,19 @@ export function SurahScreen({
           onClose={() => setThemeOpen(false)}
         />
       )}
+      {chooseVoiceFor !== null && <SettingsSheet reader title={`Аят ${surahNumber}:${chooseVoiceFor}`} onClose={() => setChooseVoiceFor(null)}>
+        {close => <>
+          <p>{reciterHasSurah(reciter, surahNumber) ? 'У этого чтеца запись только целиком.' : 'У этого чтеца нет записи этой суры.'} Выберите чтеца, чтобы начать с этого аята.</p>
+          <div className="reader-box">
+            {RECITERS.filter(r => !r.timelineOnly && reciterHasSurah(r.id, surahNumber)).map(r =>
+              <button key={r.id} className="lang-row" onClick={() => {
+                updateRecentAyah(surahNumber, chooseVoiceFor);
+                audioActions.playAyahWithReciter(r.id, surahNumber, chooseVoiceFor);
+                close();
+              }}><span className="sample"><Play size={16}/></span><span>{r.label}</span></button>)}
+          </div>
+        </>}
+      </SettingsSheet>}
       {(typographyOpen || listenOpen) && (
         <TypographySettings
           reciter={reciter} setReciter={setReciter}
@@ -982,7 +1000,7 @@ export function SurahScreen({
         />
       )}
 
-      {/* Удержание слева в обычной ленте. У мусхафа свои жесты. */}
+      {/* Удержание справа в обычной ленте. У мусхафа свои жесты. */}
       {meta && (
         <FastScrubber
           enabled={FAST_SCROLL.ayahFeed}
@@ -1096,7 +1114,7 @@ export function SurahScreen({
                   activeWordPos={isActiveAyah ? tick.currentWordPos : null}
                   audioState={isActiveAyah ? audio.audioState : 'idle'}
                   eager={entry.ayah >= eagerAnchor && entry.ayah < eagerAnchor + EAGER_AYAHS}
-                  onPlay={whole ? undefined : handleAyahPlay}
+                  onPlay={handleAyahPlay}
                 />
               );
             })}
@@ -1358,7 +1376,7 @@ const AyahRow = memo(function AyahRow({
   activeWordPos: number | null;
   audioState: 'idle' | 'loading' | 'playing' | 'paused';
   eager: boolean;
-  onPlay?: (surah: number, ayah: number) => void;
+  onPlay: (surah: number, ayah: number) => void;
 }) {
   const ruLineHeight = 1.48;
 
@@ -1413,11 +1431,11 @@ const AyahRow = memo(function AyahRow({
       }}>
         <span title={`Страница ${entry.pageNum}`}>{entry.surah}:{entry.ayah}</span>
 
-        {onPlay && <PlayBtn
+        <PlayBtn
           isActive={isActive}
           audioState={audioState}
           onPlay={() => onPlay(entry.surah, entry.ayah)}
-        />}
+        />
       </div>
     </article>
   );

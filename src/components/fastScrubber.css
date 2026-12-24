@@ -3,36 +3,59 @@
   inset-inline: 0;
   pointer-events: none;
   z-index: 1100;
-  --accent-scroll: #996a22;
-  font: 15px/1.15 Inter, system-ui, sans-serif;
+  --rail: var(--brand);
+  --chip: var(--rail);
+  --digit: var(--surface);
+  --plate: var(--surface);
+  --curve: 28px;
+  --corner: 50px;
+  font: 600 15px/1.15 Inter, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .fast-rail {
-  position: absolute; inset: 0 auto 0 6px;
+  position: absolute; inset: 0 max(7px,env(safe-area-inset-right)) 0 auto;
   width: 3px; border-radius: 8px;
-  background: rgb(var(--ink-rgb) / .11);
+  background: color-mix(in srgb, var(--rail) 20%, transparent);
 }
-.fast-fill { border-radius: inherit; background: var(--accent-scroll); opacity: .45; }
+.fast-fill {border-radius: inherit; background: var(--rail); opacity: .52}
 .fast-thumb {
   position: absolute; width: 7px; height: 44px; left: -2px;
-  transform: translateY(-50%); background: var(--accent-scroll);
-  border-radius: 9px; box-shadow: 0 0 0 1px var(--surface), 0 2px 6px #50301033;
+  transform: translateY(-50%); background: var(--rail);
+  border-radius: var(--corner); box-shadow: 0 0 0 1px var(--surface), 0 2px 6px #0002;
 }
 .fast-badge {
-  position: absolute; left: 64px; transform: translateY(-50%);
+  position: absolute; right: calc(72px + env(safe-area-inset-right)); transform: translateY(-50%);
   display: flex; align-items: center; gap: 10px; padding: 6px 15px 6px 6px;
-  max-width: calc(100vw - 108px);
-  background: rgb(255 255 255 / .95);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: #231e19; font-weight: 600;
-  border: 1px solid #bf955656; border-radius: 40px;
-  box-shadow: 0 5px 22px #33230c26, 0 1px 4px #33230c12;
+  max-width: calc(100vw - 96px - env(safe-area-inset-right));
+  color: var(--ink); background: var(--plate);
+  border: 1px solid color-mix(in srgb,var(--rail) 36%,var(--surface));
+  border-radius: var(--curve);
+  box-shadow: 0 5px 22px #0002, 0 1px 4px #0001;
 }
 .fast-badge b {
-  background: #f6eacf; color: #805412; border-radius: 32px;
-  min-width: 36px; padding: 0 6px; box-sizing: border-box;
-  font-size: 19px; line-height: 36px; text-align: center;
+  flex: none; min-width: 36px; padding: 0 6px; box-sizing: border-box;
+  background: var(--chip); color: var(--digit); border-radius: var(--corner);
+  font-size: 18px; line-height: 36px; text-align: center;
 }
-.fast-badge span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-:is([data-theme="dark"],[data-theme="aurora2"],[data-theme="cosmos"],:is([data-theme="medina"],[data-theme="minaret"],[data-theme="pixels"],[data-theme="velvet"],[data-theme="palm"])) .fast-scroll { --accent-scroll: #eac47c; }
+.fast-badge span {overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+
+[data-theme=light] .fast-scroll {--rail:#222; --chip:#efeff1; --digit:#111}
+[data-theme=dark] .fast-scroll {--rail:#f4f4f4; --plate:#222; --curve:18px; --corner:12px}
+[data-theme=mushaf] .fast-scroll {--rail:#685745; --chip:#eee9e0; --digit:#45382d; --curve:9px; --corner:5px}
+[data-theme=aurora] .fast-scroll {--rail:#805825; --plate:linear-gradient(120deg,#ffebc9,#fff9ee); --curve:25px 12px}
+[data-theme=aurora2] .fast-scroll {--rail:#a9ede0; --plate:linear-gradient(125deg,#174144,#252139); --chip:linear-gradient(135deg,#91eedb,#c4b8ff)}
+[data-theme=cosmos] .fast-scroll {--rail:#eee; --chip:#171717; --digit:white; --plate:linear-gradient(145deg,#353535,#0b0b0b)}
+[data-theme=cosmos] .fast-badge b {box-shadow:inset 0 0 0 1px #aaa}
+[data-theme=noor] .fast-scroll {--plate:linear-gradient(105deg,#fbe3b9,#fffbf4); --curve:22px 22px 9px 22px}
+[data-theme=pixels] .fast-scroll {--curve:5px; --corner:2px; --plate:#321a59}
+[data-theme=pixels] .fast-badge b {font-family:monospace; box-shadow:3px 3px #ae89de}
+[data-theme=minaret] .fast-scroll {--plate:linear-gradient(125deg,#152e83,#080d32); --curve:23px 23px 12px 12px; --corner:18px 18px 8px 8px}
+[data-theme=velvet] .fast-scroll {--plate:linear-gradient(130deg,#581628,#250710); --chip:linear-gradient(145deg,#ffead3,#e9ad87)}
+[data-theme=mist] .fast-scroll {--curve:17px; --corner:12px; --plate:linear-gradient(125deg,#d7eee7,#f7fcfa)}
+[data-theme=medina] .fast-scroll {--plate:linear-gradient(130deg,#134035,#061924); --curve:12px 26px 26px 12px; --corner:8px}
+[data-theme=lapis] .fast-scroll {--plate:linear-gradient(120deg,#d9e9ff,#f2f7ff); --curve:19px; --corner:13px}
+[data-theme=tawaf] .fast-scroll {--chip:#211f1c; --digit:#ffdc8f}
+[data-theme=tawaf] .fast-badge b {outline:1px dashed #bf945e;outline-offset:2px}
+[data-theme=qalam] .fast-scroll {--curve:8px 22px; --corner:5px 13px}
+[data-theme=qalam] .fast-badge b {font-family:'EB Garamond',serif; font-size:21px}
+[data-theme=palm] .fast-scroll {--curve:24px 24px 24px 8px; --chip:radial-gradient(circle at 70% 30%,#ffe2a1,#ef9c46)}

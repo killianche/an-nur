@@ -91,6 +91,7 @@ export type AudioActions = {
   currentMode: () => PlaybackMode;
   getRemainingSeconds: () => number;
   setReciter: (id: ReciterId) => void;
+  playAyahWithReciter: (id: ReciterId, surah: number, ayah: number) => void;
 };
 
 const AudioSessionContext = createContext<AudioSession | null>(null);
@@ -120,11 +121,20 @@ export function AudioProvider({ children }: { children: ReactNode }) {
    * Перезапуск делается эффектом, а не прямо в `setReciter`: там состояние
    * ещё не применилось, и хук взял бы прежнего чтеца.
    */
+  const requestedAyah = useRef<{id: ReciterId; surah: number; ayah: number} | null>(null);
   const prevReciter = useRef(reciter);
   useEffect(() => {
     if (prevReciter.current === reciter) return;
     prevReciter.current = reciter;
     const a = live.current;
+    // A specific verse chosen while switching from a whole recording
+    // takes priority over resuming the old queue with the new voice.
+    const requested = requestedAyah.current;
+    requestedAyah.current = null;
+    if (requested?.id === reciter) {
+      a.playFrom(requested.surah, requested.ayah, SURAH_BY_NUMBER[requested.surah].ayahs);
+      return;
+    }
     if (!a.currentSurah) return;
     if (a.audioState === 'paused' || !reciterHasSurah(reciter, a.currentSurah)) {
       a.stopAll();
@@ -154,6 +164,15 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const actions = useMemo<AudioActions>(() => ({
+    playAyahWithReciter: (id, surah, ayah) => {
+      if (reciterById(id).timelineOnly || !reciterHasSurah(id, surah)) return;
+      if (id === prevReciter.current) {
+        live.current.playFrom(surah, ayah, SURAH_BY_NUMBER[surah].ayahs);
+      } else {
+        requestedAyah.current = {id, surah, ayah};
+        setReciter(id);
+      }
+    },
     handlePlay: (surah, ayah, lastAyah) => live.current.handlePlay(surah, ayah, lastAyah),
     playFrom: (surah, from, last, mode) => live.current.playFrom(surah, from, last, mode),
     playSurah: (surah, ayahCount) => live.current.playFrom(surah, 1, ayahCount, 'surah'),

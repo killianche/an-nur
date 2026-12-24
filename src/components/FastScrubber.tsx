@@ -1,5 +1,5 @@
 /**
- * FastScrubber — быстрая прокрутка удержанием у левого края.
+ * FastScrubber — быстрая прокрутка удержанием у правого края.
  *
  * Правила и выключатели — в `lib/fastScroll.ts`, здесь только касания и
  * отрисовка. Экран сам решает, что считать позицией: главная — суры, лента
@@ -10,7 +10,7 @@
  * Невидимый элемент поверх края перехватывал бы ВСЁ: тап по номеру суры
  * перестал бы открывать суру, а прокрутка большим пальцем у края встала
  * бы. Поэтому поверх ничего не лежит — окно слушает касания в полосе
- * у левого края и забирает жест, только когда палец продержали
+ * у правого края и забирает жест, только когда палец продержали
  * неподвижно `HOLD_MS`. До этого момента касание живёт своей жизнью.
  *
  * ── Почему касания, а не pointer-события ──────────────────────────────
@@ -26,7 +26,7 @@ import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import "./fastScrubber.css";
-import { atLeftEdge, HOLD_MS, HOLD_SLOP, scrubIndex } from '../lib/fastScroll';
+import { atRightEdge, HOLD_MS, HOLD_SLOP, scrubIndex } from '../lib/fastScroll';
 
 /**
  * До какого момента жест считается быстрой прокруткой.
@@ -111,7 +111,7 @@ export function FastScrubber({
     });
     const inStrip = (x: number, y: number) => {
       const { top, bottom } = track();
-      return atLeftEdge(x) && y >= top && y <= bottom;
+      return atRightEdge(x, window.innerWidth) && y >= top && y <= bottom;
     };
 
     const cancelHold = () => {
