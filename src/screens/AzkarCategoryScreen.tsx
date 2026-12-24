@@ -222,7 +222,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
     if (!el || !entries[index]) return;
     el.scrollLeft = index * el.clientWidth;
     setCurrentIndex(index);
-  }, entries.length > 0);
+  }, entries.length > 0, 'azkar');
 
   // Track current visible card via scroll position.  Read scrollLeft
   // and divide by container width; rAF-throttled so fast swipes don't

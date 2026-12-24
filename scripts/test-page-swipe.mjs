@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { bindPageSwipe } from '../src/hooks/usePageSwipe.ts';
+import { bindPageSwipe, shouldTurn } from '../src/hooks/usePageSwipe.ts';
 
 const el = new EventTarget();
 el.closest = () => null;
@@ -48,9 +48,9 @@ const steps2 = [];
 const detach = bindPageSwipe(el, step => steps2.push(step));
 el.clientWidth = 400;
 function drag(xs) {
-  xs.forEach(([x,timeStamp],i) => {
+  xs.forEach(([x,timeStamp,y=200],i) => {
     const type = i === 0 ? 'touchstart' : i === xs.length-1 ? 'touchend' : 'touchmove';
-    const t = {identifier:1, clientX:x, clientY:200};
+    const t = {identifier:1, clientX:x, clientY:y};
     const ev = Object.assign(new Event(type,{cancelable:true}),{
       touches:type==='touchend'?[]:[t],changedTouches:[t],
     });
@@ -70,4 +70,30 @@ el.closest = () => el;
 drag([[80,0],[280,95]]);
 assert.deepEqual(steps2,[1,-1]);
 detach();
+// The same movement should page an azkar card but not trigger edge back.
+el.closest = () => null;
+el.clientWidth = 390;
+const cards = [];
+const unbind = bindPageSwipe(el, step => cards.push(step), undefined, 'azkar');
+assert.equal(shouldTurn(-52, -.2, 390), false);
+drag([[230,0],[207,90],[178,218],[178,243]]);
+drag([[110,0],[118,30,209],[140,100,210],[162,209,213],[162,234,213]]);
+drag([[210,0],[191,43],[188,62]]);
+assert.deepEqual(cards, [1, -1, 1]);
+
+// Tiny drift, paused drag, reversal, vertical scroll and the back edge.
+drag([[170,0],[181,14],[183,20]]);
+drag([[170,0],[222,110],[222,330]]);
+drag([[180,0],[105,96],[130,120],[130,130]]);
+drag([[90,0],[95,12,225],[145,90,230],[157,102,230]]);
+drag([[15,0],[75,180],[78,200]]);
+send('touchstart',215,200);
+send('touchmove',160,205);
+send('touchcancel',158,205);
+send('touchend',158,205);
+assert.deepEqual(cards, [1, -1, 1]);
+el.clientWidth = 820;
+drag([[600,0],[548,202],[548,237]]);
+assert.deepEqual(cards, [1, -1, 1, 1]);
+unbind();
 console.log('Page swipe checks passed');

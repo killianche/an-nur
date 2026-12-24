@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 type Step = -1 | 1;
 type ChangePage = (step: Step) => void;
+type SwipeMode = 'standard' | 'azkar';
 type Feedback = (distance: number, step: Step | 0 | null) => void;
 
 export function shouldTurn(distance: number, velocity: number, width: number) {
@@ -10,8 +11,19 @@ export function shouldTurn(distance: number, velocity: number, width: number) {
     (Math.abs(distance) >= 18 && speed >= .55));
 }
 
+// A relaxed thumb sweep should page a card without having to flick it.
+// Keep the longer threshold for a drag that stopped before release.
+function turnAzkar(dx: number, velocity: number, width: number, idle: number) {
+  const distance = Math.abs(dx);
+  const speed = Math.sign(dx) * velocity;
+  if (speed <= -.35) return false;
+  if (idle > 135) return distance >= width * .32;
+  const sweep = Math.min(52, Math.max(32, width * .10));
+  return distance >= sweep || (distance >= 18 && speed >= .30);
+}
+
 // Keep the touch stream even when WKWebView cancels pointer events.
-export function bindPageSwipe(el: HTMLElement, change: ChangePage, feedback?: Feedback) {
+export function bindPageSwipe(el: HTMLElement, change: ChangePage, feedback?: Feedback, mode: SwipeMode = 'standard') {
   let start: { id: number; x: number; y: number; horizontal: boolean } | null = null;
   let samples: { x: number; time: number }[] = [];
   function reset() {
@@ -35,6 +47,9 @@ export function bindPageSwipe(el: HTMLElement, change: ChangePage, feedback?: Fe
     if (!start.horizontal) {
       const dy = Math.abs(t.clientY - start.y);
       if (Math.max(Math.abs(dx),dy) < 7) return;
+      // A slightly diagonal first sample isn't enough to decide the axis.
+      if (mode === 'azkar' && Math.abs(dx) < dy * 1.3 && dy < Math.abs(dx) * 1.3 &&
+          Math.max(Math.abs(dx), dy) < 14) return;
       if (Math.abs(dx) < dy * 1.3) return reset();
       start.horizontal = true;
     }
@@ -58,7 +73,12 @@ export function bindPageSwipe(el: HTMLElement, change: ChangePage, feedback?: Fe
     const reversing = previous && (last.x - previous.x) * dx < 0 &&
       Math.abs(last.x - previous.x) > Math.max(5, (last.time - previous.time) * .35);
     const velocity = e.timeStamp - last.time > 90 ? 0 : (t.clientX - from.x) / Math.max(1,e.timeStamp - from.time);
-    const step = !(reversing && e.timeStamp - last.time <= 90) && shouldTurn(dx,velocity,el.clientWidth || 390) ? dx < 0 ? 1 : -1 : 0;
+    const width = el.clientWidth || 390;
+    const idle = e.timeStamp - last.time;
+    const turn = mode === 'azkar'
+      ? turnAzkar(dx, velocity, width, idle)
+      : shouldTurn(dx, velocity, width);
+    const step = turn && !(reversing && idle <= 90) ? dx < 0 ? 1 : -1 : 0;
     feedback?.(dx,step);
     if (step) change(step);
   }
@@ -78,7 +98,7 @@ export function bindPageSwipe(el: HTMLElement, change: ChangePage, feedback?: Fe
 
 // Only move the three visible panes. Commit immediately, so a new vertical
 // gesture can scroll the destination while the horizontal animation settles.
-export function usePageSwipe(ref: RefObject<HTMLElement>, change: ChangePage, enabled = true) {
+export function usePageSwipe(ref: RefObject<HTMLElement>, change: ChangePage, enabled = true, mode: SwipeMode = 'standard') {
   const latest = useRef(change);
   useLayoutEffect(() => { latest.current = change; });
   useLayoutEffect(() => {
@@ -133,7 +153,7 @@ export function usePageSwipe(ref: RefObject<HTMLElement>, change: ChangePage, en
       const batch = animations;
       batch[0].onfinish = () => { if (animations === batch) clear(); };
       current = null;
-    });
+    }, mode);
     return () => { dispose(); clear(); };
-  }, [ref, enabled]);
+  }, [ref, enabled, mode]);
 }
