@@ -224,9 +224,6 @@ function CategoryChips({ data, value, onChange }: {
         display: 'flex', gap: 'var(--space-snug)',
         overflowX: 'auto', overflowY: 'hidden',
         padding: '0 var(--space-hair) var(--space-margin)',
-        // Полосу прокрутки не показываем: лента короткая, и её
-        // продолжение видно по обрезанному краю.
-        scrollbarWidth: 'none',
         WebkitOverflowScrolling: 'touch',
       }}
     >

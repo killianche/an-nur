@@ -443,8 +443,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
             // iOS momentum scrolling — without this the swipe ends with
             // an abrupt stop instead of decelerating naturally.
             WebkitOverflowScrolling: 'touch',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
             height: '100dvh',
             width: '100%',
             // Desktop cap: centre the carousel inside a 1200-px column
@@ -457,8 +455,6 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
             position: 'relative',
             zIndex: 1,
           }}
-          // Hide scrollbar in WebKit too — `scrollbar-width: none` is the
-          // standard but Safari ignores it.
           className="azkar-carousel"
         >
           {entries.map((entry, idx) => {

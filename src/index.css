@@ -602,12 +602,6 @@
      в покое на экране один лист. */
   --mushaf-gutter: 18px;
   isolation: isolate;
-  /* Полоса прокрутки ленте не нужна: страница одна, листают пальцем. */
-  scrollbar-width: none;
-}
-
-.mushaf-page-track::-webkit-scrollbar {
-  display: none;
 }
 
 /* 🔴 Свечения вокруг текущего листа больше НЕТ.
@@ -1251,10 +1245,14 @@ body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-/* ─── Scrollbar ──────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 2px; }
+/* Hide native scroll indicators on the viewport and nested scrollers.
+   Keep scrolling, momentum, scroll snapping and the long-press scrubber. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
 
 /* ─── Active-word highlight (karaoke sync with reciter) ────────────────────
    Each Arabic word is rendered in its own <span>; the word currently being
@@ -1447,26 +1445,6 @@ body {
   .aurora-drift,
   .aurora-frame-breathe,
   .aurora-frame-wave { animation: none !important; }
-}
-
-/* ─── Reading-settings bottom sheet ────────────────────────────────────────
-   Slide-in is driven by inline React state + transition (see
-   SettingsSheet in ReadingSettings.tsx). The CSS here only suppresses
-   the scrollbar — the sheet still scrolls but the vertical track on
-   the right read as a glitch against the cosmic backdrop. */
-[data-reading-sheet] { scrollbar-width: none; }
-[data-reading-sheet]::-webkit-scrollbar { width: 0; height: 0; display: none; }
-
-/* Hide scrollbars on the azkar swipe carousel (both axes) and on every
-   inner card's vertical scroll — visible scrollbars would draw a line
-   on every card edge and break the clean "one screen, one azkar" feel.
-   Standard `scrollbar-width: none` lives in inline style on the
-   container; this complement is for WebKit/Safari which ignores it. */
-.azkar-carousel::-webkit-scrollbar,
-.azkar-carousel > article::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  display: none;
 }
 
 /* Brief slide-in for the transient "font name" chip under the Azkar
