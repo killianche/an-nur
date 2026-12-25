@@ -39,14 +39,14 @@
   content:''; margin-top:18px; width:7px; height:7px; transform:rotate(45deg);
   background:var(--foil);box-shadow:-7px 7px 0 -2px var(--foil),7px -7px 0 -2px var(--foil);
 }
-[data-theme=light] #app-launch {--foil:#b58a38}
-[data-theme=mushaf] #app-launch {--paper:#fff9eb}
-[data-theme=aurora] #app-launch {--paper:#ffe9bf}
-[data-theme=dark] #app-launch {--paper:#141721}
-[data-theme=aurora2] #app-launch {--paper:#052320}
-[data-theme=cosmos] #app-launch {--paper:#080808}
-[data-theme=mist] #app-launch {--paper:#def1ec}
-[data-theme=noor] #app-launch {--paper:#fff2db}
+[data-theme=light] #app-launch {--mark:url('/app-icons/Light.png');--foil:#b58a38}
+[data-theme=mushaf] #app-launch {--mark:url('/app-icons/Paper.png');--paper:#fff9eb}
+[data-theme=aurora] #app-launch {--mark:url('/app-icons/Beige.png');--paper:#ffe9bf}
+[data-theme=dark] #app-launch {--mark:url('/app-icons/Dark.png');--paper:#141721}
+[data-theme=aurora2] #app-launch {--mark:url('/app-icons/Aurora.png');--paper:#052320}
+[data-theme=cosmos] #app-launch {--mark:url('/app-icons/Cosmos.png');--paper:#080808}
+[data-theme=mist] #app-launch {--mark:url('/app-icons/Mist.png');--paper:#def1ec}
+[data-theme=noor] #app-launch {--mark:url('/app-icons/Noor.png');--paper:#fff2db}
 [data-theme=minaret] #app-launch {--mark:url('/app-icons/Minaret.png');--paper:#090e8e}
 [data-theme=medina] #app-launch {--mark:url('/app-icons/Medina.png');--paper:#061531}
 [data-theme=lapis] #app-launch {--mark:url('/app-icons/Azure.png');--paper:#d8edff}

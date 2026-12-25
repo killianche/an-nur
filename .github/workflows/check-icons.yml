@@ -1,0 +1,31 @@
+name: Check native theme icons
+on:
+  push:
+    branches: [check-themed-icons-3292e7f]
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - run: xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/iconbuild" CODE_SIGNING_ALLOWED=NO build
+      - name: Verify all iOS app icons
+        shell: python3 {0}
+        run: |
+          import os, pathlib, json, plistlib
+          p = pathlib.Path(os.environ["RUNNER_TEMP"]) / "iconbuild/Build/Products/Debug-iphoneos/App.app/Info.plist"
+          info = plistlib.loads(p.read_bytes())
+          names = set(json.load(open("src/lib/appIcons.json"))) - {"Velvet"}
+          for key in ["CFBundleIcons", "CFBundleIcons~ipad"]:
+              icons = info[key]
+              print(key, icons)
+              assert icons["CFBundlePrimaryIcon"]["CFBundleIconName"] == "Velvet"
+              assert set(icons["CFBundleAlternateIcons"]) == names
