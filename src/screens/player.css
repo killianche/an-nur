@@ -100,6 +100,12 @@ html[data-theme=mist] .np-cover {--cover-anchor:center 68%}
 .np-picker span {flex:1;text-align:left}
 .np-picker b,.np-picker svg {color:var(--brand)}
 .np-picker em {font:600 21px 'Noto Naskh Arabic SemiBold',serif}
+.np-picker > button.np-current-surah {
+  background:var(--play-accent); color:var(--stage); border-radius:16px;
+  border-color:transparent; font-weight:600;
+}
+.np-current-surah :is(b,svg) {color:inherit}
+.np-picker > button.np-current-surah:active {filter:brightness(.9)}
 .reader-sheet:has(.np-picker) {
   --brand:var(--play-accent);
   --brand-wash:color-mix(in srgb,var(--play-accent) 10%,transparent);

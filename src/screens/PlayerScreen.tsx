@@ -2,7 +2,7 @@ import { type Theme, isLightTheme } from '../hooks/useTheme';
 import { syncStatusBarToTheme } from '../lib/nativeStatusBar';
 import { SkipTime } from '../components/SkipTime';
 import { GLASS_BLUR } from '../lib/glass';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TAB_BAR_BODY, TAB_BAR_BOTTOM } from '../components/TabBar';
 import { SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
 import { BookOpen, Appearance, SkipBack, SkipForward, ChevronDown, Check, Microphone, Search } from '../components/icons';
@@ -31,6 +31,7 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
   }, [theme]);
   const [sheet, setSheet] = useState<keyof typeof sheets | null>(null);
   const [query, setQuery] = useState('');
+  const picker = useRef<HTMLDivElement>(null);
   const lastSurah = useRef<number | null>(null);
   useEffect(() => {
     if (currentSurah) lastSurah.current = currentSurah;
@@ -56,6 +57,24 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
   const results = sheet === 'surahs' ? SURAHS.filter(s => reciterHasSurah(reciter, s.number) && (
     String(s.number).startsWith(term) ||
     [s.transliteration, s.russian, s.arabic].some(t => t.toLowerCase().includes(term)))) : [];
+
+  // Position once before opening or after clearing search. Playback updates
+  // must not move the list while the listener is browsing other surahs.
+  useLayoutEffect(() => {
+    if (sheet !== 'surahs' || !picker.current) return;
+    const panel = picker.current.closest<HTMLElement>('[data-reading-sheet]');
+    if (!panel) return;
+    const row = picker.current.querySelector('.np-current-surah');
+    const search = picker.current.querySelector('label');
+    if (term || !row || !search) {
+      panel.scrollTop = 0;
+      return;
+    }
+    const header = parseFloat(getComputedStyle(search).top) + search.offsetHeight;
+    const rect = row.getBoundingClientRect();
+    const center = rect.top - panel.getBoundingClientRect().top + rect.height / 2;
+    panel.scrollTop += center - (panel.clientHeight + header) / 2;
+  }, [sheet, term]);
 
   return <>
     <main className="night-player" style={{paddingBottom: `calc(${TAB_BAR_BOTTOM} + ${TAB_BAR_BODY + 6}px)`}}>
@@ -113,7 +132,7 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
     {themeOpen && <ThemeSettings theme={theme} setTheme={setTheme} onClose={() => setThemeOpen(false)}/>}
 
     {sheet && <SettingsSheet reader title={sheets[sheet]} onClose={close}>{closePicker =>
-      <div className="np-picker">
+      <div className="np-picker" ref={picker}>
         {sheet === 'reciters' && RECITERS.map(r =>
           <button key={r.id} aria-pressed={r.id === reciter} onClick={() => { audio.setReciter(r.id); closePicker(); }}>
             <Microphone size={19}/><span>{r.label}{r.timelineOnly && <small style={{color:'var(--night-muted)'}}>Целиком · {r.availableSurahs?.length} сур</small>}</span>{r.id === reciter && <Check/>}
@@ -123,6 +142,7 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
             value={query} onChange={e => setQuery(e.target.value)}/></label>
           {!results.length && <p>Сура не найдена</p>}
           {results.map(s => <button key={s.number} aria-pressed={s.number === surah}
+            className={s.number === surah ? 'np-current-surah' : undefined}
             onClick={() => { playSurah(s.number); closePicker(); }}>
             <b>{s.number}</b><span>{s.transliteration}</span>{s.number === surah && <Check/>}
             <em dir="rtl" lang="ar">{s.arabic}</em>
