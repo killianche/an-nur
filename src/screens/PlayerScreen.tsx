@@ -13,7 +13,7 @@ import { adjacentSurah, reciterHasSurah, reciterById, RECITERS } from '../lib/re
 import '../components/reader.css';
 import './player.css';
 
-const sheets = { reciters: 'Чтец', surahs: 'Суры', repeat: 'Повтор аята' };
+const sheets = { reciters: 'Чтец', surahs: 'Суры' };
 const bars = Array.from({ length: 73 }, (_, i) =>
   7 + Math.round((Math.abs(Math.cos(i / 5.8) * Math.cos(i * 1.22)) * .64 + Math.abs(Math.sin(i * .6) * Math.sin(i * .18)) * .36) * 79));
 
@@ -44,9 +44,6 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
   const previous = surah && adjacentSurah(reciter, surah, -1);
   const next = surah && adjacentSurah(reciter, surah, 1);
   const available = !!surah && reciterHasSurah(reciter, surah);
-  const voices = sheet === 'repeat'
-    ? RECITERS.filter(r => !r.timelineOnly && surah && reciterHasSurah(r.id, surah))
-    : RECITERS;
   const total = meta?.ayahs ?? 1;
   const ayah = currentAyah ?? 1;
   const playing = audioState === 'playing';
@@ -119,10 +116,9 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
             <button data-active={playbackRate !== 1} onClick={audio.cyclePlaybackRate}>
               <strong>{String(playbackRate).replace('.', ',')}×</strong>Скорость
             </button>
-            <button disabled={!available} data-active={!whole && ayahPlays > 1}
-              aria-haspopup={whole ? 'dialog' : undefined}
-              onClick={() => whole ? setSheet('repeat') : audio.cycleAyahPlays()}>
-              <strong>{whole ? 1 : ayahPlays}×</strong>Повтор аята
+            <button disabled={!available || (whole && loading)} data-active={!whole && ayahPlays > 1}
+              onClick={() => whole ? playSurah(surah) : audio.cycleAyahPlays()}>
+              {whole ? <><strong>0:00</strong>С начала</> : <><strong>{ayahPlays}×</strong>Повтор аята</>}
             </button>
             <button aria-pressed={loopSurah} aria-label="Повтор суры" data-active={loopSurah} onClick={audio.toggleSurahLoop}>
               <strong><svg aria-hidden width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -137,15 +133,8 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
 
     {sheet && <SettingsSheet reader title={sheets[sheet]} onClose={close}>{closePicker =>
       <div className="np-picker" ref={picker}>
-        {sheet === 'repeat' && <p>
-          В этой записи нет отметок аятов. Выберите другого чтеца, чтобы слушать каждый аят по {ayahPlays === 1 ? 2 : ayahPlays} раза с начала суры.
-        </p>}
-        {(sheet === 'reciters' || sheet === 'repeat') && voices.map(r =>
-          <button key={r.id} aria-pressed={r.id === reciter} onClick={() => {
-            if (sheet === 'repeat' && ayahPlays === 1) audio.cycleAyahPlays();
-            audio.setReciter(r.id);
-            closePicker();
-          }}>
+        {sheet === 'reciters' && RECITERS.map(r =>
+          <button key={r.id} aria-pressed={r.id === reciter} onClick={() => { audio.setReciter(r.id); closePicker(); }}>
             <Microphone size={19}/><span>{r.label}{r.timelineOnly && <small style={{color:'var(--night-muted)'}}>Целиком · {r.availableSurahs?.length} сур</small>}</span>{r.id === reciter && <Check/>}
           </button>)}
         {sheet === 'surahs' && <>
