@@ -1,3 +1,4 @@
+import { playbackSession } from '../lib/playbackSession';
 import { adjacentAyah } from '../lib/adjacentAyah';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { ayahAudioUrl } from '../lib/quranUtils';
@@ -105,42 +106,6 @@ const completedRange = new WeakSet<HTMLAudioElement>();
  * именно потому, что хвост обрубался.
  */
 const finishingTail = new WeakSet<HTMLAudioElement>();
-
-/**
- * Элементы, которым уже давали второй шанс.
- *
- * Сплошная запись играет из сети, поэтому обычный обрыв связи стал стоить
- * дороже, чем раньше: молчание вместо звука. Одна повторная попытка того же
- * адреса закрывает случайную осечку (переезд между вышками, секундный провал
- * Wi-Fi), а бесконечно долбиться в мёртвую сеть нельзя — поэтому шанс ровно
- * один на элемент.
- */
-const retriedOnce = new WeakSet<HTMLAudioElement>();
-
-/** Пауза перед повторной попыткой. */
-const RETRY_DELAY_MS = 900;
-
-/**
- * Сколько ждать первого звука, прежде чем считать источник мёртвым.
- *
- * 🔴 Это не перестраховка, а починка настоящего отказа. Медиаэлемент при
- * мёртвом соединении (captive portal в отеле, тоннель, «полоска есть, данных
- * нет») НЕ бросает `error` — он молча стоит в `stalled`. Значит обработчик
- * ошибки не вызовется никогда, и человек получит вечную «загрузку» с
- * заблокированной кнопкой паузы. Ревью поймало это до выпуска.
- *
- * Пять секунд: меньше — сорвём медленную, но живую сотовую сеть; больше —
- * человек успеет решить, что приложение сломалось.
- */
-const STALL_TIMEOUT_MS = 5000;
-
-/**
- * То же, но для обрыва ПОСРЕДИ чтения (`waiting`).
- *
- * Дольше, чем на старте: здесь звук уже шёл, человек слушает, и оборвать
- * чтение из-за восьмисекундной ямы на слабой сотовой сети хуже, чем подождать.
- */
-const MIDSTREAM_STALL_MS = 8000;
 
 function touchCache(key: string, audio: HTMLAudioElement) {
   // LRU touch: удалить старую запись чтобы переместить в end (Map
@@ -292,15 +257,6 @@ function mediaCacheKey(reciter: ReciterId, surah: number, ayah: number) {
     : cacheKey(reciter, surah, ayah);
 }
 
-function seekAudio(audio: HTMLAudioElement, seconds: number) {
-  const apply = () => {
-    try { audio.currentTime = seconds; } catch { /* metadata is still unavailable */ }
-  };
-  apply();
-  if (audio.readyState === HTMLMediaElement.HAVE_NOTHING) {
-    audio.addEventListener('loadedmetadata', apply, { once: true });
-  }
-}
 
 /** Build (or reuse) the <audio> for a given ayah.
  *
@@ -615,12 +571,16 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   playbackRateRef.current = playbackRate;
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
 
+  const session = useRef<ReturnType<typeof playbackSession> | null>(null);
+
   // Каждый режим Корана владеет своим экземпляром useAyahAudio, тогда как
   // сами <audio> лежат в общем кэше модуля. При размонтировании экрана явно
   // останавливаем этот кэш. Выбранная политика перехода — «полный stop», а
   // не попытка незаметно передать живой декодер другому React-дереву: так
   // кнопки, очередь и Media Session никогда не расходятся со слышимым звуком.
   useEffect(() => () => {
+    session.current?.close();
+    session.current = null;
     stopCachedAyahAudio();
     queueRef.current = null;
     activeAudioRef.current = null;
@@ -649,14 +609,17 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       finishingTail.delete(a);
       a.pause();
     });
-    if (activeKey) {
-      activeAudioRef.current?.pause();
-      setAudioState('paused');
-      setMediaSessionPlaybackState('paused');
-    }
-  }, [activeKey]);
+    session.current?.pause();
+  }, []);
+
+  const resume = useCallback(() => {
+    setFailure(null);
+    session.current?.resume();
+  }, []);
 
   const stopAll = useCallback(() => {
+    session.current?.close();
+    session.current = null;
     stopCachedAyahAudio();
     setActiveKey(null);
     setAudioState('idle');
@@ -666,7 +629,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     activeAudioRef.current = null;
   }, []);
 
-  const playOne = useCallback(async (
+  const playOne = useCallback((
     surah: number,
     ayah: number,
     transition: 'manual' | 'step' | 'automatic' | 'restart' = 'manual',
@@ -677,6 +640,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     const k = cacheKey(r, surah, ayah);
     const mediaK = mediaCacheKey(r, surah, ayah);
     const range = rangeForMedia(r, surah, ayah);
+    session.current?.close();
     const cachedMedia = audioCache.get(mediaK);
     const seamlessSameMedia = transition === 'automatic'
       && range !== null
@@ -721,6 +685,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // behaviour and stays as is.
     // Два быстрых нажатия могут опередить обновление activeKey в React.
     // При шаге всегда идём к границе аята, даже у первого после вступления.
+    let startPosition = audio.currentTime;
     if ((transition === 'step' || transition === 'restart' || activeKey !== k) && !seamlessSameMedia) {
       // 🔴 Запуск суры с начала стартует с НУЛЯ, а не с границы первого аята.
       //
@@ -731,7 +696,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       // включивший суру целиком, не услышал бы её начала. У Аляфаси и
       // Аш-Шатри граница равна нулю, поэтому там ничего не меняется.
       const atSurahStart = transition !== 'step' && startedWholeSurah && playbackMode === 'surah' && ayah === 1;
-      seekAudio(audio, atSurahStart ? 0 : (range?.startSeconds ?? 0));
+      startPosition = atSurahStart ? 0 : (range?.startSeconds ?? 0);
     }
 
     setActiveKey(k);
@@ -739,7 +704,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // Не показываем промежуточный loading и не заставляем док мигать.
     setAudioState(prev => transition === 'automatic' && prev === 'playing' ? 'playing' : 'loading');
     if (!seamlessSameMedia) {
-      setTimeline(surahTime(r, surah, ayah, !!range || !!reciterById(r).timelineOnly, audio.currentTime, audio.duration));
+      setTimeline(surahTime(r, surah, ayah, !!range || !!reciterById(r).timelineOnly, startPosition, audio.duration));
     }
     setCurrentWordPos(null);                                 // clear stale word from previous ayah
 
@@ -860,6 +825,8 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     };
 
     const остановить = () => {
+      session.current?.close();
+      session.current = null;
       setAudioState('idle');
       setActiveKey(null);
       queueRef.current = null;
@@ -868,37 +835,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       activeAudioRef.current = null;
     };
 
-    // WebKit can report the same failed load twice: first via `error`, then by
-    // rejecting play().  Keep one terminal path and make sure a late failure
-    // from an obsolete element cannot stop a newer ayah selected by the user.
-    let failed = false;
-    let stallTimer = 0;
-    const stopStallWatch = () => {
-      if (stallTimer) { window.clearTimeout(stallTimer); stallTimer = 0; }
-    };
-    /**
-     * Сторож первого звука. На `setTimeout`, а не на кадрах: кадры не
-     * приходят при заблокированном экране и в свёрнутом приложении
-     * (`CLAUDE.md`, грабли §5), а фоновое прослушивание живёт именно там.
-     */
-    const startStallWatch = (ms: number = STALL_TIMEOUT_MS) => {
-      stopStallWatch();
-      stallTimer = window.setTimeout(() => {
-        stallTimer = 0;
-        if (failed) return;
-        if (activeAudioRef.current !== audio || logicalKeyForAudio.get(audio) !== k) return;
-        // Звук пошёл — сторож не нужен. Проверяем состояние элемента, а не
-        // факт события: на бесшовной границе `playing` уже не повторится.
-        if (!audio.paused && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
-        failAndStop('stalled');
-      }, ms);
-    };
-
-    const failAndStop = (reason: unknown) => {
-      if (failed) return;
-      failed = true;
-      stopStallWatch();
-
+    const failAndStop = (reason: unknown, resuming: boolean) => {
       console.warn('[ayah-audio] playback failed on', `${surah}:${ayah}`, {
         reason,
         code: audio.error?.code,
@@ -906,44 +843,20 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
         src: audio.src,
       });
 
-      if (activeAudioRef.current !== audio || logicalKeyForAudio.get(audio) !== k) {
+      const failure = {
+        surah, ayah,
+        lastAyah: queueRef.current?.last ?? SURAH_BY_NUMBER[surah]?.ayahs ?? ayah,
+        offline: typeof navigator !== 'undefined' && navigator.onLine === false,
+      };
+      if (resuming) {
+        setFailure(failure);
         return;
       }
 
-      // 🔴 Сначала — один повтор того же источника.
-      //
-      // Сплошная запись идёт из сети, и одиночная осечка связи не повод
-      // прекращать чтение. Второй шанс даётся один раз на элемент, иначе
-      // приложение будет молча долбиться в мёртвую сеть.
-      if (!retriedOnce.has(audio) && playbackMode === 'surah') {
-        retriedOnce.add(audio);
-        window.setTimeout(() => {
-          if (activeAudioRef.current !== audio || logicalKeyForAudio.get(audio) !== k) return;
-          failed = false;
-          audio.load();
-          seekAudio(audio, range?.startSeconds ?? 0);
-          startStallWatch();
-          void audio.play().catch(() => failAndStop('retry-failed'));
-        }, RETRY_DELAY_MS);
-        return;
-      }
-
-      // 🔴 Потом — поаятные файлы.
-      //
-      // Сплошная запись берётся из сети, когда её нет на диске. В самолёте
-      // это отказ, и раньше выбор режима заранее уводил такие суры на
-      // поаятное чтение — ценой шва у всех остальных. Теперь наоборот:
-      // сплошная идёт всегда, а поаятные файлы включаются только здесь, по
-      // факту неудачи. Повторного круга не будет: во второй раз режим уже
-      // `ayah`, и условие не выполнится.
       const местныйАят = localAyahSrc(surah, ayah, r);
       if (playbackMode === 'surah' && местныйАят) {
         playbackMode = 'ayah';
         войтиВАварийныйРежим(r, surah);
-        audio.onended = null;
-        audio.onerror = null;
-        audio.onwaiting = null;
-        audio.onplaying = null;
         if (audioCache.get(mediaK) === audio) {
           audio.pause();
           audio.removeAttribute('src');
@@ -958,98 +871,31 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
       // URL; this branch is reached only when the selected source truly fails.
       stopAll();
       if (audioCache.get(mediaK) === audio) audioCache.delete(mediaK);
-      audio.onended = null;
-      audio.onerror = null;
-      // Порядок важен: `stopAll` сбрасывает состояние, и отказ ставится
-      // после него, иначе плашка исчезла бы в том же кадре.
-      setFailure({
-        surah,
-        ayah,
-        lastAyah: queueRef.current?.last ?? SURAH_BY_NUMBER[surah]?.ayahs ?? ayah,
-        offline: typeof navigator !== 'undefined' && navigator.onLine === false,
-      });
+      setFailure(failure);
     };
 
-    audio.onended = () => {
-      if (failed) return;
-      // 🔴 Конец уже сменившегося элемента — не переход. Хвост прошлой суры
-      // доигрывает, пока звучит следующая (см. переход на последнем аяте), и
-      // его настоящий конец файла пришёл бы сюда с замыканием прошлой суры:
-      // её последний аят (у 83-й — 36) против очереди новой суры (у 84-й —
-      // 25 аятов) решил бы, что и новая кончилась, и перепрыгнул бы через
-      // неё. Та же проверка, что у отказа в `failAndStop`.
-      if (activeAudioRef.current !== audio || logicalKeyForAudio.get(audio) !== k) return;
-      advanceOrStop();
-    };
-    audio.onerror = () => {
-      failAndStop('media-error');
-    };
-    // 🔴 Обрыв посреди чтения. Медиаэлемент сообщает о нём `waiting`, а
-    // `error` может не прийти вовсе — поток просто замолкает, и интерфейс
-    // продолжает показывать «играет». Сторож переводит это в честный отказ:
-    // повтор, потом поаятные файлы, потом остановка.
-    audio.onwaiting = () => { if (!failed) startStallWatch(MIDSTREAM_STALL_MS); };
-    audio.onplaying = () => { stopStallWatch(); };
-
-    // Сменились только логический аят и его обработчики. Даже повторная
-    // запись playbackRate может заставить WebView перенастроить декодер.
-    if (seamlessSameMedia) return;
-
-    // Apply the user-selected playback rate before kicking off play() —
-    // setting rate AFTER play() has known iOS Safari quirks (silent until
-    // next .play(), or reverts to 1.0 on metadata load).
-    audio.playbackRate = playbackRateRef.current;
-
-    try {
-      startStallWatch();
-      await audio.play();
-      // `error` may have fired while WebKit was settling the play() promise.
-      // Do not resurrect a queue that failAndStop() has already cleared.
-      if (failed || activeAudioRef.current !== audio || logicalKeyForAudio.get(audio) !== k) {
-        return;
-      }
-      stopStallWatch();
-      setAudioState('playing');
-      setMediaSessionPlaybackState('playing');
-      // Кэш по воспроизведению: аят, который только что зазвучал со
-      // стрима, тихо оседает на устройстве.  Так офлайн-библиотека
-      // растёт от обычного чтения, без единого нажатия «скачать» —
-      // включая случай «ткнул в середину Бакары».  No-op, если аят уже
-      // лежит или платформа не нативная.
-      //
-      // 🔴 Но НЕ в режиме непрерывного чтения суры. Там уже качается один
-      // сплошной файл, и докачка поаятных поверх него означала бы, что
-      // Аль-Бакара по сотовой сети тянет поток И ещё 286 отдельных mp3.
-      // Офлайн-библиотека наполняется обычным чтением по аятам и кнопкой
-      // «скачать» — этого достаточно.
-      // Поаятного докачивания здесь больше НЕТ.
-      //
-      // Раньше прозвучавший аят тихо оседал на устройстве, и офлайн-библиотека
-      // росла от обычного чтения. После перехода на сплошные записи это стало
-      // одновременно бессмысленным и вредным: в режиме `surah` качается один
-      // сплошной файл, а поаятный режим включается только аварийно — то есть
-      // когда сети и так нет и качать нечего.
-      // Pre-warm the next ayah so auto-advance is gap-free.  We only
-      // prefetch ONE ahead — going further wastes mobile data on ayahs
-      // the user might never reach (e.g. they tap a different ayah,
-      // pause, or close the screen).  One-ahead matches the perceived
-      // "queue depth" needed: by the time current ayah ends, next is
-      // ready in the HTTP cache.
-      const q = queueRef.current;
-      const nextAyah = ayah + 1;
-      if (q && q.surah === surah && nextAyah <= q.last) {
-        prefetchAyah(surah, nextAyah, r);
-      }
-    } catch (err) {
-      // `AbortError` — это не сбой: `play()` прервали паузой или сменой
-      // источника. Раньше он шёл в `failAndStop`, и через 900 мс повтор сам
-      // включал звук вопреки нажатой паузе. Настоящие сбои приходят
-      // событием `error` и сторожем — их это не касается.
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        stopStallWatch();
-        return;
-      }
-      failAndStop(err);
+    session.current = playbackSession(audio, {
+      seamless: seamlessSameMedia,
+      continuous: playbackMode === 'surah',
+      position: startPosition,
+      rate: () => playbackRateRef.current,
+      retrySource: () => null,
+      ended: advanceOrStop,
+      failed: failAndStop,
+      paused() {
+        setAudioState('paused');
+        setMediaSessionPlaybackState('paused');
+      },
+      playing() {
+        setAudioState('playing');
+        setMediaSessionPlaybackState('playing');
+        const q = queueRef.current;
+        if (q && q.surah === surah && ayah < q.last) prefetchAyah(surah, ayah + 1, r);
+      },
+    });
+    if (!seamlessSameMedia) {
+      session.current.seek(startPosition);
+      session.current.play();
     }
   }, [activeKey, stopAll]);
 
@@ -1117,11 +963,12 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
 
     if (activeKey === k) {
       if (audioState === 'playing') pauseCurrent();
+      else if (audioState === 'paused') resume();
       else startPlayback();
     } else {
       startPlayback();
     }
-  }, [activeKey, audioState, pauseCurrent, playOne]);
+  }, [activeKey, audioState, pauseCurrent, resume, playOne]);
 
   /** Start sequential playback from `fromAyah` through `lastAyah`. */
   /**
@@ -1302,7 +1149,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
                 }, { once: true });
             } else {
               audio.pause();
-              seekAudio(audio, range.endSeconds);
+              session.current?.seek(range.endSeconds);
             }
           }
           audio.onended?.(new Event('ended'));
@@ -1369,46 +1216,12 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
    * if the next ayah change is closer than the smooth animation can
    * reasonably finish, we snap. `Infinity` when there's no active audio.
    */
-  /**
-   * Продолжить с того места, где остановились.
-   *
-   * 🔴 Именно продолжить, а не перезапустить аят. Раньше и мини-плеер, и
-   * полный плеер, и лента звали `playFrom(сура, текущий аят, …)` — это
-   * начинало аят заново, и после паузы посреди длинного аята чтение
-   * откатывалось к его началу. Медиаэлемент при паузе сохраняет позицию,
-   * и достаточно его отпустить.
-   *
-   * Если элемента уже нет (сменился чтец, память освободили) — честно
-   * запускаем очередь с текущего аята.
-   */
-  const resume = useCallback(() => {
-    const q = queueRef.current;
-    if (!q) return;
-    const audio = activeAudioRef.current;
-    if (audio && audio.paused && audio.src) {
-      // Состояние ставим ТОЛЬКО после успешного старта: раньше `playing`
-      // объявлялось сразу, а отказ проглатывался — на экране блокировки
-      // висело «играет» при полной тишине.
-      void audio.play()
-        .then(() => {
-          setAudioState('playing');
-          setMediaSessionPlaybackState('playing');
-        })
-        .catch(() => {
-          setAudioState('paused');
-          setMediaSessionPlaybackState('paused');
-        });
-      return;
-    }
-    playFrom(q.surah, q.current, q.last, playbackMode);
-  }, [playFrom]);
-
   const seek = useCallback((seconds: number) => {
     const el = activeAudioRef.current;
     if (!el || !reciterById(reciterRef.current).timelineOnly || !Number.isFinite(seconds)
       || !Number.isFinite(el.duration) || el.duration <= 0) return;
     const position = Math.max(0, Math.min(seconds, el.duration));
-    seekAudio(el, position);
+    session.current?.seek(position);
     setTimeline({ position, duration: el.duration });
     setMediaSessionPosition(position, el.duration, el.playbackRate);
   }, []);

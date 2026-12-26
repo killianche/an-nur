@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import MediaPlayer
+import AVFoundation
 import CoreLocation
 
 /// Подкласс моста Capacitor для нативной настройки WKWebView.
@@ -59,14 +60,70 @@ class MainViewController: CAPBridgeViewController {
 }
 
 /// Для записей без разметки системные кнопки перематывают по 10 секунд.
-/// Воспроизведением, паузой и ползунком по-прежнему управляет WebKit.
+/// Звук воспроизводит WebKit. На паузе страхуем системную команду Play.
 @objc(AyahControlsPlugin)
 public class AyahControlsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AyahControlsPlugin"
     public let jsName = "AyahControls"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "holdPause", returnType: CAPPluginReturnPromise)
     ]
+
+    private var playTarget: Any?
+    private var pauseID: String?
+
+    @objc public func holdPause(_ call: CAPPluginCall) {
+        let title = call.getString("title")
+        let artist = call.getString("artist") ?? ""
+        let position = call.getDouble("position") ?? 0
+        let duration = call.getDouble("duration") ?? 0
+        DispatchQueue.main.async {
+            defer { call.resolve() }
+            guard let title = title else {
+                self.releasePause()
+                return
+            }
+            let command = MPRemoteCommandCenter.shared().playCommand
+            if self.playTarget == nil {
+                let id = UUID().uuidString
+                self.pauseID = id
+                self.playTarget = command.addTarget { [weak self] _ in
+                    guard let self = self else { return .commandFailed }
+                    DispatchQueue.main.async {
+                        guard self.pauseID == id else { return }
+                        // Активируем звук только по явной команде пользователя.
+                        let session = AVAudioSession.sharedInstance()
+                        try? session.setCategory(.playback, mode: .default)
+                        try? session.setActive(true)
+                        self.bridge?.triggerWindowJSEvent(eventName: "anNurResume")
+                    }
+                    return .success
+                }
+            }
+            command.isEnabled = true
+            var info: [String: Any] = [
+                MPMediaItemPropertyTitle: title, MPMediaItemPropertyArtist: artist,
+                MPNowPlayingInfoPropertyPlaybackRate: 0.0,
+                MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
+                MPNowPlayingInfoPropertyExternalContentIdentifier: self.pauseID ?? ""
+            ]
+            if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        }
+    }
+
+    private func releasePause() {
+        guard let target = playTarget, let id = pauseID else { return }
+        MPRemoteCommandCenter.shared().playCommand.removeTarget(target)
+        playTarget = nil
+        pauseID = nil
+        // Не стираем уже обновлённую WebKit карточку звучащей записи.
+        let center = MPNowPlayingInfoCenter.default()
+        if center.nowPlayingInfo?[MPNowPlayingInfoPropertyExternalContentIdentifier] as? String == id {
+            center.nowPlayingInfo = nil
+        }
+    }
 
     private var targets: [(MPRemoteCommand, Any)] = []
     private var previousStates: [(MPRemoteCommand, Bool)] = []
@@ -149,7 +206,7 @@ public class AyahControlsPlugin: CAPPlugin, CAPBridgedPlugin {
         previousStates.removeAll()
     }
 
-    deinit { reset() }
+    deinit { releasePause(); reset() }
 }
 
 /// Список разрешённых иконок берём из скомпилированного каталога Xcode.

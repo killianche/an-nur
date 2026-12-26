@@ -1,0 +1,19 @@
+name: Check paused audio
+on:
+  push:
+    branches: [check-paused-audio-da13abd]
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - run: xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/audiobuild" CODE_SIGNING_ALLOWED=NO build
