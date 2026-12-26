@@ -22,6 +22,7 @@ export function PlayerScreen({ onBack, theme, setTheme }: {
 }) {
   const { currentSurah, currentAyah, audioState, playbackRate, reciter, loopSurah, ayahPlays } = useAudioState();
   const audio = useAudioActions();
+  useLayoutEffect(() => audio.restorePlayer(), [audio]);
   const [themeOpen, setThemeOpen] = useState(false);
   useEffect(() => {
     // Some light home screens have a dark full-screen player.

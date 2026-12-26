@@ -81,6 +81,7 @@ export type AudioActions = {
   pause: () => void;
   /** Продолжить с места паузы. */
   resume: () => void;
+  restorePlayer: () => void;
   seek: (seconds: number) => void;
   skipSeconds: (delta: number) => void;
   stopAll: () => void;
@@ -182,6 +183,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     prev: () => live.current.prev(),
     pause: () => live.current.pause(),
     resume: () => live.current.resume(),
+    restorePlayer: () => live.current.restorePlayer(),
     stopAll: () => live.current.stopAll(),
     cyclePlaybackRate: () => live.current.cyclePlaybackRate(),
     toggleSurahLoop: () => live.current.toggleSurahLoop(),

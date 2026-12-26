@@ -250,3 +250,28 @@ assert.equal(pending.paused,true);
 delayed.close();
 assert.equal(timers.size,0);
 console.log('PASS stalled startup, fallback and stale Play promise');
+
+const { readListeningPosition, saveListeningPosition } = await import('../src/lib/listeningPosition.ts');
+let content = '';
+globalThis.localStorage = {
+  getItem: () => content, setItem: (_, s) => { content = s; }, removeItem: () => { content = ''; },
+};
+const bookmark = { reciter:'merzhoev', surah:18, ayah:1, last:1, whole:true, continuous:true,
+  seconds:171.33, duration:1484.67 };
+saveListeningPosition(bookmark);
+assert.deepEqual(readListeningPosition('merzhoev'),bookmark);
+assert.equal(readListeningPosition('yasser'),null);
+saveListeningPosition({ ...bookmark, seconds:NaN });
+assert.deepEqual(readListeningPosition('merzhoev'),bookmark);
+for (const data of [{surah:10},{ayah:2},{seconds:-1},{duration:2},{last:9999},{continuous:false}]) {
+  content = JSON.stringify({...bookmark,...data});
+  assert.equal(readListeningPosition('merzhoev'),null);
+}
+content = '{';
+assert.equal(readListeningPosition('yasser'),null);
+const verse = { ...bookmark, reciter:'yasser', ayah:17, last:110, whole:false };
+saveListeningPosition(verse);
+assert.deepEqual(readListeningPosition('yasser'),verse);
+saveListeningPosition(null);
+assert.equal(readListeningPosition('yasser'),null);
+console.log('PASS persisted surah, ayah, voice, position and invalid data');
