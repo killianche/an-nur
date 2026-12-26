@@ -120,3 +120,133 @@ handlers.get('previoustrack')();
 assert.equal(queue.current, 4);
 assert.equal(seconds, 35);
 restore();
+
+// Simulate iOS suspending the media pipeline for four minutes.
+const { playbackSession } = await import('../src/lib/playbackSession.ts');
+const { setMediaSessionMetadata } = await import('../src/lib/mediaSession.ts');
+globalThis.MediaMetadata = class { constructor(meta) { Object.assign(this,meta); } };
+globalThis.Capacitor.PluginHeaders[0].methods.push({name:'holdPause',rtype:'promise'});
+let clock = 0;
+const timers = new Map();
+window.setTimeout = (run, ms) => { const key = Symbol(); timers.set(key, {run, at:clock+ms}); return key; };
+window.clearTimeout = key => timers.delete(key);
+async function advance(ms = 0) {
+  clock += ms;
+  for (const [id, timer] of timers) if (timer.at <= clock) {
+    timers.delete(id);
+    timer.run();
+  }
+  await new Promise(resolve => setImmediate(resolve));
+}
+let attempts = 0, rejects = 0, loads = 0, failures = 0;
+const audio = Object.assign(new EventTarget(), {
+  src: 'main', paused: true, readyState: 4, currentTime: 0,
+  pause() { this.paused = true; },
+  load() { loads++; this.currentTime = 0; this.error = null; this.readyState = 0; },
+  async play() {
+    attempts++;
+    if (rejects > 0) { rejects--; throw Error('decoder lost'); }
+    this.readyState = 4;
+    this.dispatchEvent(new Event('loadedmetadata'));
+    this.paused = false;
+  },
+});
+const session = playbackSession(audio, {
+  seamless:false, continuous:true, position:0, rate:() => 1.25, retrySource:() => 'backup',
+  playing:() => setMediaSessionPlaybackState('playing'),
+  paused:() => setMediaSessionPlaybackState('paused'),
+  ended:() => assert.fail('unexpected end'),
+  failed:(_,resuming) => { assert.equal(resuming,true); failures++; },
+});
+const releasePause = bindMediaSessionHandlers({onPlay:session.resume,onPause:session.pause});
+setMediaSessionMetadata({title:'Аль-Кахф',artist:'Мержоев',artworkUrl:'/icon.png'});
+session.play();
+await advance();
+audio.currentTime = 314.75;
+audio.onwaiting();
+handlers.get('pause')();
+audio.error = {code:2};
+audio.currentTime = 0;
+audio.onerror();
+audio.onwaiting();
+await advance(240000);
+assert.equal(attempts,1);
+assert.equal(navigator.mediaSession.playbackState,'paused');
+assert.equal(navigator.mediaSession.metadata.title,'Аль-Кахф');
+assert.equal(calls.at(-1)[1],'holdPause');
+window.dispatchEvent(new Event('anNurResume'));
+handlers.get('play')();
+await advance();
+assert.equal(attempts,2);
+assert.equal(loads,1);
+assert.equal(audio.currentTime,314.75);
+assert.equal(audio.playbackRate,1.25);
+assert.equal(navigator.mediaSession.playbackState,'playing');
+session.pause();
+session.seek(333);
+rejects = 1;
+session.resume();
+await advance();
+await advance(901);
+assert.equal(audio.currentTime,333);
+assert.equal(audio.src,'backup');
+assert.equal(navigator.mediaSession.playbackState,'playing');
+session.pause();
+rejects = 2;
+session.resume();
+await advance();
+await advance(901);
+assert.equal(failures,1);
+assert.equal(navigator.mediaSession.playbackState,'paused');
+assert.equal(navigator.mediaSession.metadata.title,'Аль-Кахф');
+session.resume();
+await advance();
+assert.equal(audio.currentTime,333);
+audio.onerror();
+session.pause();
+const count = attempts;
+await advance(240000);
+assert.equal(attempts,count);
+session.resume();
+await advance();
+audio.onerror();
+session.close();
+clearMediaSessionMetadata();
+releasePause();
+await advance(240000);
+assert.equal(attempts,count+1);
+assert.equal(timers.size,0);
+assert.equal(navigator.mediaSession.metadata,null);
+console.log('PASS lock screen pause, 4 min, decoder reset, duplicate Play, retry and cancellation');
+
+// A stale promise after a timeout must not overwrite the current pause or a newer track.
+let settle, pendingStarts = 0, played = 0;
+const pending = Object.assign(new EventTarget(), {
+  readyState:0, currentTime:0, paused:true, src:'original',
+  pause() { this.paused = true; },
+  load() { this.currentTime = 0; },
+  play() {
+    this.paused = false;
+    pendingStarts++;
+    if (pendingStarts === 1) return new Promise(resolve => { settle = resolve; });
+    return Promise.resolve();
+  },
+});
+const delayed = playbackSession(pending, {
+  seamless:false, continuous:true, position:60, rate:() => 1, retrySource:() => 'mirror',
+  playing:() => played++, paused:() => {}, ended:() => assert.fail(), failed:() => assert.fail(),
+});
+delayed.play();
+await advance(5001);
+await advance(901);
+assert.equal(pending.src,'mirror');
+assert.equal(pending.currentTime,60);
+assert.equal(played,1);
+delayed.pause();
+settle();
+await advance(240000);
+assert.equal(played,1);
+assert.equal(pending.paused,true);
+delayed.close();
+assert.equal(timers.size,0);
+console.log('PASS stalled startup, fallback and stale Play promise');

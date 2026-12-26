@@ -27,7 +27,7 @@ import {
 // в reciters.ts — тот же sync-чек, ноль bundle-overhead.
 import { RECITERS_WITH_SEGMENTS, usesWholeAyahHighlight } from '../lib/reciters';
 import { Microphone, Close, ICON_SIZE } from './icons';
-import { reciterHasSurah, reciterById, surahAudioUrl } from '../lib/reciters';
+import { reciterHasSurah, reciterById, surahAudioUrl, alternateSurahUrl } from '../lib/reciters';
 import { ChevronLeft, ChevronRight, ChevronDown, Check, Pause, Play } from './icons';
 import { AudioSpinner } from './BottomDock';
 import {
@@ -726,7 +726,9 @@ export function ReciterList({reciter, setReciter, pause, surahNumber, playWhole}
   const [playing, setPlaying] = useState<ReciterId>();
   const [error, setError] = useState(false);
   const sample = useRef<HTMLAudioElement | null>(null);
+  const sampleTimer = useRef<number | undefined>(undefined);
   const stop = () => {
+    window.clearTimeout(sampleTimer.current);
     const node = sample.current;
     sample.current = null;
     if (node) {
@@ -744,19 +746,25 @@ export function ReciterList({reciter, setReciter, pause, surahNumber, playWhole}
     const url = surahAudioUrl(id, surahNumber);
     if (!url) return setError(true);
     pause();
-    const node = new Audio(url);
-    sample.current = node;
     setPlaying(id);
-    const finish = (failed = false) => {
-      if (node !== sample.current) return;
-      stop();
-      setPlaying(undefined);
-      setError(failed);
+    const play = (source: string, backup: string | null) => {
+      const node = new Audio(source);
+      sample.current = node;
+      const finish = (failed = false) => {
+        if (node !== sample.current) return;
+        stop();
+        if (failed && backup) return play(backup, null);
+        setPlaying(undefined);
+        setError(failed);
+      };
+      sampleTimer.current = window.setTimeout(() => finish(true), 5000);
+      node.onplaying = () => { if (node === sample.current) window.clearTimeout(sampleTimer.current); };
+      node.onended = () => finish();
+      node.ontimeupdate = () => { if (node.currentTime >= 12) finish(); };
+      node.onerror = () => finish(true);
+      void node.play().catch(() => finish(true));
     };
-    node.onended = () => finish();
-    node.ontimeupdate = () => { if (node.currentTime >= 12) finish(); };
-    node.onerror = () => finish(true);
-    void node.play().catch(() => finish(true));
+    play(url, alternateSurahUrl(id, surahNumber, url));
   }
   return <>
     {playWhole && <button className="reader-box auto-row" onClick={() => {stop(); playWhole();}}>

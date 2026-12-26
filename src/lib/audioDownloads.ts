@@ -9,7 +9,7 @@
  */
 
 import type { ReciterId } from './reciters';
-import { reciterById, supportsAyahOffline, surahAudioUrl, reciterHasSurah, hasSurahAudio } from './reciters';
+import { reciterById, supportsAyahOffline, surahAudioUrl, alternateSurahUrl, reciterHasSurah, hasSurahAudio } from './reciters';
 import {
   globalAyahNumber, ayahsInSurah, firstGlobalOfSurah, juzRange,
   TOTAL_AYAHS, TOTAL_SURAHS,
@@ -326,11 +326,29 @@ export async function downloadSurahFile(
     import('@capacitor/core'), import('@capacitor/filesystem'),
   ]);
   const file = { directory: Directory.LibraryNoCloud, path: surahFilePath(reciter, surah) };
-  const read = (from: number, to: number) => CapacitorHttp.request({
-    url, method: 'GET', responseType: 'blob', headers: { Range: `bytes=${from}-${to}` },
-    connectTimeout: 15000, readTimeout: 60000,
-  });
-  const total = rangeSize(await read(0, 0), 0, 0);
+  let source = url;
+  let fallback = alternateSurahUrl(reciter, surah, source);
+  // Only retry network/response failures. Filesystem and cancellation errors
+  // must never trigger a download from another origin.
+  const read = async (from: number, to: number, expected?: number) => {
+    for (;;) {
+      try {
+        const res = await CapacitorHttp.request({
+          url: source, method: 'GET', responseType: 'blob', headers: { Range: `bytes=${from}-${to}` },
+          connectTimeout: fallback ? 5000 : 15000, readTimeout: fallback && !expected ? 8000 : 60000,
+        });
+        const size = rangeSize(res, from, to);
+        if ((expected !== undefined && size !== expected) || typeof res.data !== 'string' ||
+            base64ByteLength(res.data) !== to - from + 1) throw new Error('Incomplete audio');
+        return { size, data: res.data };
+      } catch (error) {
+        if (!fallback || cancelFlags.has(reciter)) throw error;
+        source = fallback;
+        fallback = null;
+      }
+    }
+  };
+  const { size: total } = await read(0, 0);
   if (cancelFlags.has(reciter)) return false;
   let done = (await Filesystem.stat(file).catch(() => null))?.size ?? 0;
   if (existing && done !== total) {
@@ -341,11 +359,8 @@ export async function downloadSurahFile(
   while (done < total) {
     if (cancelFlags.has(reciter)) return false;
     const end = Math.min(done + SURAH_CHUNK_BYTES, total) - 1;
-    const res = await read(done, end);
+    const { data } = await read(done, end, total);
     if (cancelFlags.has(reciter)) return false;
-    const data = res.data;
-    if (rangeSize(res, done, end) !== total || typeof data !== 'string' ||
-        base64ByteLength(data) !== end - done + 1) throw new Error('Incomplete audio');
     if (done === 0) await Filesystem.writeFile({ ...file, data, recursive: true });
     else await Filesystem.appendFile({ ...file, data });
     done = end + 1;

@@ -169,3 +169,33 @@ assert.equal(requests,80);
 await dl.removeDownload(mid);
 assert.equal(store.surahFileCount(mid),0);
 console.log('PASS Merzhoev 80 recordings, gaps, offline URL, retry and deletion');
+
+const {reciterById,alternateSurahUrl,surahAudioUrl} = await import('../src/lib/reciters.ts');
+const primary = surahAudioUrl(mid,18);
+const mirror = 'https://audio.example.org/merzhoev/018.mp3';
+reciterById(mid).surahAudioMirror = 'https://audio.example.org/merzhoev/';
+assert.equal(alternateSurahUrl(mid,18,primary),mirror);
+assert.equal(alternateSurahUrl(mid,18,mirror),primary);
+assert.equal(alternateSurahUrl(mid,10,primary),null);
+assert.equal(alternateSurahUrl('yasser',18,primary),null);
+const getRange = plugins.CapacitorHttp.request;
+const routes = [];
+plugins.CapacitorHttp.request = opts => {
+  routes.push(opts.url);
+  if (opts.url === primary && opts.headers.Range !== 'bytes=0-0') throw Error('network lost');
+  return getRange(opts);
+};
+await dl.downloadSurahFile(mid,18);
+assert.deepEqual(routes,[primary,primary,mirror]);
+assert.deepEqual(mp3.get(store.surahFilePath(mid,18)),payload);
+await dl.removeDownload(mid);
+plugins.CapacitorHttp.request = opts => {
+  if (opts.url === primary) throw Error('offline');
+  return getRange(opts);
+};
+assert.equal(await dl.downloadSurahFile(mid,18),true);
+assert.equal(store.hasSurahFile(mid,18),true);
+await dl.removeDownload(mid);
+reciterById(mid).surahAudioMirror = 'http://audio.example.org';
+assert.equal(alternateSurahUrl(mid,18,primary),null);
+console.log('PASS Merzhoev alternate origin on failed probe and interrupted download');

@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const nativeControls = registerPlugin<{
+  holdPause(options: { title?: string; artist?: string; position?: number; duration?: number }): Promise<void>;
   configure(options: { active: boolean; byTime: boolean }): Promise<void>;
 }>('AyahControls');
 
@@ -27,8 +28,24 @@ export type MediaSessionHandlers = {
 
 let controls: ((active: boolean) => void) | undefined;
 
+let current: MediaSessionMetadata | undefined;
+let progress = { position: 0, duration: 0 };
+let held = false;
+
+function holdPause(paused: boolean) {
+  if (!paused && !held) return;
+  if (Capacitor.getPlatform() !== 'ios' || !Capacitor.isPluginAvailable('AyahControls')) return;
+  held = paused && !!current;
+  if (!current && paused) return;
+  const info = held ? { title: current?.title, artist: current?.artist, ...progress } : {};
+  void nativeControls.holdPause(info).catch(() => { /* Older builds use WebKit alone. */ });
+}
+
 /** Установить metadata Now Playing card. */
 export function setMediaSessionMetadata(meta: MediaSessionMetadata) {
+  holdPause(false);
+  current = meta;
+  progress = { position: 0, duration: 0 };
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: meta.title,
@@ -45,6 +62,8 @@ export function setMediaSessionMetadata(meta: MediaSessionMetadata) {
 
 /** Очистить metadata (когда аудио не играет, чтобы card исчез). */
 export function clearMediaSessionMetadata() {
+  holdPause(false);
+  current = undefined;
   controls?.(false);
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.metadata = null;
@@ -55,6 +74,7 @@ export function clearMediaSessionMetadata() {
 export function setMediaSessionPlaybackState(
   state: 'playing' | 'paused' | 'none',
 ) {
+  holdPause(state === 'paused');
   if (state !== 'paused') controls?.(state === 'playing');
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.playbackState = state;
@@ -67,6 +87,7 @@ export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
   const ios = Capacitor.getPlatform() === 'ios';
   let native = false;
   const byTime = !!h.onSkip;
+  const resume = () => { if (held) h.onPlay?.(); };
   const previous = () => h.onSkip ? h.onSkip(-10) : h.onPrev?.();
   const next = () => h.onSkip ? h.onSkip(10) : h.onNext?.();
 
@@ -106,6 +127,7 @@ export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
     native = true;
     bindSteps(false);
   }
+  window.addEventListener('anNurResume', resume);
   window.addEventListener('anNurPreviousAyah', previous);
   window.addEventListener('anNurNextAyah', next);
   bindWebControls();
@@ -125,9 +147,11 @@ export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
   };
   controls = configure;
   return () => {
+    window.removeEventListener('anNurResume', resume);
     window.removeEventListener('anNurPreviousAyah', previous);
     window.removeEventListener('anNurNextAyah', next);
     if (controls !== configure) return;
+    holdPause(false);
     controls = undefined;
     configure(false);
     bind('play', null);
@@ -143,6 +167,8 @@ export function setMediaSessionPosition(
   durationSec: number,
   playbackRate = 1.0,
 ) {
+  progress = { position: positionSec, duration: durationSec };
+  if (held) holdPause(true);
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   if (!('setPositionState' in navigator.mediaSession)) return;
   try {

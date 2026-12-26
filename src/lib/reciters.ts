@@ -66,6 +66,8 @@ export type Reciter = {
   /** Base URL непрерывной записи по одной полной суре. Используется как
    *  основной поток только у чтецов без отдельных файлов каждого аята. */
   surahAudioBase?: string;
+  /** HTTPS directory of byte-identical MP3s with the same filenames and Range support. */
+  surahAudioMirror?: string;
   /** Имя файла суры: 001.mp3 вместо 1.mp3. */
   surahAudioPadded?: boolean;
 };
@@ -109,6 +111,7 @@ export const RECITERS: Reciter[] = [
     surahAudioPadded: true,
   },
   {
+    surahAudioMirror: import.meta.env?.VITE_MERZHOEV_AUDIO_MIRROR,
     id: 'merzhoev', label: 'Хьусейн Мержоев', bitrateKbps: 128,
     surahAudioBase: 'https://quraning-audio.98-159-103-13.sslip.io/audio/merzhoev',
     surahAudioPadded: true,
@@ -223,4 +226,18 @@ export function surahAudioUrl(id: ReciterId, surah: number): string | null {
 
 export function reciterById(id: ReciterId): Reciter {
   return RECITERS.find(r => r.id === id) ?? RECITERS[0];
+}
+
+/** Only switch between configured origins of the exact same recording. */
+export function alternateSurahUrl(id: ReciterId, surah: number, current: string): string | null {
+  const primary = surahAudioUrl(id, surah);
+  const base = reciterById(id).surahAudioMirror?.trim().replace(/\/+$/, '');
+  if (!primary || !base) return null;
+  try {
+    const url = new URL(base);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return null;
+    const mirror = base + primary.slice(primary.lastIndexOf('/'));
+    if (mirror === primary) return null;
+    return current === primary ? mirror : current === mirror ? primary : null;
+  } catch { return null; }
 }
